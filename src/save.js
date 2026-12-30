@@ -27,7 +27,10 @@ function loadProgress(s){
  session={...fresh,...s.world,players:{host:{...fresh.players.host,...s.world.players.host,name:old.host.name,moving:false,run:false}}};
  // Friends who already joined from the menu come along; the round then counts as co-op and is not saved.
  for(const id of Object.keys(old))if(peers.has(id))core.addPlayer(session,id).name=old[id].name;
- const p=session.players.host;x=p.x;z=p.z;watchY=p.level||0;yaw=p.yaw||0;pitch=p.pitch||0;flashOn=!!p.flashlight;
+ const p=session.players.host;
+ // Operator powers do not outlive the page.
+ if(p.flying)Object.assign(p,spotNear(p.x,p.z));delete p.god;delete p.flying;delete p.speed;
+ x=p.x;z=p.z;watchY=p.level||0;yaw=p.yaw||0;pitch=p.pitch||0;flashOn=!!p.flashlight;
  stamina=Number.isFinite(s.stamina)?s.stamina:100;tired=!!s.tired;worldTime=Number.isFinite(s.worldTime)?s.worldTime:0;air=0;fly=null;
 }
 const enterForest=get('start').onclick;let askNew=false;

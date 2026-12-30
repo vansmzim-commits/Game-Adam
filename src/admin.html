@@ -1,0 +1,18 @@
+<section id="adminPanel" hidden><h2>Admin Operator</h2>
+<div class="row"><button id="adGod"></button><button id="adFly"></button></div>
+<h3>Pemain</h3><div class="row"><select id="adPlayer" aria-label="Pilih pemain"></select><span id="adHealth"></span></div>
+<div class="row"><button id="adHeal">Heal</button><button id="adDamage">Damage −25</button><button id="adKill">Kill</button></div>
+<div class="row"><button id="adGoto">Go To</button><button id="adBring">Bawa ke sini</button><button id="adKick">Kick</button></div>
+<div class="row"><label for="adSpeed">Speed</label><input id="adSpeedRange" type="range" min="1" max="1000" value="50" aria-label="Speed"><input id="adSpeed" type="number" min="1" max="1000" value="50"><button id="adSpeedSet">Pasang</button><button id="adSpeedOff">Normal</button></div>
+<h3>Pindah ke tempat</h3><div class="row"><select id="adPlace" aria-label="Pilih tempat"></select><button id="adPlaceGo">Pindah</button></div>
+<h3>Item</h3><div class="row"><select id="adItem" aria-label="Pilih item"></select><button id="adItemGive">Munculkan</button></div>
+<h3>Wendigo</h3><div class="row"><button id="adSummon">Panggil</button><button id="adKillWendigo">Bunuh</button><span id="adWendigo"></span></div>
+<p id="adNote" role="status"></p><button id="adClose">Tutup · O</button></section>
+<style>
+#adminPanel{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:470px;max-width:94vw;max-height:94vh;overflow:auto;touch-action:pan-y;box-sizing:border-box;padding:16px 20px;background:#0a1524f2;border:1px solid #ff8f7a99;border-radius:12px;color:#e8edf4;font:14px system-ui;box-shadow:0 20px 90px #000}#adminPanel[hidden]{display:none}
+#adminPanel h2{margin:0 0 8px;font-size:20px;color:#ff8f7a}#adminPanel h3{margin:12px 0 4px;font-size:12px;letter-spacing:1px;color:#ffdba2}
+#adminPanel .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}#adminPanel .row span{font-size:12px;color:#b9c8d4}
+#adminPanel button{position:static;padding:9px 14px;border-radius:8px;background:#22364a}#adminPanel button.on{background:#2c7a4b;border-color:#8fe0ad}#adminPanel button:disabled{opacity:.4;cursor:default}
+#adminPanel select,#adminPanel input[type=number]{padding:8px;border-radius:8px;border:1px solid #6b7f93;background:#17283b;color:#fff;font:14px system-ui}#adminPanel select{min-width:190px}#adminPanel input[type=number]{width:68px;box-sizing:border-box}#adminPanel input[type=range]{width:110px;touch-action:none}
+#adNote{min-height:1.4em;margin:8px 0;font-size:12px;line-height:1.4;color:#bfe0c8}
+</style>

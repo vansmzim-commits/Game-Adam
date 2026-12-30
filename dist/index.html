@@ -60,6 +60,24 @@
 <details><summary>Tanpa akun: kode manual</summary><p>Host membuat kode undangan, teman menempel kode dan membuat jawaban, lalu host menerima jawaban. Maksimal 3 pemain. Koneksi langsung WebRTC mungkin memerlukan jaringan yang sama; tidak ada relay server.</p><button id="makeOffer">Buat undangan</button><button id="makeAnswer">Jawab undangan</button><button id="acceptAnswer">Terima jawaban</button>
 <label>Kode masuk<textarea id="netInput" placeholder="Tempel kode dari teman"></textarea></label><label>Kode keluar<textarea readonly id="netOutput" placeholder="Salin kode ke teman"></textarea></label>
 <button id="copyCode">Salin kode</button><p id="netMessage">Belum tersambung.</p></details><button id="closeNet">Kembali</button></section>
+<section id="adminPanel" hidden><h2>Admin Operator</h2>
+<div class="row"><button id="adGod"></button><button id="adFly"></button></div>
+<h3>Pemain</h3><div class="row"><select id="adPlayer" aria-label="Pilih pemain"></select><span id="adHealth"></span></div>
+<div class="row"><button id="adHeal">Heal</button><button id="adDamage">Damage −25</button><button id="adKill">Kill</button></div>
+<div class="row"><button id="adGoto">Go To</button><button id="adBring">Bawa ke sini</button><button id="adKick">Kick</button></div>
+<div class="row"><label for="adSpeed">Speed</label><input id="adSpeedRange" type="range" min="1" max="1000" value="50" aria-label="Speed"><input id="adSpeed" type="number" min="1" max="1000" value="50"><button id="adSpeedSet">Pasang</button><button id="adSpeedOff">Normal</button></div>
+<h3>Pindah ke tempat</h3><div class="row"><select id="adPlace" aria-label="Pilih tempat"></select><button id="adPlaceGo">Pindah</button></div>
+<h3>Item</h3><div class="row"><select id="adItem" aria-label="Pilih item"></select><button id="adItemGive">Munculkan</button></div>
+<h3>Wendigo</h3><div class="row"><button id="adSummon">Panggil</button><button id="adKillWendigo">Bunuh</button><span id="adWendigo"></span></div>
+<p id="adNote" role="status"></p><button id="adClose">Tutup · O</button></section>
+<style>
+#adminPanel{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:470px;max-width:94vw;max-height:94vh;overflow:auto;touch-action:pan-y;box-sizing:border-box;padding:16px 20px;background:#0a1524f2;border:1px solid #ff8f7a99;border-radius:12px;color:#e8edf4;font:14px system-ui;box-shadow:0 20px 90px #000}#adminPanel[hidden]{display:none}
+#adminPanel h2{margin:0 0 8px;font-size:20px;color:#ff8f7a}#adminPanel h3{margin:12px 0 4px;font-size:12px;letter-spacing:1px;color:#ffdba2}
+#adminPanel .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}#adminPanel .row span{font-size:12px;color:#b9c8d4}
+#adminPanel button{position:static;padding:9px 14px;border-radius:8px;background:#22364a}#adminPanel button.on{background:#2c7a4b;border-color:#8fe0ad}#adminPanel button:disabled{opacity:.4;cursor:default}
+#adminPanel select,#adminPanel input[type=number]{padding:8px;border-radius:8px;border:1px solid #6b7f93;background:#17283b;color:#fff;font:14px system-ui}#adminPanel select{min-width:190px}#adminPanel input[type=number]{width:68px;box-sizing:border-box}#adminPanel input[type=range]{width:110px;touch-action:none}
+#adNote{min-height:1.4em;margin:8px 0;font-size:12px;line-height:1.4;color:#bfe0c8}
+</style>
 
 <style>body{background:#102437}#menu{background:linear-gradient(90deg,#071927dc,#12334540),linear-gradient(0deg,#0d253c70,transparent);text-shadow:0 2px 15px #08243e}#menu a{color:white}#menu h1{letter-spacing:.14em}#menu button{box-shadow:0 3px 25px #121c3460}#map{position:fixed;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);width:min(70vw,65vh);border:3px solid #fff;border-radius:16px}#reset{z-index:2}#menu{z-index:5}#coord{white-space:pre}#coord,#energy,footer,#settings{border:1px solid #ffffff33}#energy{top:13%}#coord{top:19%!important}#settings{top:13%}#aim{pointer-events:none}#menu small{font-weight:bold}@media(max-width:680px){#settings{top:auto;bottom:2%}#touch,#pad{bottom:10%}#coord{top:20%!important}#menu p{font-size:12px}footer{bottom:29%}}@media(max-height:500px){#menu{display:block}#menu[hidden]{display:none}#menu h1{font-size:30px}#energy,#settings{top:21%}#coord{top:32%!important}}</style>
 <style>.board{width:250px;box-sizing:border-box;background:#0b1826d9;border:1px solid #ffffff33;border-radius:10px;padding:9px 12px;font:12px system-ui;color:#e7edf5;text-align:left;text-shadow:none;pointer-events:none}
@@ -70,13 +88,13 @@
 #menu .board{position:absolute;right:20px;top:16px}
 /* One column on the right, so a longer list pushes the rest down instead of covering it. */
 #side{position:fixed;right:3%;top:4%;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
-#menu:not([hidden])~#side{display:none}#side #reset,#side #radioInfo,#side #netStatus{position:static}#side #reset,#side #settings{pointer-events:auto}
+#menu:not([hidden])~#side{display:none}#side #reset,#side #adminButton,#side #adminRise button,#side #radioInfo,#side #netStatus{position:static}#side #reset,#side #adminButton,#side #adminRise,#side #settings{pointer-events:auto}#side #adminButton{border-color:#ff8f7a;color:#ffb8a8}#adminRise{display:flex;gap:6px}#side [hidden]{display:none}
 @media(min-width:681px){#side #settings{position:static}}
 @media(max-width:680px){.board{width:142px;padding:6px 8px;font-size:10px}.board h3,.board p{font-size:9px}.board h3{letter-spacing:0}.board li{display:block;padding:1px 0}.board span,.board em{display:block}#menu .board p{font-size:9px}#menu .board{right:10px;top:10px}#notice{top:47%}}
 </style>
 <canvas id=map width=600 height=600 hidden></canvas><canvas id=forest></canvas>
 <script src=three.js></script><script>const can=document.getElementById('forest');window.onerror=()=>{if(window.taigaWorldReady)return;document.getElementById("menu").hidden=false;document.querySelector("#menu p").textContent="Grafis 3D belum tersedia. Aktifkan akselerasi grafis di browser untuk masuk hutan.";document.getElementById('start').innerText='Buka dataran uji';document.getElementById('start').onclick=()=>location.href='latihan.html'}</script>
-<script src=tree-assets-v14.js></script><script src=watchtower-v16.js></script><script src=river-v16.js></script><script src=cabins-v16b.js></script><script src=world-v16b.js></script><script src=survival-core-v16c.js></script><script src=creatures-v15.js></script><script src=props-v12.js></script><script src=survival-audio-v15.js></script><script src=firebase-config.js></script><script>if(window.taigaWorldReady){
+<script src=tree-assets-v14.js></script><script src=watchtower-v16.js></script><script src=river-v16.js></script><script src=cabins-v16b.js></script><script src=world-v16b.js></script><script src=survival-core-v16d.js></script><script src=creatures-v15.js></script><script src=props-v12.js></script><script src=survival-audio-v15.js></script><script src=firebase-config.js></script><script>if(window.taigaWorldReady){
 let air=0,fly=null,stamina=100,tired=false,running=false,askJump=false
 function move(dt,u,v,shift,scale=1){
  let len=Math.hypot(u,v),run=!!(len&&shift&&!tired)
@@ -122,7 +140,7 @@ function update(){
  for(const m of terrainChunks)m.visible=Math.abs(m.position.x-x)<550&&Math.abs(m.position.z-z)<550;
  for(const light of cabinLights)light.visible=light.position.distanceTo(C.position)<42;
  for(let m of chunks){let b=m.boundingSphere,d=b.center.distanceTo(C.position)-b.radius;m.visible=d<500;if(m.userData.treeFull)m.geometry=d<105?m.userData.treeFull:m.userData.treeFar}
- zone.textContent='SURVIVAL 16  /  '+(running?'LARI  ·  11 m/s':(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||dx||dz)?'JALAN  ·  5 m/s':'DIAM')
+ zone.textContent='SURVIVAL 16  /  '+(lp().flying?'TERBANG':lp().speed?'SPEED  ·  '+lp().speed+' m/s':running?'LARI  ·  11 m/s':(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||dx||dz)?'JALAN  ·  5 m/s':'DIAM')
  foot.innerHTML=(watch.inStair(x,z)||watch.inDeck(x,z)?'WATCHTOWER · '+walkHeight(x,z,watchY).toFixed(1)+' m<br>':'')+'Kabin utara · '+Math.round(hypot(x,z+110))+' m<br>F · Senter · R 2× · Tower'
  updateAtmosphere(0,x,y,z);R.render(S,C)
 }
@@ -253,6 +271,7 @@ function syncModels(){
  signalBeacon.visible=session.phase==='signal'||session.phase==='evac';signalBeacon.scale.setScalar(1+Math.sin(session.elapsed*5)*.2);
  function effects(list,store,type){const seen=new Set();for(let f of list){const key=f.x.toFixed(1)+':'+f.z.toFixed(1);seen.add(key);let m=store.get(key);if(!m){m=new T.Group();let color=type==='fire'?emberMat:eyeMat;part(m,new T.ConeGeometry(.52,1.2,6),color,0,.5,0);let l=new T.PointLight(type==='fire'?0xff8a3a:0xa9dfff,20,12);l.position.y=.7;m.add(l);S.add(m);store.set(key,m)}m.position.set(f.x,h(f.x,f.z)+(f.level||0),f.z);m.visible=true;m.scale.y=1+Math.sin(session.elapsed*11)*.12;}for(let [key,m] of store)if(!seen.has(key)){S.remove(m);store.delete(key)}}
  effects(session.fire,fires,'fire');effects(session.decoys,decoyMeshes,'decoy');
+ for(const [id,g] of remotes)if(!session.players[id]){S.remove(g);remotes.delete(id)}
  for(let p of Object.values(session.players))if(p.id!==localId){let g=remotes.get(p.id);if(!g){g=new T.Group();part(g,round,mat(0xbb9276),0,1.73,0,.17,.21,.16);part(g,block,mat(0x576d73),0,1.17,0,.5,.65,.3);for(let s of [-1,1]){part(g,cyl(.1,.13,.76),pants,s*.14,.48,0);part(g,cyl(.09,.11,.65),coat,s*.34,1.1,0)}if(p.name)g.add(nameTag(p.name+(isOperator(p.id)?' · Operator':'')));S.add(g);remotes.set(p.id,g)}g.visible=p.status!=='escaped'&&!p.offline;g.position.set(p.x,walkHeight(p.x,p.z,p.level||0),p.z);g.rotation.y=p.yaw;g.rotation.z=p.status==='alive'?0:Math.PI/2;}
 }
 function nameTag(name){
@@ -270,7 +289,7 @@ function updateInterference(strength,dt){
 
 function survivalTick(dt){
  if(!gameStarted)return;
- let p=lp();syncLocal();if(isHost){core.tick(session,dt,sites);p=lp();x=p.x;z=p.z;watchY=p.level||0}else netSendMotion(p,dt);
+ let p=lp();syncLocal();if(isHost){core.tick(session,dt,sites);p=lp();x=p.x;z=p.z;watchY=p.level||0;if(p.status!=='alive')air=0}else netSendMotion(p,dt);
  if(p.status!=='alive'||p.hidden){keys={};dx=dz=0;fly=null;air=0;}
  if(p.uv){torch.color.set(0x9f68ff);torch.intensity=150;torch.distance=40;torch.visible=true}else{torch.color.set(0xd2e4ff);torch.intensity=160;torch.distance=62}
  const closeStatic=core.screenStatic(session,p),on=p.status==='alive'&&!roundFinished;
@@ -306,17 +325,17 @@ function watchLoss(c,p){p.addEventListener('connectionstatechange',()=>{if(p.con
 function hostWire(c,id,p,name){
  watchLoss(c,p);
  c.onopen=()=>{const old=peers.get(id);peers.set(id,{c,p});if(old)old.p.close();const back=session.players[id]||core.addPlayer(session,id);if(name)back.name=name;if(back.offline){back.status=back.offline;back.offline=null}if(pending?.id===id)pending=null;send(c,{type:'state',world:session,started:gameStarted});netMessage('Teman tersambung.');netStatus()};
- c.onmessage=e=>{try{let msg=JSON.parse(e.data),a=session.players[id];if(!a)return;if(msg.type==='motion'&&a.status==='alive'){if([msg.x,msg.z,msg.yaw].every(Number.isFinite)&&Math.abs(msg.x)<=1500&&Math.abs(msg.z)<=1500&&Math.hypot(msg.x-a.x,msg.z-a.z)<40){a.x=msg.x;a.z=msg.z;a.level=Number.isFinite(msg.level)&&msg.level>=0&&msg.level<=(Math.hypot(msg.x,msg.z-8)<6?6.2:3.2)?msg.level:0;a.yaw=msg.yaw;a.pitch=Number.isFinite(msg.pitch)?Math.max(-1.5,Math.min(1.5,msg.pitch)):0;a.flashlight=!!msg.flashlight;a.run=!!msg.run;a.moving=!!msg.moving}}else if(msg.type==='action'&&['select','radio','uv','hide','drop','dialog','sleep','install','interact','use'].includes(msg.key))core.action(session,id,msg.key,msg.arg,sites)}catch{}};
+ c.onmessage=e=>{try{let msg=JSON.parse(e.data),a=session.players[id];if(!a)return;if(msg.type==='admin'&&isOperator(id))adminAction(id,msg.key,msg.arg);else if(msg.type==='motion'&&a.status==='alive'){if((msg.warp||0)!==(a.warp||0))return;if([msg.x,msg.z,msg.yaw].every(Number.isFinite)&&Math.abs(msg.x)<=1500&&Math.abs(msg.z)<=1500&&(a.flying||a.speed||Math.hypot(msg.x-a.x,msg.z-a.z)<40)){a.x=msg.x;a.z=msg.z;a.level=Number.isFinite(msg.level)&&msg.level>=0&&msg.level<=(a.flying?100:Math.hypot(msg.x,msg.z-8)<6?6.2:3.2)?msg.level:0;a.yaw=msg.yaw;a.pitch=Number.isFinite(msg.pitch)?Math.max(-1.5,Math.min(1.5,msg.pitch)):0;a.flashlight=!!msg.flashlight;a.run=!!msg.run;a.moving=!!msg.moving}}else if(msg.type==='action'&&['select','radio','uv','hide','drop','dialog','sleep','install','interact','use'].includes(msg.key))core.action(session,id,msg.key,msg.arg,sites)}catch{}};
  // A player with an account keeps their place and items, and gets them back when they rejoin.
  c.onclose=()=>{if(pending?.id===id)pending=null;if(peers.get(id)?.c!==c)return;peers.delete(id);const a=session.players[id];if(a&&!gameStarted)delete session.players[id];else if(a&&a.status!=='escaped'){a.offline=a.status;a.status='dead'}showAccount();netMessage((name||'Teman')+' terputus.')};
 }
-function guestWire(c,p){watchLoss(c,p);hostChannel=c;c.onopen=()=>{netMessage('Terhubung ke host. Tutup panel lalu masuk hutan.');netStatus()};c.onmessage=e=>{try{let msg=JSON.parse(e.data);if(msg.type!=='state'||!msg.world?.players?.[localId])return;let before=lp(),previousSeed=session.seed;session=msg.world;let after=lp();if(previousSeed!==session.seed||before.status!==after.status){x=after.x;z=after.z;watchY=after.level||0;if(previousSeed!==session.seed){roundFinished=false;get('endScreen').hidden=true}}if(room)showAccount();if(msg.started&&!gameStarted){menu.hidden=true;startSurvival()}}catch{}};c.onclose=()=>{netMessage('Host terputus. Muat ulang untuk kembali ke mode solo.');openNet()}}
+function guestWire(c,p){watchLoss(c,p);hostChannel=c;c.onopen=()=>{netMessage('Terhubung ke host. Tutup panel lalu masuk hutan.');netStatus()};c.onmessage=e=>{try{let msg=JSON.parse(e.data);if(msg.type==='kicked')kicked.add(localId);if(msg.type!=='state'||!msg.world?.players?.[localId])return;let before=lp(),previousSeed=session.seed;session=msg.world;let after=lp();if(previousSeed!==session.seed||before.status!==after.status||(before.warp||0)!==(after.warp||0)){x=after.x;z=after.z;watchY=after.level||0;if(previousSeed!==session.seed){roundFinished=false;get('endScreen').hidden=true}}if(room)showAccount();if(msg.started&&!gameStarted){menu.hidden=true;startSurvival()}}catch{}};c.onclose=()=>{netMessage('Host terputus. Muat ulang untuk kembali ke mode solo.');openNet()}}
 get('makeOffer').onclick=async()=>{try{if(!isHost||peers.size>=2||pending)throw Error('Maksimal dua undangan aktif; selesaikan undangan sebelumnya.');let p=pc(),id='p'+Math.random().toString(36).slice(2,9),c=p.createDataChannel('taiga');pending={p,id};hostWire(c,id,p);netMessage('Menyiapkan kode undangan...');await p.setLocalDescription(await p.createOffer());await gather(p);get('netOutput').value=JSON.stringify({id,description:p.localDescription});netMessage('Kirim kode keluar ke teman.')}catch(e){netMessage(e.message)}};
 get('makeAnswer').onclick=async()=>{try{if(gameStarted||peers.size||pending)throw Error('Bergabung lewat menu awal.');let o=JSON.parse(get('netInput').value),p=pc();localId=o.id;isHost=false;p.ondatachannel=e=>guestWire(e.channel,p);await p.setRemoteDescription(o.description);await p.setLocalDescription(await p.createAnswer());await gather(p);get('netOutput').value=JSON.stringify({id:o.id,description:p.localDescription});netMessage('Kirim kode jawaban ke host.')}catch(e){isHost=true;localId='host';netMessage(e.message)}};
 get('acceptAnswer').onclick=async()=>{try{let o=JSON.parse(get('netInput').value);if(!pending||o.id!==pending.id)throw Error('Kode tidak cocok dengan undangan aktif.');await pending.p.setRemoteDescription(o.description);netMessage('Menunggu koneksi...')}catch(e){netMessage(e.message)}};
 get('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(get('netOutput').value);netMessage('Kode disalin.')}catch{get('netOutput').select();netMessage('Tekan Ctrl+C untuk menyalin.')}};
 function sendAction(key,arg){send(hostChannel,{type:'action',key,arg})}
-function netSendMotion(p,dt){motionClock+=dt;if(motionClock<.1)return;motionClock=0;send(hostChannel,{type:'motion',x:p.x,z:p.z,level:p.level||0,yaw:p.yaw,pitch:p.pitch,flashlight:p.flashlight,run:p.run,moving:p.moving})}
+function netSendMotion(p,dt){motionClock+=dt;if(motionClock<.1)return;motionClock=0;send(hostChannel,{type:'motion',warp:p.warp||0,x:p.x,z:p.z,level:p.level||0,yaw:p.yaw,pitch:p.pitch,flashlight:p.flashlight,run:p.run,moving:p.moving})}
 function netBroadcast(dt){netClock+=dt;if(netClock<.2)return;netClock=0;for(let {c} of peers.values())send(c,{type:'state',world:session,started:gameStarted})}
 // Online players with their rank, top right in the menu and in the game.
 // Presence lives in online/<uid>, finished rescues in stats/<uid>; firebase-rules.json guards both.
@@ -326,8 +345,8 @@ const OPERATOR_UID='wM0uQWGVKrSA0QXOsG5fAeCR9843';
 const RANKS=[[0,'Watcher'],[1,'Scout'],[3,'Hunter'],[7,'Forest Kid'],[15,'Forest Military'],[30,'Chosen Duty']];
 const boardLimit=()=>innerWidth<=680||innerHeight<=500?4:8;
 const rankOf=(uid,wins)=>uid===OPERATOR_UID?'Operator':Number.isFinite(wins)?RANKS.findLast(r=>wins>=r[0])[1]:'';
-// "Scout (1)": the rank with the number of rescues. The operator always shows -1; the real count stays on the server.
-const rankLabel=(uid,wins)=>{const rank=rankOf(uid,wins);return rank&&rank+' ('+(uid===OPERATOR_UID?-1:wins)+')'};
+// "Scout (1)": the rank with the number of rescues. The operator counts down from -1 with every rescue; the server keeps the normal count.
+const rankLabel=(uid,wins)=>{const rank=rankOf(uid,wins);return rank&&rank+' ('+(uid===OPERATOR_UID?-1-(wins||0):wins)+')'};
 // The host plays under the id "host"; everyone else in a code room plays under their account id.
 const uidOf=id=>id==='host'?(isHost?account?.uid:room?.hostUid):id;
 const isOperator=id=>uidOf(id)===OPERATOR_UID;
@@ -408,6 +427,101 @@ async function recordWin(){
   if(roundFinished)get('endText').textContent+=(rank!==before?' Rank naik: ':' Rank: ')+rankLabel(b.uid,wins)+'.';
  }catch(e){console.warn('Evakuasi tidak tercatat',e)}
 }
+// Operator panel. Buttons only ask: the host checks the account id and changes the shared world (core.admin).
+// A guest's id in a code room is its Firebase account id, which the database rules verify, so nobody else can pass this check.
+// The host's own browser runs the round, so a host with a modified game can still ignore the operator.
+const kicked=new Set(),adminOn=()=>account?.uid===OPERATOR_UID&&isOperator(localId);
+let adminOpen=false,kickAsk='';
+function followWarp(){const p=lp();x=p.x;z=p.z;watchY=p.level||0;air=0;fly=null}
+// Closest place to stand around a point, so nobody lands inside a wall or a tree.
+function spotNear(u,v){
+ const keep=watchY,limit=q=>max(-1490,min(1490,q));let spot={x:limit(u),z:limit(v),level:0};
+ search:for(let r=0;r<=16;r+=.5)for(let i=0,n=r?12:1;i<n;i++){const a=limit(u+r*sin(i*Math.PI/6)),b=limit(v+r*cos(i*Math.PI/6));watchY=0;if(clearAt(a,b)){spot={x:a,z:b,level:watchY};break search}}
+ watchY=keep;return spot;
+}
+const spotOf=p=>p.flying?spotNear(p.x,p.z):{x:p.x,z:p.z,level:p.level||0};
+// Runs on the host, for its own operator or for a guest whose id was checked in network.js.
+function adminAction(id,key,arg){
+ const me=session.players[id],target=session.players[arg?.id];if(!me||roundFinished&&['won','lost'].includes(session.phase))return;
+ if(key==='kick'){if(target&&target.id!=='host'&&target.id!==id)kickPlayer(target.id);return}
+ if(key==='place'){if(![arg?.x,arg?.z].every(Number.isFinite))return;key='warp';arg={id,to:spotNear(arg.x,arg.z)}}
+ else if(key==='goto'){if(!target||target===me)return;key='warp';arg={id,to:spotOf(target)}}
+ else if(key==='bring'){if(!target||target===me)return;key='warp';arg={id:target.id,to:spotOf(me)}}
+ else if(key==='warp')return;
+ else if(key==='fly'&&!arg?.on)arg={on:false,to:spotNear(me.x,me.z)};
+ const own=lp(),before=own.warp||0;core.admin(session,id,key,arg);
+ if((own.warp||0)!==before)followWarp();
+}
+function kickPlayer(id){
+ const peer=peers.get(id);kicked.add(id);core.admin(session,id,'leave');
+ if(peer){send(peer.c,{type:'kicked'});setTimeout(()=>{const c=peer.c;peer.p.close();if(peers.get(id)===peer)c.onclose?.()},400)}
+}
+function admin(key,arg){
+ if(!adminOn()||!gameStarted||roundFinished)return;
+ syncLocal();if(isHost)adminAction(localId,key,arg);else send(hostChannel,{type:'admin',key,arg});
+ uiTimer=0;showAdmin();
+}
+// Free flight: Space up, C down, straight through trees and walls. Returns true while it replaces walking.
+let riseHeld=0;
+function flyStep(dt,u,v,fast){
+ const p=lp();if(!p.flying||p.status!=='alive')return false;
+ const pace=p.speed||(fast?60:22),l=max(1,hypot(u,v)),s=dt*pace/l;
+ fly=null;air=0;askJump=running=tired=false;stamina=100;
+ x=max(-1490,min(1490,x+s*(u*cos(yaw)+v*sin(yaw))));z=max(-1490,min(1490,z+s*(v*cos(yaw)-u*sin(yaw))));
+ watchY=max(0,min(100,watchY+((keys.Space||0)-(keys.KeyC||0)+riseHeld)*dt*min(40,max(8,pace*.6))));return true;
+}
+// Set speed replaces walking and running pace; the loop still checks every 32 cm of the way for walls.
+function paceStep(dt,a,b){const p=lp(),l=hypot(a,b);if(!p.speed||!l)return [a,b];stamina=100;tired=false;const k=p.speed*dt/l;return [a*k,b*k]}
+
+const adminButton=document.createElement('button');adminButton.id='adminButton';adminButton.textContent='Admin · O';adminButton.hidden=true;
+const rise=document.createElement('div');rise.id='adminRise';rise.hidden=true;rise.innerHTML='<button data-rise="1">▲ Naik</button><button data-rise="-1">▼ Turun</button>';
+get('reset').after(adminButton,rise);
+for(const b of rise.children){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);riseHeld=Number(b.dataset.rise)};b.onlostpointercapture=()=>riseHeld=0}
+{
+ const places=get('adPlace'),items=get('adItem'),option=(value,text)=>{const o=document.createElement('option');o.value=value;o.textContent=text;return o};
+ const count={};for(const s of sites){const t=TaigaCabins.label[s.type]||s.type;count[t]=(count[t]||0)+1;places.append(option(s[0]+','+s[1],s.type==='main'?'Tower':t+(count[t]>1?' '+count[t]:'')))}
+ places.append(option('evac','Kendaraan evakuasi'),option('wendigo','Dekat Wendigo (20 m)'));
+ for(const [type,text] of Object.entries(core.LABEL))items.append(option(type,text));
+}
+function openAdmin(){if(!adminOn()||!gameStarted||roundFinished||netOpen||dialogOpen)return;adminOpen=dialogOpen=true;keys={};dx=dz=0;kickAsk='';document.exitPointerLock?.();get('adminPanel').hidden=false;showAdmin()}
+function closeAdmin(relock=true){if(!adminOpen)return;adminOpen=dialogOpen=false;get('adminPanel').hidden=true;document.activeElement?.blur?.();if(relock&&gameStarted&&!roundFinished)lock()}
+const adTarget=()=>({id:get('adPlayer').value});
+function showAdmin(){
+ const on=adminOn();adminButton.hidden=!on;rise.hidden=!(on&&lp().flying);
+ if(adminOpen&&(!on||roundFinished))closeAdmin(false);
+ if(!adminOpen)return;
+ const p=lp(),select=get('adPlayer'),list=Object.values(session.players).filter(a=>!a.offline),keep=select.value||localId;
+ const state={alive:'',down:' · tumbang',dead:' · mati',escaped:' · sudah kabur'},key=JSON.stringify(list.map(a=>[a.id,a.name,a.status]));
+ if(select.dataset.key!==key){select.dataset.key=key;select.replaceChildren(...list.map(a=>{const o=document.createElement('option');o.value=a.id;o.textContent=(a.id===localId?'Kamu':a.name||'Pemain tanpa akun')+state[a.status];return o}));select.value=list.some(a=>a.id===keep)?keep:localId}
+ const target=session.players[select.value]||p,self=target.id===localId;
+ get('adGod').textContent='Kebal: '+(p.god?'ON':'OFF');get('adGod').classList.toggle('on',!!p.god);
+ get('adFly').textContent='Terbang: '+(p.flying?'ON':'OFF');get('adFly').classList.toggle('on',!!p.flying);
+ get('adHealth').textContent='Health '+Math.ceil(target.health)+' · Speed '+(target.speed?target.speed+' blok/detik':'normal');
+ for(const id of ['adGoto','adBring','adKick'])get(id).disabled=self;if(target.id==='host')get('adKick').disabled=true;
+ get('adKick').textContent=kickAsk===target.id?'Tekan lagi: Kick':'Kick';
+ get('adWendigo').textContent=session.enemies.length?'Wendigo hidup · '+Math.round(core.proximity(session,p))+' m':'Wendigo mati';get('adKillWendigo').disabled=!session.enemies.length;
+ for(const o of get('adPlace').options)if(o.value==='evac')o.disabled=session.phase!=='evac';else if(o.value==='wendigo')o.disabled=!session.enemies.length;
+ get('adNote').textContent=p.notice||'';
+}
+adminButton.onclick=openAdmin;get('adClose').onclick=()=>closeAdmin();
+get('adGod').onclick=()=>admin('god',{on:!lp().god});get('adFly').onclick=()=>admin('fly',{on:!lp().flying});
+get('adHeal').onclick=()=>admin('heal',adTarget());get('adDamage').onclick=()=>admin('damage',adTarget());get('adKill').onclick=()=>admin('kill',adTarget());
+get('adGoto').onclick=()=>admin('goto',adTarget());get('adBring').onclick=()=>admin('bring',adTarget());
+get('adKick').onclick=()=>{const {id}=adTarget();if(kickAsk!==id){kickAsk=id;showAdmin();return}kickAsk='';admin('kick',{id})};
+get('adPlayer').onchange=()=>{kickAsk='';showAdmin()};
+get('adSpeedRange').oninput=e=>get('adSpeed').value=e.target.value;get('adSpeed').oninput=e=>get('adSpeedRange').value=e.target.value;
+get('adSpeedSet').onclick=()=>{const speed=max(1,min(1000,Math.round(Number(get('adSpeed').value)||1)));get('adSpeed').value=get('adSpeedRange').value=speed;admin('speed',{...adTarget(),speed})};
+get('adSpeedOff').onclick=()=>admin('speed',adTarget());
+get('adPlaceGo').onclick=()=>{
+ const v=get('adPlace').value,e=session.enemies[0];
+ if(v==='evac'){if(session.phase==='evac')admin('place',{x:session.evac.x+3,z:session.evac.z})}
+ else if(v==='wendigo'){if(e)admin('place',{x:e.x+(e.x>0?-20:20),z:e.z})}
+ else{const [u,w]=v.split(',').map(Number);admin('place',{x:u,z:w})}
+};
+get('adItemGive').onclick=()=>admin('item',{type:get('adItem').value});
+get('adSummon').onclick=()=>admin('summon');get('adKillWendigo').onclick=()=>admin('slay');
+addEventListener('keydown',e=>{if(e.code!=='KeyO'||e.repeat||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;if(adminOpen)closeAdmin();else if(menu.hidden)openAdmin()});
+setInterval(showAdmin,250);
 // Accounts and room codes. Firebase stores the account and introduces the two browsers;
 // the game itself still travels directly between players through network.js.
 const onlineConfig=window.TAIGA_FIREBASE||null,MAX_GUESTS=2,ROOM_LETTERS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -498,7 +612,7 @@ get('makeRoom').onclick=()=>busy(async()=>{
  accountMessage('Membuat room...');
  const code=newCode(),room_={host:account.uid,hostName:account.name,createdAt:fb.serverTimestamp()};
  await cloud(fb.set(at('rooms/'+code),room_));
- room={code,host:true,stops:[]};
+ room={code,host:true,stops:[]};kicked.clear();
  // The server removes the room when this browser disappears.
  const guard=()=>fb.onDisconnect(at('rooms/'+code)).remove();
  await cloud(guard());
@@ -511,6 +625,7 @@ async function answerGuest(code,uid,ask){
  const slot=at('signals/'+code+'/'+uid),refuse=text=>fb.set(fb.ref(db,'signals/'+code+'/'+uid+'/refused'),text).catch(()=>{});
  if(!ask?.offer||ask.answer||ask.refused||room?.code!==code)return;
  if(uid===account.uid)return refuse('Kamu tidak bisa bergabung ke room sendiri dengan akun yang sama.');
+ if(kicked.has(uid))return refuse('Operator mengeluarkan kamu dari room ini.');
  const taken=new Set([...peers.keys(),...joining.keys()]);taken.delete(uid);
  if(taken.size>=MAX_GUESTS||pending)return refuse('Room sudah penuh (maksimal 3 pemain).');
  joining.get(uid)?.close();
@@ -533,7 +648,7 @@ get('joinForm').onsubmit=e=>{e.preventDefault();busy(async()=>{
  try{
   const opened=new Promise((yes,no)=>{
    guestWire(channel,p);const wired=channel.onopen,lost=channel.onclose;
-   channel.onopen=()=>{wired();room.connected=true;yes()};channel.onclose=()=>{if(room?.connected){room=null;showAccount();accountMessage('Sambungan ke host terputus. Muat ulang halaman, lalu masuk lagi dengan kode yang sama.',true);lost()}};
+   channel.onopen=()=>{wired();room.connected=true;yes()};channel.onclose=()=>{if(room?.connected){room=null;showAccount();accountMessage(kicked.has(localId)?'Operator mengeluarkan kamu dari room. Muat ulang halaman untuk bermain lagi.':'Sambungan ke host terputus. Muat ulang halaman, lalu masuk lagi dengan kode yang sama.',true);lost()}};
    stop=fb.onValue(slot,async s=>{const v=s.val();if(v?.refused)no(new OnlineError(v.refused));else if(v?.answer&&p.signalingState==='have-local-offer')try{await p.setRemoteDescription(JSON.parse(v.answer))}catch(e){no(e)}},no);
   });
   opened.catch(()=>{});
@@ -590,7 +705,10 @@ function loadProgress(s){
  session={...fresh,...s.world,players:{host:{...fresh.players.host,...s.world.players.host,name:old.host.name,moving:false,run:false}}};
  // Friends who already joined from the menu come along; the round then counts as co-op and is not saved.
  for(const id of Object.keys(old))if(peers.has(id))core.addPlayer(session,id).name=old[id].name;
- const p=session.players.host;x=p.x;z=p.z;watchY=p.level||0;yaw=p.yaw||0;pitch=p.pitch||0;flashOn=!!p.flashlight;
+ const p=session.players.host;
+ // Operator powers do not outlive the page.
+ if(p.flying)Object.assign(p,spotNear(p.x,p.z));delete p.god;delete p.flying;delete p.speed;
+ x=p.x;z=p.z;watchY=p.level||0;yaw=p.yaw||0;pitch=p.pitch||0;flashOn=!!p.flashlight;
  stamina=Number.isFinite(s.stamina)?s.stamina:100;tired=!!s.tired;worldTime=Number.isFinite(s.worldTime)?s.worldTime:0;air=0;fly=null;
 }
 const enterForest=get('start').onclick;let askNew=false;
@@ -612,6 +730,7 @@ showSave();
 let last=performance.now();function loop(t){requestAnimationFrame(loop);let dt=Math.max(0,Math.min(.2,(t-last)/1000));last=t;if(!gameStarted)return;if(roundFinished){if(isHost&&!["won","lost"].includes(session.phase))survivalTick(dt);else if(isHost)netBroadcast(dt);return}if(topView||netOpen||dialogOpen){running=false;keys={};dx=dz=0;survivalTick(dt);update();return};
 let [a,b]=move(dt,dx+(keys.KeyD||0)-(keys.KeyA||0),dz+(keys.KeyS||0)-(keys.KeyW||0),keys.ShiftLeft||keys.ShiftRight,movementScale())
 
+if(flyStep(dt,dx+(keys.KeyD||0)-(keys.KeyA||0),dz+(keys.KeyS||0)-(keys.KeyW||0),keys.ShiftLeft||keys.ShiftRight))a=b=0;else [a,b]=paceStep(dt,a,b);
 const prevX=x,prevZ=z;let n=Math.max(1,Math.ceil(hypot(a,b)/.32));for(let i=0;i<n;i++){if(a&&clearAt(x+a/n,z))x+=a/n;if(b&&clearAt(x,z+b/n))z+=b/n}
 animatePlayer(dt,Math.hypot(x-prevX,z-prevZ));updateAtmosphere(dt,x,h(x,z),z);
 for(let i=1;i<particles.length;i+=3){particles[i]-=dt*1.3;if(particles[i]<-16)particles[i]+=32}snow.attributes.position.needsUpdate=true

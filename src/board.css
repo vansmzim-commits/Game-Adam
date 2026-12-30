@@ -6,6 +6,6 @@
 #menu .board{position:absolute;right:20px;top:16px}
 /* One column on the right, so a longer list pushes the rest down instead of covering it. */
 #side{position:fixed;right:3%;top:4%;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
-#menu:not([hidden])~#side{display:none}#side #reset,#side #radioInfo,#side #netStatus{position:static}#side #reset,#side #settings{pointer-events:auto}
+#menu:not([hidden])~#side{display:none}#side #reset,#side #adminButton,#side #adminRise button,#side #radioInfo,#side #netStatus{position:static}#side #reset,#side #adminButton,#side #adminRise,#side #settings{pointer-events:auto}#side #adminButton{border-color:#ff8f7a;color:#ffb8a8}#adminRise{display:flex;gap:6px}#side [hidden]{display:none}
 @media(min-width:681px){#side #settings{position:static}}
 @media(max-width:680px){.board{width:142px;padding:6px 8px;font-size:10px}.board h3,.board p{font-size:9px}.board h3{letter-spacing:0}.board li{display:block;padding:1px 0}.board span,.board em{display:block}#menu .board p{font-size:9px}#menu .board{right:10px;top:10px}#notice{top:47%}}
