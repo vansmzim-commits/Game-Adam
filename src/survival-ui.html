@@ -33,7 +33,7 @@
 <style>
 #netPanel{max-height:92vh;overflow:auto;touch-action:pan-y}#netPanel [hidden]{display:none}
 #onlineBox label{display:block;margin:8px 0;font-size:12px}#onlineBox input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border-radius:6px;border:1px solid #6b7f93;background:#17283b;color:#fff;font:16px system-ui;user-select:text;touch-action:auto}
-#onlineBox h3{margin:16px 0 4px;font-size:15px}#onlineBox button:disabled{opacity:.5;cursor:wait}#onlineBox .quiet{background:none;border-color:transparent;text-decoration:underline;padding:8px}
+#onlineBox .check input{display:inline-block;width:auto;margin:0 8px 0 0}#onlineBox p b{font-size:inherit;letter-spacing:0}#onlineBox h3{margin:16px 0 4px;font-size:15px}#onlineBox button:disabled{opacity:.5;cursor:wait}#onlineBox .quiet{background:none;border-color:transparent;text-decoration:underline;padding:8px}
 #roomCode{display:block;font:bold 34px ui-monospace,monospace;letter-spacing:.2em;color:#ffdba2;margin:8px 0;user-select:text}#roomPlayers{margin:6px 0;padding-left:18px;line-height:1.7}
 #accountMessage{min-height:1.5em;color:#bfe0c8}#accountMessage.bad{color:#ffb3a6}#netPanel details{margin:12px 0;border-top:1px solid #ffffff2b;padding-top:10px}#netPanel summary{cursor:pointer;font-size:13px}
 </style>
@@ -41,8 +41,9 @@
 <div id="onlineBox">
 <p data-online="off">Akun online belum diaktifkan di game ini. Sementara itu, pakai kode manual di bawah.</p>
 <p data-online="loading">Menghubungi layanan akun...</p>
-<form id="accountForm" data-online="login"><p>Masuk untuk bermain dengan teman, maksimal 3 pemain. Belum punya akun? Isi juga nama pemain, lalu tekan Daftar.</p>
-<label>Email<input id="accEmail" type="email" autocomplete="email" maxlength="200"></label><label>Password (minimal 8 karakter)<input id="accPassword" type="password" autocomplete="current-password" maxlength="200"></label><label>Nama pemain (hanya untuk daftar)<input id="accName" autocomplete="nickname" maxlength="16"></label>
+<form id="accountForm" data-online="login"><p>Masuk untuk bermain dengan teman, maksimal 3 pemain. Belum punya akun? Pilih nama dan password, lalu tekan Daftar. Tidak perlu email.</p>
+<label>Nama pemain<input id="accName" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="200"></label><label>Password (minimal 8 karakter)<input id="accPassword" type="password" autocomplete="current-password" maxlength="200"></label><label class="check"><input id="showPassword" type="checkbox">Lihat password</label>
+<p><b>Catat password kamu.</b> Password yang lupa tidak bisa dipulihkan.</p>
 <button value="login">Masuk</button><button value="signup">Daftar</button><button type="button" class="quiet" id="forgot">Lupa password</button></form>
 <form id="nameForm" data-online="name"><label>Nama pemain<input id="newName" autocomplete="nickname" maxlength="16"></label><button>Simpan nama</button><button type="button" class="quiet logout">Keluar akun</button></form>
 <div data-online="ready"><p>Masuk sebagai <b id="accountName" style="font-size:inherit;letter-spacing:0"></b> <button type="button" class="quiet logout" id="logout">Keluar akun</button></p>

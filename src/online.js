@@ -3,8 +3,12 @@
 const onlineConfig=window.TAIGA_FIREBASE||null,MAX_GUESTS=2,ROOM_LETTERS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let fb=null,auth=null,db=null,account=null,room=null,onlineBusy=false,signingUp=false;
 const joining=new Map();
+// Players use a name and password. Firebase wants an email, so the name becomes an address on a reserved domain that can never receive mail.
+// Accounts made earlier with a real email still log in by typing that email.
+const NAME_DOMAIN='@pemain.taiga.invalid',VALID_NAME=/^[A-Za-z0-9_]{3,16}$/;
+const loginEmail=text=>text.includes('@')?text:text.toLowerCase()+NAME_DOMAIN;
 const accountMessage=(t,bad=false)=>{get('accountMessage').textContent=t;get('accountMessage').classList.toggle('bad',bad)};
-const AUTH_ERRORS={'auth/email-already-in-use':'Email ini sudah punya akun. Pilih Masuk.','auth/invalid-email':'Alamat email tidak benar.','auth/weak-password':'Password terlalu lemah. Pakai minimal 8 karakter.','auth/password-does-not-meet-requirements':'Password belum memenuhi syarat. Coba yang lebih panjang dengan huruf dan angka.','auth/invalid-credential':'Email atau password salah.','auth/user-not-found':'Email atau password salah.','auth/wrong-password':'Email atau password salah.','auth/user-disabled':'Akun ini dinonaktifkan.','auth/too-many-requests':'Terlalu banyak percobaan. Tunggu sebentar.','auth/network-request-failed':'Tidak ada koneksi internet.'};
+const AUTH_ERRORS={'auth/email-already-in-use':'Nama itu sudah dipakai. Pilih nama lain, atau tekan Masuk kalau itu akunmu.','auth/invalid-email':'Nama pemain tidak benar.','auth/weak-password':'Password terlalu lemah. Pakai minimal 8 karakter.','auth/password-does-not-meet-requirements':'Password belum memenuhi syarat. Coba yang lebih panjang dengan huruf dan angka.','auth/invalid-credential':'Nama atau password salah.','auth/user-not-found':'Nama atau password salah.','auth/wrong-password':'Nama atau password salah.','auth/user-disabled':'Akun ini dinonaktifkan.','auth/too-many-requests':'Terlalu banyak percobaan. Tunggu sebentar.','auth/network-request-failed':'Tidak ada koneksi internet.'};
 const errorText=e=>AUTH_ERRORS[e?.code]||(e instanceof OnlineError?e.message:'Terjadi masalah: '+(e?.code||e?.message||e));
 class OnlineError extends Error{}
 const at=path=>fb.ref(db,path);
@@ -42,12 +46,14 @@ function startOnline(){
  })().catch(e=>{onlineLoading=null;accountMessage(errorText(e),true)});
 }
 async function loadProfile(user){
- const name=(await cloud(fb.get(at('users/'+user.uid+'/name')))).val();
+ let name=(await cloud(fb.get(at('users/'+user.uid+'/name')))).val();
+ // Sign-up was cut off before the name was saved: finish it now.
+ if(!name&&user.email?.endsWith(NAME_DOMAIN))try{const own=user.email.slice(0,-NAME_DOMAIN.length);await claimName(user,own);name=own}catch{}
  if(auth.currentUser?.uid!==user.uid)return;account={uid:user.uid,name};accountMessage(name?'':'Pilih nama pemain dulu.');showAccount();
 }
 // The name and its owner are written together, so two players can never hold the same name.
 async function claimName(user,name){
- if(!/^[A-Za-z0-9_]{3,16}$/.test(name))throw new OnlineError('Nama pemain 3–16 karakter: huruf, angka, atau garis bawah.');
+ if(!VALID_NAME.test(name))throw new OnlineError('Nama pemain 3–16 karakter: huruf, angka, atau garis bawah.');
  try{await cloud(fb.update(at('/'),{['users/'+user.uid]:{name,createdAt:fb.serverTimestamp()},['names/'+name.toLowerCase()]:user.uid}))}
  catch(e){throw /permission/i.test(e?.code||e?.message)?new OnlineError('Nama "'+name+'" sudah dipakai. Pilih nama lain.'):e}
  account={uid:user.uid,name};
@@ -57,21 +63,23 @@ async function busy(work){
  try{await work()}catch(e){accountMessage(errorText(e),true)}finally{onlineBusy=false;showAccount()}
 }
 get('accountForm').onsubmit=e=>{e.preventDefault();const mode=e.submitter?.value||'login';busy(async()=>{
- const email=get('accEmail').value.trim(),password=get('accPassword').value;
- if(!email||!password)throw new OnlineError('Isi email dan password.');
+ const name=get('accName').value.trim(),password=get('accPassword').value;
+ if(!name||!password)throw new OnlineError('Isi nama pemain dan password.');
  accountMessage(mode==='signup'?'Membuat akun...':'Masuk...');
  if(mode==='signup'){
-  const name=get('accName').value.trim();
-  if(!/^[A-Za-z0-9_]{3,16}$/.test(name))throw new OnlineError('Isi nama pemain 3–16 karakter: huruf, angka, atau garis bawah.');
+  if(!VALID_NAME.test(name))throw new OnlineError('Isi nama pemain 3–16 karakter: huruf, angka, atau garis bawah.');
   if(password.length<8)throw new OnlineError('Password minimal 8 karakter.');
   signingUp=true;
-  try{const {user}=await fb.createUserWithEmailAndPassword(auth,email,password);account={uid:user.uid,name:null};await claimName(user,name)}finally{signingUp=false}
+  try{const {user}=await fb.createUserWithEmailAndPassword(auth,loginEmail(name),password);
+   // The name may belong to an older email account; do not leave a nameless account behind.
+   try{await claimName(user,name)}catch(e){await fb.deleteUser(user).catch(()=>{});account=null;throw e}}finally{signingUp=false}
   accountMessage('Akun dibuat. Selamat datang, '+name+'.');
- }else await fb.signInWithEmailAndPassword(auth,email,password);
+ }else await fb.signInWithEmailAndPassword(auth,loginEmail(name),password);
  get('accPassword').value='';
 })};
 get('nameForm').onsubmit=e=>{e.preventDefault();busy(async()=>{await claimName(auth.currentUser,get('newName').value.trim());accountMessage('Nama tersimpan.')})};
-get('forgot').onclick=()=>busy(async()=>{const email=get('accEmail').value.trim();if(!email)throw new OnlineError('Isi email dulu, lalu tekan Lupa password.');await fb.sendPasswordResetEmail(auth,email);accountMessage('Jika email itu terdaftar, tautan ganti password sudah dikirim. Periksa juga folder spam.')});
+get('forgot').onclick=()=>busy(async()=>{const email=get('accName').value.trim();if(!email.includes('@'))throw new OnlineError('Akun tanpa email tidak bisa mengganti password yang lupa. Buat akun baru dengan nama lain.');await fb.sendPasswordResetEmail(auth,email);accountMessage('Jika email itu terdaftar, tautan ganti password sudah dikirim. Periksa juga folder spam.')});
+get('showPassword').onchange=e=>get('accPassword').type=e.target.checked?'text':'password';
 for(const b of document.querySelectorAll('.logout'))b.onclick=()=>busy(async()=>{await fb.signOut(auth);accountMessage('Kamu sudah keluar.')});
 
 function newCode(){return [...crypto.getRandomValues(new Uint8Array(6))].map(n=>ROOM_LETTERS[n%ROOM_LETTERS.length]).join('')}
