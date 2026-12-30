@@ -153,7 +153,85 @@ function create(T){
   const b=new T.Box3().setFromObject(g);for(const child of g.children)child.position.y-=b.min.y;g.scale.setScalar(1.95/(b.max.y-b.min.y));
   return {g,animate(t,speed=0,mode='stalk',attack=0){const f= Math.min(1,speed/3.6);body.rotation.z=Math.sin(t*2.8)*.12;body.rotation.x=-.13;head.rotation.z=.16+Math.sin(t*2)*.09;for(const l of limbs){const q=Math.sin(t*5.2+(l.s===1?Math.PI:0));l.hip.rotation.x=q*.45*f;l.knee.rotation.x=Math.max(q,0)*.38*f;l.shoulder.rotation.x=-.27-q*.18*f-(attack>1.7?.55:0);l.shoulder.rotation.z=l.s*.16;l.elbow.rotation.x=-.22;}}};
  }
- return {wendigo,scout,cyborg,anomaly,models:[wendigo,scout,cyborg]};
+ // SCP-352 as Irpan asked for it: an old man in a forest sheriff uniform with a rifle.
+ // Free adaptation of SCP-352 (Dr Gears, CC BY-SA 3.0). Forward = -Z.
+ function sheriff(){
+  const g=new T.Group(),body=group(g,0,1.0,0),head=group(body,0,.68,-.05),legs=[],arms=[];
+  const shirt=mat(0x8a7650),shirtDark=mat(0x6d5d40),trouser=mat(0x39432f),hat=mat(0x5d4a30),band=mat(0x2c231a),belt=mat(0x33241a),gold=mat(0xd2a94c,{metalness:.6,roughness:.4}),old=mat(0xb08d7a),oldDark=mat(0x8d6c5c),grey=mat(0xc3c4bf),eye=mat(0xe9e4d2,{emissive:0x6d6a52,emissiveIntensity:.8}),wood=mat(0x54371f),iron=mat(0x353b3f,{metalness:.7,roughness:.45}),bootM=mat(0x2b2019),coatM=mat(0x4b5238);
+  mesh(body,round,shirt,[0,.20,0],[.29,.38,.20],[.12,0,0]);mesh(body,round,shirtDark,[0,.42,.05],[.31,.16,.19],[.2,0,0]);mesh(body,box,shirtDark,[0,.18,-.19],[.035,.5,.02],[.08,0,0]);
+  // Open vest, tie, star badge and shoulder patches.
+  for(let s of [-1,1]){mesh(body,box,coatM,[s*.20,.17,-.12],[.17,.56,.17],[.08,s*.35,0]);mesh(body,box,shirtDark,[s*.09,.33,-.215],[.1,.1,.02]);mesh(body,box,gold,[s*.33,.40,-.02],[.05,.09,.1])}
+  mesh(body,round,coatM,[0,.17,.10],[.28,.38,.15]);mesh(body,box,band,[0,.30,-.215],[.05,.26,.02]);
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5+Math.PI/2;shard(body,[-.17,.34,-.232],[-.17+Math.cos(a)*.065,.34+Math.sin(a)*.065,-.236],.026,gold)}mesh(body,ico,gold,[-.17,.34,-.235],[.033,.033,.012]);
+  mesh(body,box,belt,[0,-.13,0],[.50,.08,.36]);mesh(body,box,gold,[0,-.13,-.19],[.09,.07,.02]);for(let s of [-1,1])mesh(body,box,belt,[s*.24,-.18,-.08],[.09,.16,.13]);
+  // Thin old face, hooked nose, long beard and a wide campaign hat.
+  rod(body,[0,.48,-.01],[0,.62,-.05],.075,.065,oldDark);mesh(head,round,old,[0,.03,0],[.115,.155,.12]);mesh(head,ico,old,[0,.02,-.125],[.026,.05,.045],[.3,0,0]);
+  for(let s of [-1,1]){mesh(head,ico,oldDark,[s*.07,-.01,-.085],[.035,.045,.03]);mesh(head,box,eye,[s*.045,.055,-.112],[.028,.014,.012]);mesh(head,box,grey,[s*.047,.085,-.118],[.058,.02,.022],[0,0,-s*.25]);mesh(head,ico,old,[s*.118,.02,.01],[.02,.04,.03]);mesh(head,round,grey,[s*.10,.01,.05],[.035,.09,.07]);shard(head,[s*.02,-.035,-.125],[s*.10,-.09,-.12],.024,grey)}
+  for(let i=0;i<9;i++){const u=(i-4)*.024;shard(head,[u,-.06,-.085+Math.abs(u)*.5],[u*.7,-.29+Math.abs(u)*1.2-(i%2)*.03,-.13],.036,grey)}
+  mesh(head,new T.CylinderGeometry(.27,.27,.018,14),hat,[0,.125,-.01],[1,1,1.06],[-.05,0,0]);mesh(head,new T.CylinderGeometry(.095,.135,.15,10),hat,[0,.20,0]);mesh(head,new T.CylinderGeometry(.138,.14,.035,10),band,[0,.145,0]);for(let i=0;i<4;i++){const a=i*Math.PI/2+.78;mesh(head,ico,hat,[Math.cos(a)*.05,.275,Math.sin(a)*.05],[.05,.03,.05])}mesh(head,ico,gold,[0,.155,-.137],[.026,.026,.01]);
+  for(let s of [-1,1]){
+   const hip=group(g,s*.12,.90,0),knee=group(hip,0,-.42,0);rod(hip,[0,0,0],[0,-.42,0],.125,.09,trouser,7);rod(knee,[0,0,0],[0,-.27,0],.09,.08,trouser,7);rod(hip,[s*.115,-.02,0],[s*.09,-.40,0],.016,.016,gold);
+   rod(knee,[0,-.2,0],[0,-.42,0],.095,.085,bootM,7);mesh(knee,box,bootM,[0,-.44,-.06],[.14,.09,.29]);legs.push({hip,knee,s});
+   const shoulder=group(body,s*.31,.40,.01),elbow=group(shoulder,0,-.30,0);rod(shoulder,[0,.03,0],[0,-.30,0],.1,.075,shirt,7);rod(elbow,[0,0,0],[0,-.25,0],.075,.055,shirt,7);mesh(elbow,round,old,[0,-.30,-.01],[.05,.075,.05]);arms.push({shoulder,elbow,s});
+  }
+  const gun=group(body,0,0,0);mesh(gun,box,wood,[0,-.02,.18],[.05,.13,.34],[.16,0,0]);mesh(gun,box,wood,[0,.015,-.22],[.05,.06,.42]);line(gun,[0,.05,.05],[0,.05,-.78],.018,iron);mesh(gun,box,iron,[0,.035,.02],[.045,.07,.2]);line(gun,[0,.10,-.12],[0,.10,.10],.02,iron);rod(gun,[.02,.03,.06],[.09,-.01,.08],.01,.01,iron);
+  const b=new T.Box3().setFromObject(g);for(const c of g.children)c.position.y-=b.min.y;g.scale.setScalar(1.9/(b.max.y-b.min.y));
+  return {g,animate(t,speed=0,mode='patrol',attack=0){
+   const f=Math.min(1,speed/2),q=t*(speed>3?8:4),aim=mode==='aim'||attack>0,kick=attack>0?Math.min(1,attack*2.4):0;
+   for(const l of legs){const a=Math.sin(q+(l.s>0?Math.PI:0));l.hip.rotation.x=a*.42*f;l.knee.rotation.x=-Math.max(0,-a)*.5*f}
+   body.rotation.x=aim?0:-.10;body.rotation.z=Math.sin(q)*.02*f;head.rotation.x=aim?-.05:.08;head.rotation.z=aim?-.16:0;head.rotation.y=aim?0:Math.sin(t*.7)*.35;
+   if(aim){gun.position.set(.13,.50,-.34+kick*.09);gun.rotation.set(kick*.10,0,0);arms[1].shoulder.rotation.set(1.15,0,-.25);arms[1].elbow.rotation.set(1.0,0,-.5);arms[0].shoulder.rotation.set(1.42,0,.62);arms[0].elbow.rotation.set(.22,0,.2)}
+   else{gun.position.set(.02,.12,-.30);gun.rotation.set(-.25,.95,.1);arms[1].shoulder.rotation.set(.45,0,-.12);arms[1].elbow.rotation.set(.95,0,-.5);arms[0].shoulder.rotation.set(.62,0,.15);arms[0].elbow.rotation.set(.75,0,.55)}
+  }};
+ }
+ // SCP-1000 (thedeadlymoose, CC BY-SA 3.0): original low-poly Bigfoot with a brow ridge and crest.
+ function bigfoot(){
+  const g=new T.Group(),body=group(g,0,1.25,0),head=group(body,0,1.0,-.22),legs=[],arms=[];
+  const fur=mat(0x4a3324),light=mat(0x634632),dark=mat(0x32231a),hide=mat(0x4b3a33),frost=mat(0x8e9296),eye=mat(0xe2b063,{emissive:0xa8641c,emissiveIntensity:1.3}),teeth=mat(0xcfc6ae);
+  mesh(body,round,fur,[0,.42,.02],[.52,.66,.38],[-.16,0,0]);mesh(body,round,light,[0,.45,-.16],[.36,.44,.25],[-.1,0,0]);mesh(body,round,dark,[0,.78,.10],[.60,.34,.36]);mesh(body,round,fur,[0,-.06,.02],[.42,.32,.33]);
+  // Shaggy layered coat.
+  for(let r=0;r<6;r++)for(let i=0;i<13;i++){const a=i*Math.PI*2/13+r*.24,y=.95-r*.21,w=[.44,.55,.54,.50,.45,.42][r],x=Math.cos(a)*w,z=Math.sin(a)*w*.70;shard(body,[x*.95,y,z*.95+.02],[x*1.12,y-.27-(i%3)*.05,z*1.14+.02],.085,(i+r)%4===0?light:(i*r)%5===2?dark:fur)}
+  for(let i=0;i<9;i++)mesh(body,ico,frost,[(i-4)*.12,1.0-Math.abs(i-4)*.035,.06+(i%2)*.09],[.08,.035,.09]);
+  mesh(head,round,fur,[0,.10,.03],[.215,.26,.23]);mesh(head,ico,dark,[0,.31,.06],[.10,.15,.19],[-.25,0,0]);mesh(head,round,hide,[0,.02,-.13],[.15,.17,.12]);mesh(head,ico,hide,[0,-.07,-.19],[.115,.09,.10]);
+  mesh(head,box,dark,[0,.115,-.225],[.30,.055,.08],[.2,0,0]);mesh(head,ico,dark,[0,.01,-.262],[.05,.035,.03]);mesh(head,box,dark,[0,-.085,-.275],[.13,.022,.03]);
+  for(let s of [-1,1]){mesh(head,ico,eye,[s*.065,.065,-.238],[.022,.018,.015]);shard(head,[s*.045,-.09,-.283],[s*.045,-.055,-.29],.012,teeth);for(let i=0;i<5;i++)shard(head,[s*(.17+.01*i),.12-i*.05,-.08+i*.03],[s*(.23+.01*i),-.12-i*.045,-.05+i*.04],.055,i%2?fur:light)}
+  for(let i=0;i<6;i++)shard(head,[(i-2.5)*.042,-.12,-.17],[(i-2.5)*.05,-.30-(i%2)*.05,-.17],.045,fur);
+  for(let s of [-1,1]){
+   const hip=group(g,s*.23,1.18,0),knee=group(hip,s*.02,-.55,-.03);rod(hip,[0,.05,0],[s*.02,-.55,-.03],.23,.15,fur,7);rod(knee,[0,.02,0],[0,-.52,.05],.155,.105,fur,7);mesh(knee,ico,dark,[0,-.575,-.06],[.13,.085,.25]);for(let j=0;j<4;j++)mesh(knee,ico,hide,[(j-1.5)*.06,-.60,-.28],[.032,.03,.05]);
+   for(let i=0;i<7;i++){const a=i*.9;shard(hip,[Math.cos(a)*.17,-.12,Math.sin(a)*.15],[Math.cos(a)*.21,-.44,Math.sin(a)*.18],.08,i%3?fur:light);shard(knee,[Math.cos(a)*.11,-.08,Math.sin(a)*.11],[Math.cos(a)*.16,-.42,Math.sin(a)*.15+.03],.06,i%2?fur:dark)}legs.push({hip,knee,s});
+   const shoulder=group(body,s*.54,.80,0),elbow=group(shoulder,s*.09,-.60,0);rod(shoulder,[0,.05,0],[s*.09,-.60,0],.19,.125,fur,7);rod(elbow,[0,.02,0],[s*.01,-.55,-.05],.135,.095,fur,7);mesh(elbow,ico,hide,[s*.01,-.66,-.06],[.10,.15,.075]);
+   for(let j=0;j<4;j++)rod(elbow,[s*.01+(j-1.5)*.045,-.74,-.07],[s*.01+(j-1.5)*.05,-.90,-.11],.026,.018,hide);
+   for(let i=0;i<8;i++){const a=i*.8;shard(shoulder,[Math.cos(a)*.13+s*.03,-.08-(i%2)*.14,Math.sin(a)*.13],[Math.cos(a)*.18+s*.07,-.46-(i%2)*.14,Math.sin(a)*.17],.075,i%3?fur:light);shard(elbow,[Math.cos(a)*.09,-.06-(i%2)*.12,Math.sin(a)*.09],[Math.cos(a)*.16,-.42-(i%2)*.13,Math.sin(a)*.15],.058,i%3?fur:dark)}arms.push({shoulder,elbow,s});
+  }
+  const b=new T.Box3().setFromObject(g);for(const c of g.children)c.position.y-=b.min.y;g.scale.setScalar(2.7/(b.max.y-b.min.y));
+  return {g,animate(t,speed=0,mode='patrol',attack=0){
+   const f=Math.min(1,speed/2.5),run=speed>5,q=t*(run?8.5:3.4),warn=mode==='warn',hit=attack>0?Math.sin(Math.min(1,attack*2)*Math.PI):0;
+   body.rotation.x=(run?-.34:-.08)+(warn?.12:0);body.rotation.z=Math.sin(q)*.05*f;body.rotation.y=Math.sin(q)*.08*f;head.rotation.x=(run?.28:.05)+(warn?.22+Math.sin(t*13)*.03:0);head.rotation.y=warn||run?0:Math.sin(t*.5)*.3;
+   for(const l of legs){const a=Math.sin(q+(l.s>0?Math.PI:0));l.hip.rotation.x=a*(run?.75:.45)*f;l.knee.rotation.x=-Math.max(0,-a)*(run?1:.55)*f}
+   for(const a of arms){const u=Math.sin(q+(a.s>0?0:Math.PI)),beat=warn?Math.sin(t*9+(a.s>0?Math.PI:0)):0;a.shoulder.rotation.x=warn?.95+beat*.22:u*.5*f+hit*1.9;a.shoulder.rotation.z=a.s*(warn?.30:.10);a.elbow.rotation.x=warn?1.35-beat*.3:.22+(run?.35:0);a.elbow.rotation.z=warn?-a.s*.55:0}
+  }};
+ }
+ // SCP-953 (DrClef, CC BY-SA 3.0), revealed: fox head, tail and claws in torn dark clothes.
+ function fox(){
+  const g=new T.Group(),body=group(g,0,.98,0),head=group(body,0,.64,-.09),legs=[],arms=[],tail=[];
+  const fur=mat(0xa3562a),pale=mat(0xd8cbb8),dark=mat(0x2b211e),cloth=mat(0x2f3340),clothShade=mat(0x232631),eye=mat(0xffd65c,{emissive:0xd98a12,emissiveIntensity:2}),nail=mat(0x1b1716),tooth=mat(0xe8e0cb);
+  mesh(body,round,cloth,[0,.18,0],[.25,.38,.17],[-.1,0,0]);mesh(body,round,clothShade,[0,.40,.03],[.28,.16,.17]);mesh(body,round,pale,[0,.38,-.12],[.13,.17,.08]);for(let i=0;i<10;i++){const a=i*Math.PI/5;shard(body,[Math.cos(a)*.2,-.05,Math.sin(a)*.14],[Math.cos(a)*.27,-.38-(i%3)*.07,Math.sin(a)*.2],.09,i%2?cloth:clothShade)}
+  mesh(head,round,fur,[0,.05,0],[.13,.13,.14]);rod(head,[0,.03,-.08],[0,-.02,-.30],.085,.03,fur,6);rod(head,[0,-.02,-.08],[0,-.055,-.26],.065,.02,pale,6);mesh(head,ico,dark,[0,-.005,-.31],[.026,.022,.022]);
+  for(let s of [-1,1]){shard(head,[s*.075,.13,.01],[s*.13,.36,.02],.062,fur);shard(head,[s*.078,.14,-.015],[s*.125,.31,-.005],.034,dark);mesh(head,ico,eye,[s*.062,.075,-.118],[.026,.016,.016],[0,0,s*.4]);shard(head,[s*.10,.02,-.05],[s*.21,-.06,.03],.05,pale);for(let j=0;j<3;j++)shard(head,[s*.032,-.03,-.16-j*.045],[s*.032,-.07,-.165-j*.045],.009,tooth)}
+  let p=group(body,0,-.08,.13);for(let i=0;i<6;i++){mesh(p,round,i>4?pale:fur,[0,-.02,.10],[.075+.022*Math.sin(i*.6)*2,.085+.02*Math.sin(i*.6)*2,.14]);tail.push(p);p=group(p,0,0,.18)}
+  for(let s of [-1,1]){
+   const hip=group(g,s*.11,.92,0),knee=group(hip,0,-.42,-.05),ankle=group(knee,0,-.33,.10);rod(hip,[0,0,0],[0,-.42,-.05],.11,.075,clothShade,7);rod(knee,[0,0,0],[0,-.33,.10],.07,.042,fur,6);rod(ankle,[0,0,0],[0,-.14,-.05],.04,.04,dark,6);mesh(ankle,ico,dark,[0,-.15,-.10],[.055,.035,.11]);legs.push({hip,knee,s});
+   const shoulder=group(body,s*.26,.42,0),elbow=group(shoulder,s*.03,-.32,0);rod(shoulder,[0,0,0],[s*.03,-.32,0],.08,.055,cloth,7);rod(elbow,[0,0,0],[0,-.30,-.02],.055,.038,fur,6);mesh(elbow,ico,dark,[0,-.34,-.02],[.045,.07,.035]);for(let j=0;j<4;j++)shard(elbow,[(j-1.5)*.022,-.38,-.03],[(j-1.5)*.036,-.55,-.08],.014,nail);arms.push({shoulder,elbow,s});
+  }
+  const b=new T.Box3().setFromObject(g);for(const c of g.children)c.position.y-=b.min.y;g.scale.setScalar(1.8/(b.max.y-b.min.y));
+  return {g,animate(t,speed=0,mode='hunt',attack=0){
+   const f=Math.min(1,speed/4),q=t*11,hit=attack>0?Math.sin(Math.min(1,attack*2)*Math.PI):0;body.rotation.x=-.18-.28*f;head.rotation.x=.12+.24*f;body.rotation.z=Math.sin(q)*.04*f;
+   for(const l of legs){const a=Math.sin(q+(l.s>0?Math.PI:0));l.hip.rotation.x=.12+a*.75*f;l.knee.rotation.x=-.1-Math.max(0,-a)*.8*f}
+   for(const a of arms){a.shoulder.rotation.x=.75+Math.sin(q+(a.s>0?0:Math.PI))*.3*f+hit*1.1;a.shoulder.rotation.z=a.s*.2;a.elbow.rotation.x=.75-hit*.5}
+   tail.forEach((s,i)=>{s.rotation.y=Math.sin(t*3-i*.6)*.16;s.rotation.x=i?-.10:.42});
+  }};
+ }
+ return {wendigo,scout,cyborg,anomaly,sheriff,bigfoot,fox,models:[wendigo,scout,cyborg]};
 }
 root.TaigaCreatures={create};if(typeof module!=='undefined')module.exports={create};
 })(typeof window!=='undefined'?window:globalThis);

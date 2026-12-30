@@ -8,6 +8,10 @@ function create(){
  if(radioTime<=0){const jitter=Math.random();radioTime=.035+(.25-.19*strength)*Math.random();const g=.009+.025*jitter+strength*(.075+.12*Math.random());radioGain.gain.setTargetAtTime(Math.min(.20,g),ctx.currentTime,.016);radioFilter.frequency.setTargetAtTime(550+Math.random()*(1800+strength*2600),ctx.currentTime,.021);radioFilter.Q.setTargetAtTime(.4+strength*Math.random()*4,ctx.currentTime,.02)}
  if(chirpTime<=0){chirpTime=.20+(2.6-2.4*strength)*Math.random();if(Math.random()<.15+strength*.75){let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime,d=.05+Math.random()*.13;o.type='triangle';o.frequency.setValueAtTime(220+Math.random()*1100,t);o.frequency.exponentialRampToValueAtTime(85+Math.random()*410,t+d);g.gain.setValueAtTime(.007+strength*.025,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(t+d)}}}
  function blast(distance){if(!ready()||distance>230)return;let t=ctx.currentTime,v=.32*Math.max(.06,1-distance/230),n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();n.buffer=noise;f.type='lowpass';f.frequency.setValueAtTime(2400,t);f.frequency.exponentialRampToValueAtTime(110,t+.6);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.8);n.connect(f);f.connect(g);g.connect(ctx.destination);n.start();n.stop(t+.85);let o=ctx.createOscillator(),l=ctx.createGain();o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(30,t+.4);l.gain.setValueAtTime(v*.5,t);l.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(l);l.connect(ctx.destination);o.start();o.stop(t+.5);}
+ // Dry rifle crack with a short echo between the trees.
+ function shot(distance){if(!ready()||distance>200)return;const t=ctx.currentTime,v=.34*Math.max(.08,1-distance/200);for(const [at,k,cut] of [[0,1,3400],[.19,.28,900],[.37,.12,600]]){const n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();n.buffer=noise;f.type='lowpass';f.frequency.value=cut;g.gain.setValueAtTime(v*k,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+.16);n.connect(f);f.connect(g);g.connect(ctx.destination);n.start(t+at,Math.random());n.stop(t+at+.18)}}
+ // Synthetic growl; the base pitch separates Bigfoot from SCP-953.
+ function roar(distance,base){if(!ready()||distance>120)return;const t=ctx.currentTime,d=1.25,v=.16*Math.max(.1,1-distance/120),g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=base*7;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(v,t+.16);g.gain.exponentialRampToValueAtTime(.001,t+d);f.connect(g);g.connect(ctx.destination);for(const k of [1,1.49]){const o=ctx.createOscillator(),w=ctx.createOscillator(),wg=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(base*k,t);o.frequency.linearRampToValueAtTime(base*k*1.3,t+.3);o.frequency.exponentialRampToValueAtTime(base*k*.6,t+d);w.frequency.value=23;wg.gain.value=base*.16;w.connect(wg);wg.connect(o.frequency);o.connect(f);o.start(t);w.start(t);o.stop(t+d);w.stop(t+d)}}
  // Soft, breathy deer-like contact bleat. Synthetic source, no sampled/copyrighted clip.
  let deerBus,deerPan,lastCall=0;
  function resetDeer(){lastCall=0;if(deerBus&&ctx)deerBus.gain.setTargetAtTime(0,ctx.currentTime,.09)}
@@ -31,7 +35,7 @@ function create(){
    const n=ctx.createBufferSource(),nf=ctx.createBiquadFilter(),ng=ctx.createGain();n.buffer=noise;nf.type='bandpass';nf.frequency.value=820;nf.Q.value=2.2;ng.gain.setValueAtTime(.001,start);ng.gain.linearRampToValueAtTime(.13,start+d*.2);ng.gain.exponentialRampToValueAtTime(.001,start+d);n.connect(nf);nf.connect(ng);ng.connect(deerBus);n.start(start);n.stop(start+d);
   }
  }
- return {ready,radio,blast,deer,resetDeer};
+ return {ready,radio,blast,shot,roar,deer,resetDeer};
 
 }
 root.TaigaAudio={create};

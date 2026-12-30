@@ -1,6 +1,6 @@
 // Stateful survival rules, independent of the renderer/network. Original creatures.
 (function(root){
-const cabins=root.TaigaCabins||require('./cabins.js');
+const cabins=root.TaigaCabins||require('./cabins.js'),beasts=root.TaigaBeasts||require('./scp-beasts.js');
 const SLOT={fuse:1,cable:1,large:1,small:1,bandage:1,medkit:2,defib:3,lighter:1,wood:1,charcoal:1,uv:1,decoy:1,dynamite:1};
 const LABEL={fuse:'Sekring',cable:'Kabel',large:'Baterai besar',small:'Baterai kecil',bandage:'Perban',medkit:'Medkit',defib:'Defibrillator',lighter:'Korek',wood:'Kayu kering',charcoal:'Kayu bekas',uv:'Senter UV',decoy:'Pemikat audio',dynamite:'Dynamite'};
 const RADIO_SITE={x:-8,z:8};
@@ -26,7 +26,7 @@ function game(sites,seed=Date.now()>>>0){
  for(let site of cabinSites)for(let type of ['bandage','wood','small','decoy','lighter','uv','charcoal','dynamite'])spawn(type,site);
  for(let type of ['medkit','defib','large','decoy','lighter','wood','uv','dynamite'])spawn(type,sites[0]);
  world.enemies.push(wendigo());
- world.npc={x:14,z:13,trust:0};ensureCyborg(world);world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
+ beasts.spawn(world);world.npc={x:14,z:13,trust:0};ensureCyborg(world);world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
 }
 function slots(p){return p.bag.reduce((n,i)=>n+(SLOT[i.type]||1),0)}
 function getItem(p){return p.bag[p.selected]||p.hand}
@@ -102,11 +102,13 @@ function action(w,id,key,arg,sites){
  if(key==='uv'){const i=p.bag.find(i=>i.type==='uv')||p.hand?.type==='uv'&&p.hand;if(!i){note(p,'Cari senter UV.');return false}p.uv=!p.uv;note(p,p.uv?'UV aktif.':'UV mati.');return true}
  if(key==='return'){
   if(Object.keys(w.players).length>1)return false;
+  if((w.beasts||[]).some(e=>beasts.hostile(e)&&dist(e,p)<70)){p.returnAsk=0;note(p,'Kamu sedang diburu. Tidak bisa kembali ke tower.');return false}
   if(w.enemies.some(e=>dist(e,p)<PROWL.near)){p.returnAsk=0;note(p,'Wendigo terlalu dekat. Tidak bisa kembali ke tower.');return false}
   if(!(p.returnAsk>w.elapsed)){p.returnAsk=w.elapsed+5;note(p,'Tekan R lagi untuk kembali ke tower. Semua barang bawaan akan ditinggal di sini.');return false}
   note(p,'Kembali ke tower. '+abandon(w,p));return true}
  if(key==='hide'){if(p.hidden||nearCover(p)){p.hidden=!p.hidden;note(p,p.hidden?'Bersembunyi. Diam untuk menurunkan panas.':'Keluar dari persembunyian.');return true}note(p,'Masuk ke dalam kabin yang masih utuh untuk bersembunyi.');return false}
  if(key==='drop'){drop(w,p);return true}
+ if(key==='vanish')return beasts.vanish(w,p,note);
  if(key==='dialog'){if(typeof arg==='string'&&arg.startsWith('cyborg:'))return cyborgDialog(w,p,arg.slice(7));if(dist(p,w.npc)>5)return false;w.npc.trust=clamp(w.npc.trust+(arg==='help'?1:-1),-3,3);p.trust=w.npc.trust;note(p,w.npc.trust>0?'NPC membantu: komponen sering ada di dekat kabin.': 'NPC menjauh, tidak mempercayaimu.');return true}
  if(key==='sleep'){if(!nearTower(p))return false;if(w.enemies.some(e=>dist(e,p)<45)){note(p,'Tidak bisa tidur: ancaman dekat.');return false}p.health=100;p.cold=0;p.heat=0;p.injury=false;p.bleed=0;note(p,'Pulih setelah istirahat.');w.checkpoint={installed:{...w.installed}};return true}
  if(key==='install'){if(!nearTower(p)){note(p,'Kembali ke tower untuk memasang komponen.');return false}let n=0;for(let i of [...p.bag,...(p.hand?[p.hand]:[])])if(NEED[i.type]&&w.installed[i.type]<NEED[i.type]){w.installed[i.type]++;remove(p,i);n++}
@@ -116,7 +118,7 @@ function action(w,id,key,arg,sites){
   const down=Object.values(w.players).find(a=>a.id!==id&&['down','dead'].includes(a.status)&&dist(a,p)<3);
   if(down){if(down.shock>0){down.status='alive';down.shock=0;down.health=40;return true}let i=p.bag.find(i=>i.type===(down.status==='dead'?'defib':'bandage'))||((p.hand?.type===(down.status==='dead'?'defib':'bandage'))?p.hand:null);
    if(i&&down.status==='dead'&&w.defibCharge>0){w.defibCharge--;down.status='alive';down.health=45;down.bleed=0;down.injury=false;note(p,'Teman dihidupkan kembali.');return true}if(i&&down.status==='down'){remove(p,i);down.status='alive';down.health=35;down.bleed=0;down.injury=false;note(p,'Teman ditolong.');return true}note(p,'Butuh '+(down.status==='dead'?'defibrillator terisi.':'perban.'));return false}
-  const target=reach(w,p),item=target?.item;if(target?.door)return useDoor(w,p,target.door);if(item){if(slots(p)+SLOT[item.type]<=4)p.bag.push(item);else if(!p.hand&&SLOT[item.type]===1)p.hand=item;else{note(p,'Inventori penuh. Tekan G untuk menaruh barang.');return false}w.items=w.items.filter(i=>i.id!==item.id);note(p,LABEL[item.type]+' diambil.');return true}
+  const target=reach(w,p),item=target?.item;if(target?.door)return useDoor(w,p,target.door);if(item){if(beasts.cursed(w,item)){note(p,'Barang ini dirasuki SCP-966. Tekan V untuk Vanish.');return false}if(slots(p)+SLOT[item.type]<=4)p.bag.push(item);else if(!p.hand&&SLOT[item.type]===1)p.hand=item;else{note(p,'Inventori penuh. Tekan G untuk menaruh barang.');return false}w.items=w.items.filter(i=>i.id!==item.id);note(p,LABEL[item.type]+' diambil.');return true}
   if(nearTower(p))return action(w,id,'install',null,sites);note(p,'Dekati pintu, barang, tower, atau kendaraan.');return false;
  }
  if(key==='use'){
@@ -126,7 +128,7 @@ function action(w,id,key,arg,sites){
   if(i.type==='large'&&w.defibCharge<3&&p.bag.some(a=>a.type==='defib')){w.defibCharge=3;remove(p,i);note(p,'Defibrillator terisi.');return true}
   if(i.type==='small'){p.uvPower=100;remove(p,i);note(p,'Baterai kecil diganti.');return true}
   if(i.type==='lighter'){if(p.lighterId===i.id){p.lighterId=null;note(p,'Korek dimatikan.');return true}if((i.fuel??300)<=0){note(p,'Bensin korek habis.');return false}p.lighterId=i.id;note(p,'Korek menyala. Q pada korek untuk mematikan.');return true}
-  if(i.type==='dynamite'){const blast={id:'b'+w.nextId++,x:clamp(p.x-Math.sin(p.yaw)*BLAST.throw,-1490,1490),z:clamp(p.z-Math.cos(p.yaw)*BLAST.throw,-1490,1490),life:1.1};w.blasts.push(blast);remove(p,i);const before=w.enemies.length;if(!isDaybreak(w))w.enemies=w.enemies.filter(e=>dist(e,blast)>BLAST.kill);const killed=w.enemies.length<before;let scared=false;for(const e of w.enemies)if(dist(e,blast)<BLAST.scare){scared=true;e.fear=18;e.fearX=blast.x;e.fearZ=blast.z;e.interest=0;}for(const q of killed?Object.values(w.players):[p])note(q,killed?'Wendigo mati terkena ledakan. Hutan ini aman darinya.':scared?'Ledakan! Wendigo mundur. Ledakkan lebih dekat untuk membunuhnya.':'Ledakan! Tidak ada yang terkena.');return true}
+  if(i.type==='dynamite'){const blast={id:'b'+w.nextId++,x:clamp(p.x-Math.sin(p.yaw)*BLAST.throw,-1490,1490),z:clamp(p.z-Math.cos(p.yaw)*BLAST.throw,-1490,1490),life:1.1};w.blasts.push(blast);remove(p,i);const before=w.enemies.length;if(!isDaybreak(w))w.enemies=w.enemies.filter(e=>dist(e,blast)>BLAST.kill);const killed=w.enemies.length<before;let scared=false;for(const e of w.enemies)if(dist(e,blast)<BLAST.scare){scared=true;e.fear=18;e.fearX=blast.x;e.fearZ=blast.z;e.interest=0;}const others=beasts.blast(w,blast,BLAST.kill,BLAST.scare),extra=(others.dead.length?' '+others.dead.join(' dan ')+' mati.':'')+(others.scared.length?' '+others.scared.join(' dan ')+' mundur.':'');for(const q of killed||others.dead.length?Object.values(w.players):[p])note(q,extra&&!killed&&!scared?'Ledakan!'+extra:(killed?'Wendigo mati terkena ledakan. Hutan ini aman darinya.':scared?'Ledakan! Wendigo mundur. Ledakkan lebih dekat untuk membunuhnya.':'Ledakan! Tidak ada yang terkena.')+(extra&&(killed||scared)?extra:''));return true}
   if(i.type==='decoy'){w.decoys.push({x:p.x-Math.sin(p.yaw)*48,z:p.z-Math.cos(p.yaw)*48,life:65});remove(p,i);note(p,'Pemikat audio aktif. Segera menjauh.');return true}
   if(i.type==='wood'||i.type==='charcoal'){let lighter=p.bag.find(a=>a.type==='lighter'&&(a.fuel??300)>0)||(p.hand?.type==='lighter'&&(p.hand.fuel??300)>0?p.hand:null),ember=w.fire.find(f=>dist(f,p)<4&&f.life>0);if(!lighter&&!ember){note(p,'Butuh korek atau bara.');return false}if(lighter){lighter.fuel=Math.max(0,(lighter.fuel??300)-5);if(!lighter.fuel&&p.lighterId===lighter.id)p.lighterId=null}w.fire.push({...beside(w,p,1.4),life:i.type==='wood'?90:24});remove(p,i);note(p,'Api menyala. Kehangatan menolong dan cahaya mengusir Wendigo.');return true}
   if(i.type==='uv')return action(w,id,'uv',null,sites);
@@ -195,6 +197,8 @@ function admin(w,id,key,arg){
  if(key==='item'){
   if(!Object.hasOwn(SLOT,arg?.type)||p.status!=='alive'||w.items.length>600)return false;const item={id:'i'+w.nextId++,type:arg.type,...(arg.type==='lighter'?{fuel:300}:{})};
   const fits=slots(p)+SLOT[item.type]<=4;if(fits)p.bag.push(item);else w.items.push({...item,...beside(w,p,.5)});note(p,LABEL[item.type]+(fits?' masuk inventori.':' muncul di dekatmu.'));return true}
+ if(key==='summon'&&arg?.type){const ok=!isDaybreak(w)&&beasts.summon(w,p,arg.type);note(p,ok?beasts.NAME[arg.type]+(arg.type==='sleeper'?' merasuki barang di dekatmu.':' dipanggil 25 m di depanmu.'):isDaybreak(w)?'Tidak bisa dipanggil selama DayBreak.':'Tidak ada barang di tanah dalam 40 m untuk dirasuki.');return ok}
+ if(key==='slay'&&arg?.type){if(!beasts.slay(w,arg.type))return false;note(p,beasts.NAME[arg.type]+' dihapus dari ronde ini.');return true}
  if(key==='summon'){
   if(isDaybreak(w)){note(p,'Wendigo sedang melindungi pemain.');return false}
   const x=clamp(p.x-Math.sin(p.yaw)*25,-1480,1480),z=clamp(p.z-Math.cos(p.yaw)*25,-1480,1480),e=wendigo();
@@ -284,10 +288,11 @@ function tick(w,dt,sites){
   for(const p of candidates)if(p.status==='alive'&&!p.god&&dist(e,p)<2.55&&e.cooldown===0&&e.fear<=0&&(!p.hidden||p.heat>70||p.radio)&&!apart(w,e,p)){p.health-=30;p.bleed=45;p.injury=true;e.cooldown=ev?.type==='bloodmoon'?Math.max(1,2.7-.35*ev.intensity):2.7;e.attack=.46;note(p,e.name+' menyerang!');if(p.health<=0){p.health=0;p.status='down';p.downTime=0;}}
  }
  if(ev?.type==='daybreak')stepDaybreak(w,dt,alive,ev);
+ beasts.step(w,dt,alive,{note,senseRange,inBeam,eventActive});
  if(w.phase==='signal'){let e=w.enemies[0];if(ev?.type==='daybreak'||!e||dist(e,RADIO_SITE)>30)w.signal+=dt;else w.signal=Math.max(0,w.signal-dt*.2);if(w.signal>=30){w.signal=30;w.phase='evac';for(const p of alive)note(p,'Bantuan tiba! Lari ke kendaraan evakuasi.');}}
  if(w.phase==='evac'){w.evacTime=Math.max(0,w.evacTime-dt);if(w.evacTime===0)for(const p of players)if(p.status!=='escaped')p.status='dead'}
  if(players.every(p=>['escaped','dead'].includes(p.status)))w.phase=players.some(p=>p.status==='escaped')?'won':'lost';
- if(players.length===1&&players[0].status==='down'&&players[0].shock<=0){let p=players[0],at={x:p.x,z:p.z},lost=abandon(w,p);p.status='alive';p.health=60;p.cold=0;p.heat=0;p.bleed=0;p.injury=false;p.shock=0;w.deaths=(w.deaths||0)+1;
+ if(players.length===1&&players[0].status==='down'&&players[0].shock<=0){let p=players[0],at={x:p.x,z:p.z},lost=abandon(w,p);p.status='alive';p.health=60;p.cold=0;p.heat=0;p.bleed=0;p.injury=false;p.shock=0;w.deaths=(w.deaths||0)+1;beasts.retreat(w,at);
   const cut=w.phase==='signal'&&w.signal>0;if(w.phase==='signal')w.signal=0;
   // It drags itself off sideways to the tower-body line, so it guards neither the tower nor the lost items.
   for(const e of w.enemies){const l=Math.hypot(at.x,at.z)||1,side=w.deaths%2?1:-1;let u=-at.z/l*side,v=at.x/l*side;if(l<30){u=side;v=0}
