@@ -98,3 +98,12 @@ console.log('PASS: operator powers');
  }
  assert.equal(visited.size,5);console.log('PASS SCP-191 secret cabin selection, repeatable co-op seed, clear interior placement, no dialogue through wall, legacy save migration');
 }
+
+// Heat thaws the cold bar faster the higher it is, and lets the Wendigo notice a player from further away.
+{
+ const chill=heat=>{const w=c.game(sites,9),p=w.players.host;w.enemies=[];p.x=p.z=500;p.cold=50;p.heat=heat;c.tick(w,.1,sites);return p.cold-50};
+ assert(chill(0)>0);assert(chill(50)<0);assert(chill(100)<chill(75)&&chill(75)<chill(50)&&chill(50)<chill(25)&&chill(25)<chill(0));
+ const reach=(heat,how={})=>{let far=0;for(let d=5;d<320;d+=5){const w=c.game(sites,9),p=w.players.host,e=w.enemies[0];Object.assign(p,{x:900,z:900,heat,...how});Object.assign(e,{x:900+d,z:900,callTimer:99});c.tick(w,.01,sites);if(e.mode!=='patrol')far=d}return far};
+ const table={};for(const [name,how] of Object.entries({diam:{},jalan:{moving:true},lari:{moving:true,run:true},sembunyi:{hidden:true}})){table[name]=[0,25,50,75,100].map(h=>reach(h,how));assert(table[name].every((v,i,a)=>!i||v>=a[i-1])&&table[name][4]>table[name][0],name)}
+ console.log('PASS heat lowers cold and widens detection; metres at heat 0/25/50/75/100:',JSON.stringify(table));
+}

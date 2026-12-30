@@ -9,6 +9,9 @@ const NEED={fuse:3,cable:3,large:1},dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clam
 const PROWL={grace:60,every:12,rest:45,near:50,far:100,speed:9};
 // Dynamite: lethal close to the blast, frightening further out.
 const BLAST={throw:22,kill:10,scare:150};
+// Body heat: it thaws the cold bar (points per second at full heat) and carries a player's trail further.
+const HEAT={thaw:2.5,sense:155,reach:100};
+function senseRange(p){return HEAT.sense+HEAT.reach*clamp(p.heat/100,0,1)}
 function rng(seed){return()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
 function person(id){return {id,x:0,z:0,level:0,yaw:0,pitch:0,flashlight:false,health:100,cold:0,heat:0,bleed:0,injury:false,shock:0,status:'alive',bag:[],hand:null,selected:0,radio:false,radioTime:0,lighterId:null,uv:false,uvPower:100,hidden:false,run:false,moving:false,downTime:0,notice:'Cari tujuh komponen radio.',trust:0,cyborgTrust:0,cyborgSeen:{},radioJam:0};}
 function wendigo(){return {id:0,name:'Wendigo',x:-105,z:-138,homeX:-105,homeZ:-138,angle:0,mode:'patrol',cooldown:0,interest:0,fear:0,fearX:0,fearZ:0,lastX:-105,lastZ:-138,callTimer:3,callLeft:0,ambushLeft:0,callId:0,attack:0,speed:0,prowl:PROWL.grace}}
@@ -169,7 +172,7 @@ function tick(w,dt,sites){
   if(p.status!=='alive'){p.lighterId=null;continue;}
   const lit=litLighter(p);if(lit){lit.fuel=Math.max(0,(lit.fuel??300)-dt);if(!lit.fuel){p.lighterId=null;note(p,'Bensin korek habis.')}}else p.lighterId=null;
   if(p.moving&&!p.hidden)p.hidden=false;
-  let warm=w.fire.some(f=>dist(f,p)<7),cover=p.hidden&&nearCover(p); p.cold=clamp(p.cold+dt*(warm?-13:lit?-.8:cover?-.8:p.run?.12:.6),0,100);p.heat=clamp(p.heat+dt*(warm?8:lit?2:p.run?3:-1.7),0,100);
+  let warm=w.fire.some(f=>dist(f,p)<7),cover=p.hidden&&nearCover(p); p.cold=clamp(p.cold+dt*(warm?-13:lit?-.8:cover?-.8:p.run?.12:.6)-dt*HEAT.thaw*p.heat/100,0,100);p.heat=clamp(p.heat+dt*(warm?8:lit?2:p.run?3:-1.7),0,100);
   if(p.cold>89)p.health-=dt*1.3;if(p.bleed>0){p.bleed=Math.max(0,p.bleed-dt);p.health-=dt*.6}
   if(p.shock>0)p.shock=Math.max(0,p.shock-dt);
   if(p.uv){p.uvPower=Math.max(0,p.uvPower-dt*.65);if(!p.uvPower)p.uv=false}
@@ -188,7 +191,7 @@ function tick(w,dt,sites){
    // Thermal sense is strongest for exhausted, warm players, and fades with distance.
    const thermal=p.heat*.85+(p.hidden?0:15),visual=!p.hidden&&d<23&&!apart(w,e,p)?65:0;
    const v=audible+thermal+visual-d*.71-(p.hidden?65:0);
-   if(v>score&&d<155){score=v;nearest=p;}
+   if(v>score&&d<senseRange(p)){score=v;nearest=p;}
   }
   const close=candidates.filter(p=>!p.hidden).sort((a,b)=>dist(a,e)-dist(b,e))[0];
   const near=close?dist(close,e):Infinity;
@@ -250,7 +253,7 @@ function tick(w,dt,sites){
   note(p,'Kamu tumbang dan terbangun di tower. '+lost+(cut?' Sinyal terputus, ulangi dari awal.':''));}
  if(w.grave&&players.some(p=>p.status==='alive'&&dist(p,w.grave)<4))w.grave=null;
 }
-const api={game,person,addPlayer,action,admin,tick,slots,SLOT,LABEL,NEED,dist,nearTower,nearCover,reach,getItem,litLighter,interference,screenStatic,proximity,warningStrength,inBeam,ensureCyborg,cyborgMood,cyborgNear};
+const api={game,person,addPlayer,action,admin,tick,slots,SLOT,LABEL,NEED,dist,nearTower,nearCover,reach,getItem,litLighter,interference,screenStatic,proximity,warningStrength,inBeam,senseRange,ensureCyborg,cyborgMood,cyborgNear};
 if(typeof module!=='undefined')module.exports=api;else root.TaigaCore=api;
 })(typeof window!=='undefined'?window:globalThis);
 
