@@ -56,6 +56,8 @@ Survival 16: seven enterable cabin designs replace the old solid cabins (11 buil
 
 Survival 16 threat and risk: after a 60-second quiet start the Wendigo moves its patrol to 50–100 m around the nearest player who is not hidden, anywhere on the map, and backs off for a while after an attack or a fright. Solo death leaves everything carried at the spot (marked ✕ on the map), restarts the signal if it was running and wakes the player at the tower with 60 health; installed components stay. Co-op death rules are unchanged.
 
+Survival 16 dynamite: Q throws it 22 m ahead. A Wendigo within 10 m of the blast dies for the rest of the round; within 150 m it still flees. The signal then runs without a threat, and a new round brings the Wendigo back.
+
 ## Online accounts
 Players sign up with email, password and a unique player name, then play together with a 6-character room code (P or the menu button). Firebase Authentication keeps the accounts; Realtime Database keeps player names and introduces the browsers to each other. Gameplay still travels directly between players over WebRTC, so there is no TURN relay and some mobile networks cannot connect. Players who drop out keep their place and items and get them back when they rejoin with the same account. Manual invite codes keep working without an account.
 
