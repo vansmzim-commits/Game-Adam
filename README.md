@@ -1,4 +1,4 @@
-# TAIGA ADAM · Survival 13
+# TAIGA ADAM · Survival 14
 
 Original first-person low-poly survival horror set in a mixed snow-and-earth dark-fantasy boreal forest, 3 × 3 km. Rounded hills, full-body player, fog, concealed sun and dynamic day/night shadows.
 
@@ -9,7 +9,7 @@ https://vansmzim-commits.github.io/Game-Adam/
 
 - WASD 5 m/s, Shift 11 m/s, Space jump, mouse look, F flashlight, M map, R return to tower (solo only), Esc release mouse.
 - E pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, P co-op.
-- Collect 3 fuses, 3 cables and 1 large battery, repair the generator, lure Rongga away for 30 seconds of signal, reach the rescue vehicle before departure.
+- Collect 3 fuses, 3 cables and 1 large battery, repair the generator, lure Ratap away for 30 seconds of signal, reach the rescue vehicle before departure.
 - Four inventory slots plus a hand item. Heavy gear slows movement. Cold, heat, injury, bleeding, fire, electric hazards and one original sound-hunting monster influence survival.
 - Co-op (experimental): up to 3 players over manually exchanged WebRTC invites/answers. The host runs the simulation. No matchmaking or TURN relay; connectivity depends on networks. Remote multiplayer has not been end-to-end validated.
 
@@ -42,3 +42,5 @@ Survival 11: taller 16–31 m pines, faceted snow and brown earth mosaic, old en
 Survival 12: prop meshes rebuilt from concept art, visible held equipment, continuous randomized radio static intensifies near Rongga, portable 300-second lighter, fictional Dynamite item scares Rongga for 18 seconds (150 m in-game radius). Q uses selected equipment; audio decoy still attracts Rongga.
 
 Survival 13: three original species models (old pine, giant redwood, spreading banyan), vertex-colored faceted bark, branching roots and aerial roots. Instanced near/far mesh detail, main watchtower with walkable stair and elevated floor, separate radio mast and generator beside the mast. [Tree and watchtower gallery](https://vansmzim-commits.github.io/Game-Adam/trees.html).
+
+Survival 14: original Ratap frequency stalker (replaces Rongga), proximity static screen/audio independent of radio, synthesized warning sound within 400 m, 500 m camera and black distance fog, thicker leaf clusters, and a climbable spiral staircase inside watchtower supports.

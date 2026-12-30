@@ -25,16 +25,16 @@ for(const e of session.hazards){const g=new T.Group();part(g,new T.TorusGeometry
 let signalBeacon=new T.Mesh(new T.OctahedronGeometry(.5),eyeMat);signalBeacon.position.set(watchLayout.radioX,34.6,watchLayout.radioZ);S.add(signalBeacon);
 let toneContext=null,toneTimer=0,rumbleTimer=0;function beep(freq=280,vol=.04,duration=.11){try{toneContext??=new (window.AudioContext||window.webkitAudioContext)();if(toneContext.state==='suspended')toneContext.resume();let osc=toneContext.createOscillator(),gain=toneContext.createGain();osc.type='triangle';osc.frequency.value=freq;gain.gain.setValueAtTime(vol,toneContext.currentTime);gain.gain.exponentialRampToValueAtTime(.001,toneContext.currentTime+duration);osc.connect(gain);gain.connect(toneContext.destination);osc.start();osc.stop(toneContext.currentTime+duration)}catch{}}
 function lp(){return session.players[localId]||session.players.host}
-function syncLocal(){let p=lp();p.x=x;p.z=z;p.yaw=yaw;p.run=running;p.moving=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||dx||dz)}
+function syncLocal(){let p=lp();p.x=x;p.z=z;p.level=watchY;p.yaw=yaw;p.run=running;p.moving=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||dx||dz)}
 function movementScale(){if(!gameStarted)return 1;const p=lp();return p.status!=='alive'||p.hidden?0:((p.hand||p.bag.some(i=>i.type==='defib')) ? .72 : 1)*(p.injury?.68:1)*(p.shock?.48:1)}
 function gameplayAction(key,arg){if(!gameStarted||roundFinished)return;gameAudio.ready();syncLocal();if(isHost){core.action(session,localId,key,arg,sites)}else sendAction(key,arg);beep(350,.06,.025);uiTimer=0;renderHUD();}
 function selectedName(p){return core.LABEL[core.getItem(p)?.type]||'Kosong'}
-function nearestItem(p){return session.items.filter(i=>core.dist(p,i)<4).sort((a,b)=>core.dist(p,a)-core.dist(p,b))[0]}
+function nearestItem(p){return session.items.filter(i=>core.dist(p,i)<4&&Math.abs((i.level||0)-(p.level||0))<2).sort((a,b)=>core.dist(p,a)-core.dist(p,b))[0]}
 function renderHUD(){
  const p=lp();get('survivalHud').hidden=!gameStarted;get('hp').value=p.health;get('temp').value=p.cold;get('heat').value=p.heat;
  get('condition').textContent=[p.bleed>0?'Pendarahan':'',p.injury?'Cedera':'',p.shock>0?'Tersengat':'',p.uv?'UV '+Math.round(p.uvPower)+'%':'',p.hidden?'Sembunyi':'',core.litLighter(p)?'Korek menyala · '+Math.ceil((core.litLighter(p).fuel??300)/3)+'%':'',p.status!=='alive'?p.status.toUpperCase():''].filter(Boolean).join(' · ');
  get('parts').textContent='Sekring '+session.installed.fuse+'/3 · Kabel '+session.installed.cable+'/3 · Baterai '+session.installed.large+'/1';
- get('objective').textContent=session.phase==='search'?'Cari komponen di sekitar kabin. T untuk pasang di generator dekat menara radio.':session.phase==='signal'?'Jauhkan Rongga dari tower · sinyal '+Math.floor(session.signal)+'/30 dtk':session.phase==='evac'?'Kendaraan tiba · '+Math.round(core.dist(p,session.evac))+' m · '+Math.ceil(session.evacTime)+' dtk. Tekan E saat dekat.':session.phase==='won'?'Evakuasi berhasil.':'Ronde berakhir.';
+ get('objective').textContent=session.phase==='search'?'Cari komponen di sekitar kabin. T untuk pasang di generator dekat menara radio.':session.phase==='signal'?'Jauhkan Ratap dari tower · sinyal '+Math.floor(session.signal)+'/30 dtk':session.phase==='evac'?'Kendaraan tiba · '+Math.round(core.dist(p,session.evac))+' m · '+Math.ceil(session.evacTime)+' dtk. Tekan E saat dekat.':session.phase==='won'?'Evakuasi berhasil.':'Ronde berakhir.';
  let inv=get('inventory');inv.replaceChildren();let idx=0;for(let i=0;i<p.bag.length;i++){let item=p.bag[i],slot=document.createElement('div');slot.className='slot'+(i===p.selected?' active':'');slot.style.width=(72*core.SLOT[item.type]+(core.SLOT[item.type]-1)*5)+'px';slot.textContent=core.LABEL[item.type]+(item.type==='lighter'?' · '+Math.ceil((item.fuel??300)/3)+'%':'');let k=document.createElement('b');k.textContent=(i+1)+' · '+core.SLOT[item.type]+' slot';slot.prepend(k);inv.append(slot);idx+=core.SLOT[item.type]}while(idx<4){let slot=document.createElement('div');slot.className='slot';slot.textContent='—';inv.append(slot);idx++}if(p.hand){let slot=document.createElement('div');slot.className='slot hand'+(p.selected===p.bag.length?' active':'');slot.textContent='5 · Tangan: '+core.LABEL[p.hand.type]+(p.hand.type==='lighter'?' · '+Math.ceil((p.hand.fuel??300)/3)+'%':'');inv.append(slot)}
  let item=nearestItem(p),hint='';let peer=Object.values(session.players).find(a=>a.id!==localId&&['dead','down'].includes(a.status)&&core.dist(a,p)<3);
  if(session.phase==='evac'&&core.dist(p,session.evac)<5)hint='E · Naik kendaraan';else if(peer)hint='E · Tolong teman';else if(item)hint='E · Ambil '+core.LABEL[item.type];else if(core.nearTower(p))hint='T · Pasang komponen  |  B · Istirahat di watchtower';
@@ -43,7 +43,7 @@ function renderHUD(){
  let danger=Math.min(...session.enemies.map(e=>core.dist(e,p)));get('danger').style.opacity=danger<23?Math.max(0,1-danger/23)*.55:0;get('frost').style.opacity=Math.max(0,(p.cold-35)/65)*.75;
  get('radioInfo').hidden=!p.radio;
  if(p.radio){const strength=core.interference(session,p),nearest=sites.map(([x,z])=>({x,z})).sort((a,b)=>core.dist(a,p)-core.dist(b,p))[0],d=core.dist(nearest,p),heading=Math.atan2(nearest.x-p.x,-(nearest.z-p.z)),degrees=Math.round(((heading+p.yaw)*180/Math.PI+360)%360);get('radioInfo').textContent=strength>.12?'STATIC '+Math.round(strength*100)+'% · '+(strength>.65?'FREKUENSI RUSAK — BAHAYA':'Interferensi meningkat'):'Radio · arah kabin '+degrees+'°'+(p.radioTime>8&&!p.moving?' · ⚠ BERGERAK':'');}
- if(p.status==='escaped'||session.phase==='won'||session.phase==='lost'){get('retry').disabled=!['won','lost'].includes(session.phase);if(!roundFinished){roundFinished=true;gameAudio.radio(false,0,0);heldRig.visible=false;document.exitPointerLock?.();get('endScreen').hidden=false;get('endTitle').textContent=p.status==='escaped'?'EVAKUASI BERHASIL':'RONDE SELESAI';get('endText').textContent=p.status==='escaped'?'Kamu berhasil keluar dari hutan.':'Kamu tertinggal di hutan.';}}
+ if(p.status==='escaped'||session.phase==='won'||session.phase==='lost'){get('retry').disabled=!['won','lost'].includes(session.phase);if(!roundFinished){roundFinished=true;gameAudio.radio(false,0,0);gameAudio.warning(0,0,0);updateInterference(0,0);heldRig.visible=false;document.exitPointerLock?.();get('endScreen').hidden=false;get('endTitle').textContent=p.status==='escaped'?'EVAKUASI BERHASIL':'RONDE SELESAI';get('endText').textContent=p.status==='escaped'?'Kamu berhasil keluar dari hutan.':'Kamu tertinggal di hutan.';}}
 }
 function syncModels(){
  if(lastSeed!==session.seed){for(const m of entities.values())S.remove(m);entities.clear();fxSeen.clear();lastSeed=session.seed;}
@@ -51,28 +51,42 @@ function syncModels(){
  const aliveBlasts=new Set();for(const b of session.blasts){aliveBlasts.add(b.id);if(!fxSeen.has(b.id)){fxSeen.add(b.id);gameAudio.blast(core.dist(b,lp()));}let g=blastModels.get(b.id);if(!g){g=new T.Group();let flash=new T.Mesh(new T.IcosahedronGeometry(1.1,0),new T.MeshBasicMaterial({color:0xffbd68,transparent:true,opacity:.75}));g.add(flash);let l=new T.PointLight(0xff9c3d,120,35);g.add(l);g.userData={flash,l};S.add(g);blastModels.set(b.id,g)}g.position.set(b.x,h(b.x,b.z)+1,b.z);g.userData.flash.scale.setScalar(1+(1.1-b.life)*4);g.userData.flash.material.opacity=Math.max(0,b.life*.65);g.userData.l.intensity=b.life*100;}
  for(const [id,g] of blastModels)if(!aliveBlasts.has(id)){S.remove(g);g.userData.flash.geometry.dispose();g.userData.flash.material.dispose();blastModels.delete(id)}
 
- const visible=new Set();for(const item of session.items){if(core.dist(item,{x,z})>100)continue;visible.add(item.id);let m=entities.get(item.id);if(!m){m=itemModel(item);entities.set(item.id,m)}m.visible=true;m.position.set(item.x,walkHeight(item.x,item.z),item.z)}for(const [id,m] of entities){if(!visible.has(id))m.visible=false}
- for(const e of session.enemies){const m=enemyMeshes[e.id];if(!m)continue;m.g.visible=core.dist(e,{x,z})<180;m.g.position.set(e.x,h(e.x,e.z),e.z);m.g.rotation.y=e.angle;m.animate(session.elapsed,e.mode==='patrol'?2.2:e.mode==='flee'?10.4:7.1,e.mode)}
+ const visible=new Set();for(const item of session.items){if(core.dist(item,{x,z})>100)continue;visible.add(item.id);let m=entities.get(item.id);if(!m){m=itemModel(item);entities.set(item.id,m)}m.visible=true;m.position.set(item.x,walkHeight(item.x,item.z,item.level||0),item.z)}for(const [id,m] of entities){if(!visible.has(id))m.visible=false}
+ for(const e of session.enemies){const m=enemyMeshes[e.id];if(!m)continue;m.g.visible=core.dist(e,{x,z})<500;m.g.position.set(e.x,h(e.x,e.z),e.z);m.g.rotation.y=e.angle;m.animate(session.elapsed,e.mode==='patrol'?2.2:e.mode==='flee'?10.4:7.1,e.mode)}
  evacMesh.visible=session.phase==='evac'||session.phase==='won';evacMesh.position.set(session.evac.x,h(session.evac.x,session.evac.z),session.evac.z);
  npc.visible=core.dist(session.npc,{x,z})<100;npc.position.set(session.npc.x,h(session.npc.x,session.npc.z),session.npc.z);npc.rotation.y=Math.atan2(npc.position.x-x,npc.position.z-z);npcModel.animate(session.elapsed,0,session.npc.trust>0?'friendly':'idle');
  signalBeacon.visible=session.phase==='signal'||session.phase==='evac';signalBeacon.scale.setScalar(1+Math.sin(session.elapsed*5)*.2);
  function effects(list,store,type){const seen=new Set();for(let f of list){const key=f.x.toFixed(1)+':'+f.z.toFixed(1);seen.add(key);let m=store.get(key);if(!m){m=new T.Group();let color=type==='fire'?emberMat:eyeMat;part(m,new T.ConeGeometry(.52,1.2,6),color,0,.5,0);let l=new T.PointLight(type==='fire'?0xff8a3a:0xa9dfff,20,12);l.position.y=.7;m.add(l);S.add(m);store.set(key,m)}m.position.set(f.x,h(f.x,f.z),f.z);m.visible=true;m.scale.y=1+Math.sin(session.elapsed*11)*.12;}for(let [key,m] of store)if(!seen.has(key)){S.remove(m);store.delete(key)}}
  effects(session.fire,fires,'fire');effects(session.decoys,decoyMeshes,'decoy');
- for(let p of Object.values(session.players))if(p.id!==localId){let g=remotes.get(p.id);if(!g){g=new T.Group();part(g,round,mat(0xbb9276),0,1.73,0,.17,.21,.16);part(g,block,mat(0x576d73),0,1.17,0,.5,.65,.3);for(let s of [-1,1]){part(g,cyl(.1,.13,.76),pants,s*.14,.48,0);part(g,cyl(.09,.11,.65),coat,s*.34,1.1,0)}S.add(g);remotes.set(p.id,g)}g.visible=p.status!=='escaped';g.position.set(p.x,walkHeight(p.x,p.z),p.z);g.rotation.y=p.yaw;g.rotation.z=p.status==='alive'?0:Math.PI/2;}
+ for(let p of Object.values(session.players))if(p.id!==localId){let g=remotes.get(p.id);if(!g){g=new T.Group();part(g,round,mat(0xbb9276),0,1.73,0,.17,.21,.16);part(g,block,mat(0x576d73),0,1.17,0,.5,.65,.3);for(let s of [-1,1]){part(g,cyl(.1,.13,.76),pants,s*.14,.48,0);part(g,cyl(.09,.11,.65),coat,s*.34,1.1,0)}S.add(g);remotes.set(p.id,g)}g.visible=p.status!=='escaped';g.position.set(p.x,walkHeight(p.x,p.z,p.level||0),p.z);g.rotation.y=p.yaw;g.rotation.z=p.status==='alive'?0:Math.PI/2;}
 }
+let staticTimer=0;const staticCanvas=get('signalStatic'),staticCtx=staticCanvas.getContext('2d');
+function updateInterference(strength,dt){
+ staticCanvas.style.opacity=String(Math.min(.52,strength*.52));staticTimer-=dt;
+ if(strength<=0||staticTimer>0)return;staticTimer=.15;
+ const width=staticCanvas.width,height=staticCanvas.height,g=staticCtx;
+ g.clearRect(0,0,width,height);for(let i=0;i<620;i++){const v=Math.random()>.52?235:22;g.fillStyle='rgba('+v+','+v+','+v+','+(.16+Math.random()*.48)+')';g.fillRect(Math.random()*width,Math.random()*height,1+Math.random()*4,1);}
+ for(let i=0;i<4;i++){g.fillStyle='rgba(190,190,190,.20)';g.fillRect(0,Math.random()*height,width,1+Math.random()*2);}
+}
+
 function survivalTick(dt){
  if(!gameStarted)return;
- let p=lp();syncLocal();if(isHost){core.tick(session,dt,sites);p=lp();x=p.x;z=p.z}else netSendMotion(p,dt);
+ let p=lp();syncLocal();if(isHost){core.tick(session,dt,sites);p=lp();x=p.x;z=p.z;watchY=p.level||0}else netSendMotion(p,dt);
  if(p.status!=='alive'||p.hidden){keys={};dx=dz=0;fly=null;air=0;}
  if(p.uv){torch.color.set(0x9f68ff);torch.intensity=150;torch.visible=true}else{torch.color.set(0xd2e4ff);torch.intensity=160}
- gameAudio.radio(p.radio&&p.status==='alive'&&!roundFinished,core.interference(session,p),dt);
- rumbleTimer-=dt;let beast=session.enemies[0],beastDistance=beast?core.dist(beast,p):9999;
+ const closeStatic=core.screenStatic(session,p),on=p.status==='alive'&&!roundFinished;
+ const beast=session.enemies[0],beastDistance=core.proximity(session,p),dxBeast=beast?beast.x-p.x:0,dzBeast=beast?beast.z-p.z:0;
+ const pan=beastDistance>0&&Number.isFinite(beastDistance)?(Math.cos(yaw)*dxBeast-Math.sin(yaw)*dzBeast)/beastDistance:0;
+ gameAudio.radio(on&&(p.radio||closeStatic>.015),Math.max(p.radio?core.interference(session,p):0,closeStatic),dt);
+ gameAudio.warning(on?core.warningStrength(beastDistance):0,dt,pan);
+ updateInterference(on?closeStatic:0,dt);
+ rumbleTimer-=dt;
  if(beastDistance<105&&rumbleTimer<=0){rumbleTimer=2.5+beastDistance*.035;beep(48+Math.max(0,40-beastDistance)*.5,Math.min(.13,.012+(105-beastDistance)*.0011),.55);}
  syncModels();uiTimer-=dt;if(uiTimer<=0){uiTimer=.12;renderHUD()}
  if(isHost)netBroadcast(dt);
 }
 function startSurvival(){gameAudio.ready();gameStarted=true;get('survivalHud').hidden=false;renderHUD();syncModels()}
-function newRound(){if(!isHost){location.reload();return}const ids=Object.keys(session.players);session=core.game(sites);for(let id of ids)if(id!=='host')core.addPlayer(session,id);roundFinished=false;x=z=yaw=air=0;fly=null;stamina=100;tired=false;get('endScreen').hidden=true;startSurvival()}
+function newRound(){if(!isHost){location.reload();return}const ids=Object.keys(session.players);session=core.game(sites);for(let id of ids)if(id!=='host')core.addPlayer(session,id);roundFinished=false;x=z=yaw=air=watchY=0;fly=null;stamina=100;tired=false;get('endScreen').hidden=true;startSurvival()}
 get('retry').onclick=newRound;
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>gameplayAction(b.dataset.act);
 for(const b of document.querySelectorAll('[data-dialog]'))b.onclick=()=>{gameplayAction('dialog',b.dataset.dialog);dialogOpen=false;get('npcPanel').hidden=true;lock()};

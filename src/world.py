@@ -222,3 +222,13 @@ s=s.replace("geo=geoCache[type]??=(type=='stone'","treeKind=type.startsWith('tre
 s=s.replace("matCache[type]??=(type=='lit'","matCache[type]??=(treeKind?treeFactory.material:type=='lit'")
 s=s.replace("m.computeBoundingSphere();chunks.push(m);","m.computeBoundingSphere();if(treeKind){m.userData.treeFull=geo;m.userData.treeFar=treeFactory.geometry(treeKind,variant,true)}chunks.push(m);")
 Path('dist/world.js').write_text(s)
+
+# Survival 14: black distance fog, tighter 500 m camera, desaturated overcast sky.
+s=s.replace(",.07,4700",",.07,500").replace("4200,64,48","490,64,48").replace("FogExp2(0x162235,.009)","FogExp2(0x0a0b0d,.0095)")
+s=s.replace("fogNight=new T.Color(0x0b1423),fogDay=new T.Color(0x354659)","fogNight=new T.Color(0x050607),fogDay=new T.Color(0x16191b)")
+s=s.replace("ambient.intensity=.23+daylight*.49;sun.intensity=.12+daylight*.62;","ambient.color.set(0xa4a9ad);ambient.groundColor.set(0x252525);ambient.intensity=.26+daylight*.47;sun.intensity=.10+daylight*.52;")
+s=s.replace("sun.color.set(daylight>.15?0xffd2a0:0x7799c8)","sun.color.set(daylight>.15?0xc6c6c3:0x8e9399)")
+s=s.replace("col=mix(col*vec3(.20,.35,.64),col,daylight);","float grey=dot(col,vec3(.299,.587,.114));col=mix(vec3(grey*.55),vec3(grey*1.55),daylight);col=mix(vec3(.008,.010,.012),col,smoothstep(-.12,.32,d.y));")
+s=s.replace("function add(type,col,x,y,z,w,l,d,angle=0)","function add(type,col,x,y,z,w,l,d,angle=0,yawAngle=0)").replace('type==="fir"?x*17+z*3:0,angle','type==="fir"?x*17+z*3:yawAngle,angle')
+s=s.replace("function walkHeight(x,z){return h(x,z)+watch.elevation(x,z)}","function walkHeight(x,z,level=0){return h(x,z)+level}")
+Path('dist/world.js').write_text(s)

@@ -13,56 +13,49 @@ function create(T){
  function shard(p,a,b,r,m){return rod(p,a,b,r,.012,m,4)}
  function line(p,a,b,r,m){return rod(p,a,b,r,r,m,4)}
  function claws(p,x,y,z,dir=1,m=bone){for(let i=-1;i<=1;i++)shard(p,[x+i*.085,y,z],[x+i*.13,y-.03,z-.23*dir],.055,m)}
- // RONGGA: a three-legged forest colossus with a resonating chest.
- // A deliberately non-humanoid body and no loudspeaker-shaped head.
- function rongga(){
-  const g=new T.Group(),body=group(g,0,6.15,0),legs=[],ribs=[];
-  const wood=mat(0x3e332b),dry=mat(0x6b5645),lichen=mat(0x425447),pale=mat(0x9c9e89),inner=mat(0x101c20);
-  const glow=mat(0x91b8a9,{emissive:0x396d63,emissiveIntensity:.65});
-  mesh(body,round,wood,[0,.22,.05],[1.7,1.8,1.36]);
-  mesh(body,ico,dry,[0,1.16,.28],[1.45,1.1,1.22],[.11,0,.2]);
-  mesh(body,ico,lichen,[0,1.84,.54],[1.11,.75,1.0],[0,0,-.13]);
-  // A dark, recessed resonant chamber sits within the torso, below the crown.
-  const cavity=group(body,0,.20,-1.23);
-  mesh(cavity,round,inner,[0,0,.025],[.91,1.24,.18]);
-  const rim=mesh(cavity,new T.TorusGeometry(.89,.135,5,11),wood,[0,0,-.07],[1.12,1.44,1]);
-  for(let i=0;i<7;i++){
-   let a=-1.70+i*.57;
-   const rib=group(cavity,Math.cos(a)*.56,Math.sin(a)*.82,-.21);
-   rod(rib,[0,0,0],[Math.cos(a)*.39,Math.sin(a)*.45,-.04],.10,.045,pale);
-   ribs.push(rib);
+ // RATAP: original four-limbed resonance stalker, with a suspended angular cage.
+ function ratap(){
+  const g=new T.Group(),core=group(g,0,7.8,0),legs=[],tendrils=[];
+  const shell=mat(0x51483f),edge=mat(0x746456),joint=mat(0x302e2c),wire=mat(0x232427),glow=mat(0x9ca79b,{emissive:0x637b6e,emissiveIntensity:.4});
+  // Narrow faceted carapace sloping forward; articulated supports rather than humanoid ribs.
+  mesh(core,ico,shell,[0,0,.22],[.78,1.65,1.13],[.21,0,.11]);
+  mesh(core,ico,joint,[0,-1.20,.05],[.58,.72,.79]);
+  for(let i=0;i<6;i++){let y=-.85+i*.45;mesh(core,ico,i%2?edge:shell,[.06,y,.70],[.82,.29,.52],[.10,0,i%2?.24:-.20]);}
+  for(let i=0;i<4;i++){
+   let side=i%2?1:-1,front=i<2?-1:1,x=side*.53,z=front*.61;
+   const hip=group(g,x,7.24,z),knee=group(hip,side*.66,-3.05,front*.62),ankle=group(knee,-side*.2,-2.32,-front*.35);
+   rod(hip,[0,0,0],[side*.66,-3.05,front*.62],.27,.17,shell,6);
+   rod(hip,[side*.09,-.25,0],[side*.52,-2.83,front*.49],.085,.065,edge);
+   mesh(knee,ico,edge,[0,0,0],[.29,.38,.27]);
+   rod(knee,[0,0,0],[-side*.2,-2.32,-front*.35],.18,.12,joint,6);
+   rod(ankle,[0,0,0],[side*.18,-1.74,front*.32],.13,.075,shell,5);
+   mesh(ankle,ico,edge,[side*.18,-1.68,front*.32],[.17,.14,.25]);
+   for(let j=0;j<2;j++)shard(ankle,[side*.18,-1.68,front*.32],[side*(.19+j*.20),-1.81,front*.77],.11,joint);
+   legs.push({hip,knee,ankle,phase:i*Math.PI/2,side});
   }
-  mesh(cavity,ico,glow,[0,0,-.16],[.11,.54,.08]);
-  // Crown of irregular split roots: asymmetric, not a head or paired horns.
-  for(let i=0;i<7;i++){
-   let a=i*Math.PI*2/7,px=Math.cos(a),pz=Math.sin(a),top=2.9+.5*Math.sin(i*3.7);
-   rod(body,[px*.63,1.40,pz*.65],[px*1.1,top,pz*.86],.25,.13,wood,5);
-   shard(body,[px*1.1,top,pz*.86],[px*1.54,top+.58,pz*1.20],.13,dry);
-   shard(body,[px*.88,top-.52,pz*.76],[px*1.65,top-.12,pz*1.12],.085,lichen);
+  // Segmented crooked neck and suspended prism resonance cage, not a loudspeaker.
+  const neck=group(core,0,1.05,-.27),cage=group(neck,.30,2.70,-.40);
+  rod(neck,[0,0,0],[-.21,.85,.14],.23,.18,shell);
+  rod(neck,[-.21,.85,.14],[.32,1.75,-.15],.18,.13,edge);
+  rod(neck,[.32,1.75,-.15],[.30,2.70,-.40],.14,.10,joint);
+  const n=6,r=.62,lower=-.72,upper=.72;
+  for(let i=0;i<n;i++){let a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;
+   rod(cage,[r*Math.cos(a),lower,r*Math.sin(a)],[r*.65*Math.cos(a),upper,r*.65*Math.sin(a)],.075,.055,edge);
+   rod(cage,[r*Math.cos(a),lower,r*Math.sin(a)],[r*Math.cos(b),lower,r*Math.sin(b)],.075,.075,shell);
+   rod(cage,[r*.65*Math.cos(a),upper,r*.65*Math.sin(a)],[r*.65*Math.cos(b),upper,r*.65*Math.sin(b)],.06,.06,shell);
   }
-  // Three distinct supporting limbs: one forward, two rear.
-  for(let i=0;i<3;i++){
-   let a=-Math.PI/2+i*Math.PI*2/3,ux=Math.cos(a),uz=Math.sin(a);
-   const hip=group(g,ux*.98,5.98,uz*.98),knee=group(hip,ux*1.05,-2.55,uz*1.05);
-   const shin=group(knee,ux*.22,-.25,uz*.22);
-   rod(hip,[0,0,0],[ux*1.05,-2.55,uz*1.05],.46,.29,wood,6);
-   mesh(hip,ico,dry,[ux*.5,-1.12,uz*.5],[.49,.70,.45],[0,a,ux*.25]);
-   mesh(knee,ico,lichen,[0,0,0],[.46,.53,.44]);
-   rod(shin,[0,0,0],[-ux*.37,-2.88,-uz*.37],.30,.17,wood,5);
-   mesh(shin,ico,dry,[-ux*.37,-2.9,-uz*.37],[.39,.21,.44]);
-   for(let j=0;j<3;j++){let angle=a+(j-1)*.7;shard(shin,[-ux*.37,-2.91,-uz*.37],[-ux*.37+Math.cos(angle)*.74,-3.02,-uz*.37+Math.sin(angle)*.74],.13,dry)}
-   for(let j=0;j<3;j++)rod(hip,[ux*.28,-.65-j*.48,uz*.28],[ux*.68,-.94-j*.48,uz*.68],.12,.065,lichen);
-   legs.push({hip,knee,shin,phase:i*2.094,ux,uz});
-  }
-  // Hanging fibres and flakes of snow give the giant a weathered forest silhouette.
-  for(let i=0;i<12;i++){let a=i*2.399,px=Math.cos(a),pz=Math.sin(a);shard(body,[px*1.36,-.14,pz*1.13],[px*1.48,-1.00-.36*Math.sin(i*3),pz*1.25],.08,i%3===0?pale:wood);if(i%3===0)mesh(body,ico,pale,[px*.82,1.38+Math.sin(i)*.25,pz*.92],[.35,.17,.31],[0,a,.1]);}
+  mesh(cage,ico,joint,[0,.03,0],[.30,.55,.30],[.15,.2,.2]);
+  mesh(cage,ico,glow,[0,-.12,-.23],[.12,.32,.08]);
+  for(let j=0;j<3;j++)mesh(cage,new T.TorusGeometry(.24+j*.07,.035,4,8),edge,[0,-.26+j*.23,0],[1,1,1],[Math.PI/2,0,0]);
+  // Uneven hanging sensory filaments behind the shoulder.
+  for(let i=0;i<3;i++){let t=group(core,(i-1)*.43,.60,.65);rod(t,[0,0,0],[.25,-1.45,.22],.08,.054,wire);rod(t,[.25,-1.45,.22],[-.13,-2.85,.45],.054,.018,wire);tendrils.push(t);}
   return {g,animate(t,speed=0,mode='patrol'){
-   const activity=Math.min(1,speed/4),flee=mode==='flee',listen=mode==='hunt'||mode==='tower'||mode==='lured';
-   body.position.y=6.15+.12*Math.sin(t*3)*activity;body.rotation.z=.025*Math.sin(t*1.8);body.rotation.x=flee?-.15:listen?.05*Math.sin(t*4):.018*Math.sin(t*2);
-   cavity.scale.set(1+(listen?.045:.015)*Math.sin(t*8),1+(listen?.035:.01)*Math.sin(t*8),1);
-   glow.emissiveIntensity=listen?1+.3*Math.sin(t*7):.35;
-   for(let i=0;i<ribs.length;i++)ribs[i].rotation.z=Math.sin(t*4+i)*.035;
-   for(const l of legs){let q=t*(flee?5.3:listen?3.3:1.55)+l.phase;let stride=Math.sin(q)*.27*activity;l.hip.rotation.x=stride;l.hip.rotation.z=-stride*l.ux*.5;l.knee.rotation.x=-Math.max(0,Math.sin(q))*.24*activity;l.shin.rotation.z=.04*Math.cos(q)*activity;}
+   const a=Math.min(1,speed/4),flee=mode==='flee',active=mode==='hunt'||mode==='tower'||mode==='lured';
+   core.position.y=7.8+.14*Math.sin(t*3)*a;core.rotation.x=flee?-.14:.05*Math.sin(t*2);core.rotation.z=.04*Math.sin(t*2.2);
+   neck.rotation.z=.10*Math.sin(t*1.1);cage.rotation.y=t*.24+Math.sin(t*2)*.15;cage.rotation.x=.08*Math.sin(t*3);
+   glow.emissiveIntensity=active?.6+.3*Math.sin(t*7):.24;
+   for(let i=0;i<tendrils.length;i++)tendrils[i].rotation.z=.19*Math.sin(t*2+i);
+   for(const l of legs){let q=t*(flee?5:active?3.2:1.6)+l.phase;l.hip.rotation.x=Math.sin(q)*.23*a;l.hip.rotation.z=l.side*Math.sin(q)*.06*a;l.knee.rotation.x=-Math.max(0,Math.sin(q))*.20*a;l.ankle.rotation.x=Math.max(0,Math.sin(q))*.14*a;}
   }};
  }
  function scout(){
@@ -75,7 +68,7 @@ function create(T){
   let lantern=group(arms[1].elbow,0,-.39,-.04);mesh(lantern,new T.CylinderGeometry(.085,.085,.22,6),glass,[0,-.09,0]);mesh(lantern,new T.CylinderGeometry(.11,.11,.04,6),metal,[0,.04,0]);mesh(lantern,new T.CylinderGeometry(.11,.11,.04,6),metal,[0,-.22,0]);for(let i=0;i<6;i++){let a=i*Math.PI/3;line(lantern,[Math.cos(a)*.09,.04,Math.sin(a)*.09],[Math.cos(a)*.09,-.22,Math.sin(a)*.09],.012,metal)}let light=new T.PointLight(0xffb660,7,7,2);light.position.y=-.1;lantern.add(light);
   return {g,animate(t,speed=0,mode='idle'){torso.rotation.z=Math.sin(t*1.8)*.012;let trust=mode==='friendly';arms[0].shoulder.rotation.x=trust?-.40:-.08;arms[0].elbow.rotation.x=trust?-.52:-.14;arms[1].shoulder.rotation.x=-.16+Math.sin(t*1.8)*.025;arms[1].elbow.rotation.x=-.30;light.intensity=7+Math.sin(t*8)*.4;}};
  }
- return {rongga,scout,models:[rongga,scout]};
+ return {ratap,scout,models:[ratap,scout]};
 }
 root.TaigaCreatures={create};if(typeof module!=='undefined')module.exports={create};
 })(typeof window!=='undefined'?window:globalThis);

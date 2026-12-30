@@ -1,8 +1,8 @@
-const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(70,1,.07,4700),R=new T.WebGLRenderer({canvas:can,antialias:true}),V=T.Vector3;
+const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(70,1,.07,500),R=new T.WebGLRenderer({canvas:can,antialias:true}),V=T.Vector3;
 R.setPixelRatio(Math.min(devicePixelRatio,2));(onresize=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()})();
-S.background=new T.Color(0x162235);S.fog=new T.FogExp2(0x162235,.009);
+S.background=new T.Color(0x162235);S.fog=new T.FogExp2(0x0a0b0d,.0095);
 S.add(new T.HemisphereLight(0x9ebdf8,0x212331,.72));let sun=new T.DirectionalLight(0xffd2a0,.74);sun.position.set(-60,48,-35);S.add(sun);
-let sky=new T.Mesh(new T.SphereGeometry(4200,64,48),new T.ShaderMaterial({uniforms:{sunDir:{value:new T.Vector3(-.52,.29,-1).normalize()},daylight:{value:.6},cloudTime:{value:0}},side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;
+let sky=new T.Mesh(new T.SphereGeometry(490,64,48),new T.ShaderMaterial({uniforms:{sunDir:{value:new T.Vector3(-.52,.29,-1).normalize()},daylight:{value:.6},cloudTime:{value:0}},side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;
 uniform vec3 sunDir; uniform float daylight; uniform float cloudTime;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -17,7 +17,7 @@ void main(){
  col+=vec3(.67,.43,.25)*glow;
  col+=vec3(1.,.76,.48)*(.21*(1.-veil))*(1.-smoothstep(.028,.065,r));
  col=mix(col,vec3(.04,.06,.09),(1.-smoothstep(-.03,.23,d.y))*.65);
- col=mix(col*vec3(.20,.35,.64),col,daylight); gl_FragColor=vec4(col,1.);
+ float grey=dot(col,vec3(.299,.587,.114));col=mix(vec3(grey*.55),vec3(grey*1.55),daylight);col=mix(vec3(.008,.010,.012),col,smoothstep(-.12,.32,d.y)); gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
 }
 `}));S.add(sky);
@@ -69,7 +69,7 @@ for(let layer=0;layer<2;layer++){
 }
 
 let batches={},o=new T.Object3D;
-function add(type,col,x,y,z,w,l,d,angle=0){let arr=batches[type+'_'+Math.floor(x/100)+'_'+Math.floor(z/100)]??=[];o.position.set(x,y,z);o.rotation.set(0,type==="fir"?x*17+z*3:0,angle);o.scale.set(w,l,d);o.updateMatrix();arr.push([o.matrix.clone(),new T.Color(col)])}
+function add(type,col,x,y,z,w,l,d,angle=0,yawAngle=0){let arr=batches[type+'_'+Math.floor(x/100)+'_'+Math.floor(z/100)]??=[];o.position.set(x,y,z);o.rotation.set(0,type==="fir"?x*17+z*3:yawAngle,angle);o.scale.set(w,l,d);o.updateMatrix();arr.push([o.matrix.clone(),new T.Color(col)])}
 const treeFactory=TaigaTrees.create(T),forestGrid=new Map(),forestCount={pine:0,redwood:0,banyan:0};
 const gridKey=(x,z)=>Math.floor(x/15)+','+Math.floor(z/15);
 function treePlace(x,z,species='pine',preset=0,force=false){
@@ -128,7 +128,7 @@ for(let s of [-1,1])rodBatch(0xa6b1b1,[rx+s*1.1,31.1,rz],[rx+s*1.1,32.9,rz],.065
 add('lit',0xff3e2d,rx,34.1,rz,.26,.36,.26);
 box(0x676d70,watchLayout.generatorX,.09,watchLayout.generatorZ,2.05,.18,1.35);
 rodBatch(0x22292b,[watchLayout.generatorX,.22,watchLayout.generatorZ+.3],[rx-1.5,.14,rz-1.3],.045);
-function walkHeight(x,z){return h(x,z)+watch.elevation(x,z)}
+function walkHeight(x,z,level=0){return h(x,z)+level}
 for(let i=0;i<=100;i+=5){
  for(let d of [-1,1]){
  let a=d*2.9;box(0x47332a,a,.54,-i,.14,1.12,.14);add('lit',0xff9c39,a,1,-i,.15,.19,.15);box(0xf1fcff,a,1.15,-i,.19,.1,.19)
@@ -175,7 +175,7 @@ const geoCache={},matCache={};for(let key in batches){let type=key.split('_')[0]
 const ambient=S.children.find(o=>o.isHemisphereLight);
 const spawnGlow=new T.SpotLight(0xffcc8e,500,75,Math.PI/8,.85,1.4);
 spawnGlow.position.set(-20,36,-25);spawnGlow.target.position.set(0,0,0);S.add(spawnGlow,spawnGlow.target);
-let worldTime=0;const sunDirection=new T.Vector3(),fogNight=new T.Color(0x0b1423),fogDay=new T.Color(0x354659);
+let worldTime=0;const sunDirection=new T.Vector3(),fogNight=new T.Color(0x050607),fogDay=new T.Color(0x16191b);
 function updateAtmosphere(dt,x,y,z){
  worldTime+=dt;
  const phase=.32+worldTime/1200*Math.PI*2;
@@ -183,8 +183,8 @@ function updateAtmosphere(dt,x,y,z){
  const daylight=T.MathUtils.smoothstep(sunDirection.y,-.12,.24);
  sky.material.uniforms.sunDir.value.copy(sunDirection);sky.material.uniforms.daylight.value=daylight;sky.material.uniforms.cloudTime.value=worldTime;
  S.fog.color.copy(fogNight).lerp(fogDay,daylight*.55);S.background.copy(S.fog.color);
- ambient.intensity=.23+daylight*.49;sun.intensity=.12+daylight*.62;
- sun.color.set(daylight>.15?0xffd2a0:0x7799c8);spawnGlow.intensity=500*daylight;
+ ambient.color.set(0xa4a9ad);ambient.groundColor.set(0x252525);ambient.intensity=.26+daylight*.47;sun.intensity=.10+daylight*.52;
+ sun.color.set(daylight>.15?0xc6c6c3:0x8e9399);spawnGlow.intensity=500*daylight;
  sun.target.position.set(x,y,z);sun.position.copy(sun.target.position).addScaledVector(sunDirection.y>0?sunDirection:new T.Vector3(.4,.65,.4).normalize(),112);
 }
 window.taigaWorldReady=true;
