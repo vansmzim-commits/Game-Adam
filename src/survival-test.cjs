@@ -42,3 +42,18 @@ const scenario=()=>{let w=c.game(sites,123),p=w.players.host,e=w.enemies[0];e.x=
 {const {w,p,e}=scenario();p.x=e.x;p.z=e.z+1;p.level=5;c.tick(w,.1,sites);assert.equal(p.health,100);}
 {const {w,p,e}=scenario();p.bag=[{id:'uv0',type:'uv'}];p.uv=true;assert(c.action(w,'host','drop',null,sites));assert(!p.uv);}
 console.log('PASS Wendigo: directional UV/facing/pitch, flashlight, campfire, lighter, heat, mimic/ambush, attack, elevated safety, equipment drop and radio independence');
+
+// Threat and risk: the Wendigo follows across the map, hiding breaks the trail, and solo death or R costs the carried items.
+{const far=()=>{const w=c.game(sites,7),p=w.players.host;p.x=1000;p.z=1000;return {w,p,e:w.enemies[0]}},run=(s,sec,each=()=>{})=>{for(let i=0;i<sec*10;i++){s.p.cold=0;c.tick(s.w,.1,sites);each()}};
+ let s=far(),start=c.dist(s.e,s.p);run(s,55);assert(c.dist(s.e,s.p)>start-120,'quiet start');let min=1e9;run(s,260,()=>min=Math.min(min,c.dist(s.e,s.p)));assert(min<155,'finds a player anywhere '+min);
+ s=far();s.p.hidden=true;run(s,300);assert(c.dist(s.e,s.p)>1000,'hidden players leave no trail');
+ s=far();s.e.x=1003;s.e.z=1000;s.p.bag=[{id:'f',type:'fuse'},{id:'l',type:'lighter',fuel:9}];s.p.hand={id:'c',type:'cable'};s.w.installed.fuse=2;s.p.health=1;c.tick(s.w,.1,sites);
+ assert.equal(s.p.status,'alive');assert.equal(c.dist(s.p,{x:0,z:0}),0);assert.equal(s.p.health,60);assert.equal(s.p.bag.length,0);assert.equal(s.p.hand,null);assert.equal(s.w.installed.fuse,2);
+ for(const id of ['f','l','c'])assert(c.dist(s.w.items.find(i=>i.id===id),{x:1000,z:1000})<1);assert.deepEqual(s.w.grave,{x:1000,z:1000});
+ run(s,60);assert(c.dist(s.e,s.w.grave)>120,'does not camp the lost items');s.p.x=s.p.z=1000;c.tick(s.w,.1,sites);assert.equal(s.w.grave,null);assert(c.action(s.w,'host','interact'));
+ s=far();s.w.phase='signal';s.w.signal=20;s.p.x=s.p.z=1;s.p.health=0;c.tick(s.w,.1,sites);assert(s.w.signal<1);
+ s=far();s.p.bag=[{id:'f',type:'fuse'}];assert(!c.action(s.w,'host','return'));assert.equal(s.p.x,1000);assert(c.action(s.w,'host','return'));assert.equal(s.p.x,0);assert.equal(s.p.bag.length,0);assert(s.w.items.some(i=>i.id==='f'));
+ s=far();c.action(s.w,'host','return');run(s,6);assert(!c.action(s.w,'host','return'),'confirmation expires');
+ s=far();s.e.x=1030;s.e.z=1000;c.action(s.w,'host','return');assert(!c.action(s.w,'host','return'));assert.equal(s.p.x,1000);
+ s=far();c.addPlayer(s.w,'friend');s.p.bag=[{id:'f',type:'fuse'}];assert(!c.action(s.w,'host','return'));s.p.health=0;c.tick(s.w,.1,sites);assert.equal(s.p.status,'down');assert.equal(s.p.bag.length,1);}
+console.log('PASS: map-wide Wendigo patrol, hiding breaks the trail, items lost on solo death, signal restart, guarded return');
