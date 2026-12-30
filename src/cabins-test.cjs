@@ -1,0 +1,38 @@
+const assert=require('node:assert/strict'),cabins=require('./cabins.js'),river=require('./river.js'),core=require('./survival-core.js');
+const {sites,doors}=cabins,count=t=>sites.filter(s=>s.type.replace(/2$/,'')===t).length;
+assert.deepEqual(['main','basic','ruined','supply','armory','false','lake'].map(count),[1,2,1,2,1,1,3]);
+// River: reaches opposite map edges, has branches joined to other reaches, and never floods a building or the clearing.
+const ends=river.rivers.map(r=>[r.line[0],r.line.at(-1)]),edge=p=>Math.max(Math.abs(p[0]),Math.abs(p[1]))>=1499;
+assert(edge(ends[0][0])&&edge(ends[0][1])&&ends[0][1][0]-ends[0][0][0]>2990);assert(river.rivers.length>=4);
+for(let i=1;i<ends.length;i++){assert(edge(ends[i][1]));const p=ends[i][0];assert(river.rivers.some((r,j)=>j!==i&&r.points.some(q=>q[0]===p[0]&&q[1]===p[1]&&Math.abs(q[2]-p[2])<.02)),'branch joined '+i)}
+for(const s of sites){const e=river.sample(s[0],s[1])?.edge??1e4;if(s.type==='lake')assert(e>8&&e<12,'lake cabin on the bank '+e);else assert(e>s.flat+10,'dry '+s.type+e)}
+const ground=(x,z)=>{const s=sites.find(s=>Math.hypot(x-s[0],z-s[1])<s.flat+16),r=river.sample(x,z);return s?(r&&r.edge<6?Math.min(s.y,river.channel(r)):s.y):0};
+for(const s of sites)if(s.type==='lake')s.y=river.sample(s[0],s[1]).y+1;
+// Walk like the client: small steps with the same collision and floor rules.
+function walk(p,x,z,state){for(let i=0;i<400;i++){const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);if(d<.06)return true;const k=Math.min(1,.12/d),nx=p.x+dx*k,nz=p.z+dz*k,l=cabins.resolve(nx,nz,p.level,ground);if(l===null||cabins.blocked(nx,nz,.3,state,p.level))return false;p.x=nx;p.z=nz;p.level=l}return false}
+for(const s of sites){assert(s.doors.length>0,'door '+s.type);if(s.type==='main')continue;
+ const open={},p={level:0},out=s.doors[0],[ox,oz]=cabins.toWorld(s,out.lx,out.lz+(s.type==='lake'?1.6:4)),floor=cabins.floorAt(ox,oz,ground);Object.assign(p,{x:ox,z:oz,level:floor});
+ for(const d of s.doors){const [ax,az]=cabins.toWorld(s,d.lx,d.lz+1),[bx,bz]=cabins.toWorld(s,d.lx,d.lz-1.2);assert(walk(p,ax,az,open),s.type+' approach');assert(!walk({...p},bx,bz,open),s.type+' closed door stops the player');open[d.id]=1;assert(walk(p,bx,bz,open),s.type+' open door lets the player in')}
+ assert(p.level>.1);assert.equal(cabins.sheltered(p.x,p.z,p.level),s.type!=='ruined');
+}
+for(const s of sites.filter(s=>s.type==='lake')){const p={level:0},go=(x,z)=>walk(p,...cabins.toWorld(s,x,z),{});Object.assign(p,{x:cabins.toWorld(s,-6,3.75)[0],z:cabins.toWorld(s,-6,3.75)[1]});assert(go(-3,3.8),'porch from land');assert(go(2.35,4.4));assert(go(2.35,14),'dock');const w=river.sample(p.x,p.z);assert(w.edge<0,'dock over water');assert(ground(p.x,p.z)+p.level>w.y+.2)}
+// Every item starts inside a cabin, on a reachable spot with a free place to stand nearby.
+for(const seed of [1,2,77,123,9001]){const w=core.game(sites,seed);assert(w.items.length>=90);assert.deepEqual(w.doors,{});
+ for(const i of w.items){const s=cabins.near(i.x,i.z)[0];assert(s,'item near a cabin');const [a,b]=cabins.toLocal(s,i.x,i.z),m=s.def.rooms.at(-1)||{x0:-4,x1:4,z0:-3.2,z1:3.2};assert(a>m.x0&&a<m.x1&&b>m.z0&&b<m.z1,i.type+' inside '+s.type);if(s.def.cover)assert(cabins.sheltered(i.x,i.z,i.level),i.type+' sheltered')
+  if(s.type==='main')continue;let ok=false;for(let k=0;k<64&&!ok;k++){const r=.3+Math.floor(k/16)*.6,x=i.x+Math.cos(k*Math.PI/8)*r,z=i.z+Math.sin(k*Math.PI/8)*r;ok=!cabins.blocked(x,z,.3,{},.5)&&!cabins.separated(x,z,i.x,i.z,{},.5)}assert(ok,'reachable '+s.type+' '+a.toFixed(1)+','+b.toFixed(1))}
+ assert.equal(new Set(w.items.map(i=>i.x.toFixed(2)+i.z.toFixed(2)+i.level)).size,w.items.length,'no stacked items')}
+// Door and item interaction through the core.
+let w=core.game(sites,5),p=w.players.host,s=sites[1],d=s.doors[0];const inside=w.items.find(i=>cabins.near(i.x,i.z)[0]===s);
+[p.x,p.z]=cabins.toWorld(s,0,4.6);p.yaw=s.yaw;assert.equal(core.reach(w,p).door,d);assert(!core.action(w,'host','hide'));assert(core.action(w,'host','interact'));assert(w.doors[d.id]);
+[p.x,p.z]=cabins.toWorld(s,0,3.2);p.yaw=s.yaw+Math.PI;assert.equal(cabins.doorDistance(d,p)<.45,true);
+[p.x,p.z]=cabins.toWorld(s,0,1.6);p.level=.45;assert.equal(core.reach(w,p).door,d);assert(core.action(w,'host','interact'));assert(!w.doors[d.id]);assert(core.action(w,'host','hide'));assert(p.hidden);
+[p.x,p.z]=cabins.toWorld(s,cabins.toLocal(s,inside.x,inside.z)[0],-5);p.level=0;assert(!core.reach(w,p)?.item,'no looting through walls');
+// The Wendigo waits outside a closed cabin, enters through an open door and can walk around buildings.
+for(const site of sites.slice(1).filter(s=>s.def.cover))for(const opened of [false,true]){w=core.game(sites,5);p=w.players.host;const e=w.enemies[0],m=site.def.rooms.at(-1);[p.x,p.z]=cabins.toWorld(site,(m.x0+m.x1)/2,(m.z0+m.z1)/2+.6);p.level=.45;p.radio=true;p.heat=90;[e.x,e.z]=cabins.toWorld(site,3,site.def.rooms[0].z0-9);e.callTimer=1e3;if(opened)for(const q of site.doors)w.doors[q.id]=1;let hit=false;
+ for(let i=0;i<900&&!hit;i++){p.heat=60;p.cold=0;core.tick(w,.05,sites);hit=p.health<100;if(!opened)assert(cabins.roomAt(e.x,e.z).depth<0,site.type+' stays out')}assert.equal(hit,opened,site.type+' open='+opened+' at '+cabins.toLocal(site,e.x,e.z).map(v=>v.toFixed(1)))}
+{const site=sites[1],e={},t={};[e.x,e.z]=cabins.toWorld(site,.3,-12);[t.x,t.z]=cabins.toWorld(site,0,12);for(let i=0;i<400&&Math.hypot(e.x-t.x,e.z-t.z)>.5;i++){const q=cabins.route(e,t,{}),l=Math.hypot(q.x-e.x,q.z-e.z)||1;cabins.step(e,(q.x-e.x)/l*Math.min(l,.4),(q.z-e.z)/l*Math.min(l,.4),{})}assert(Math.hypot(e.x-t.x,e.z-t.z)<.6,'walks around a cabin')}
+// Watchtower: the stairs stay clear, and the balcony door opens and closes the way out.
+{const tw=require('./watchtower.js'),L=tw.layout,open={[sites[0].doors[0].id]:1};let level=0;for(let i=0;i<=180;i++){const a=L.stairStart+L.stairSweep*i/180,x=L.stairRadius*Math.cos(a),z=L.z+L.stairRadius*Math.sin(a);level=tw.resolve(x,z,level);assert(!cabins.blocked(x,z,.3,{},level),'stairs clear '+i)}
+ const cross=state=>{let l=level;for(let x=1.9;x<3.2;x+=.1){l=tw.resolve(x,L.z+.2,l);if(l===null||cabins.blocked(x,L.z+.2,.3,state,l))return false}return true};assert(!cross({}));assert(cross(open));assert(cabins.sheltered(-1,L.z,6.2));assert(!cabins.sheltered(-1,L.z,0));
+ for(const i of core.game(sites,3).items.filter(i=>Math.hypot(i.x,i.z)<20))assert(i.level>=6.2)}
+console.log('PASS: 11 cabins, doors, reachable indoor items, hiding, dock, branching river, Wendigo routing');

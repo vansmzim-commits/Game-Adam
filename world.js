@@ -22,9 +22,17 @@ void main(){
 }
 `}));S.add(sky);
 let seed=193,rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),{sin,cos,hypot,abs,max,min,exp}=Math;
-let sites=[[0,0],[0,-110],[94,-86],[-135,-104],[173,126],[-128,155],[19,-221],[-440,280],[520,-390],[-740,-610],[680,740],[100,-980],[-1120,390],[1180,-860],[-1000,1100],[1020,1100]],trees=[],walls=[];
+const sites=TaigaCabins.sites;let trees=[],walls=[];
 function raw(x,z){return -12+ 6*sin(x*.021)*cos(z*.029)+3*cos((x+z)*.043)+1.2*sin(z*.095+x*.04)+9*exp(-(x*x+z*z)/3900)+T.MathUtils.smoothstep(hypot(x,z),100,220)*(18*sin(x*.004)*cos(z*.006)+14*cos((x+z)*.003)) + T.MathUtils.smoothstep(Math.pow(x**8+z**8,.125),1250,1570)*(50+18*sin(x*.008)+12*cos(z*.009))}
-function h(x,z){let y=raw(x,z);let baseDist=hypot(x,z);if(baseDist<25)return 0;if(baseDist<37)y*=T.MathUtils.smoothstep(baseDist,25,37);if(z<=0&&z>=-110)y*=Math.min(1,Math.max(0,(Math.abs(x)-5)/18));for(let [a,b] of sites){let f=min(1,max(0,(hypot(x-a,z-b)-14)/16));if(f<1)return y*f+(a===0?0:raw(a,b))*(1-f)}return y}
+function h(x,z){
+ const baseDist=hypot(x,z);if(baseDist<25)return 0;
+ const river=TaigaRiver.sample(x,z);let y=TaigaRiver.carve(river,raw(x,z));
+ if(baseDist<37)y*=T.MathUtils.smoothstep(baseDist,25,37);
+ if(z<=0&&z>=-110)y*=min(1,max(0,(abs(x)-5)/18));
+ for(const s of sites){if(!s.id)continue;const f=min(1,max(0,(hypot(x-s[0],z-s[1])-s.flat)/16));if(f<1){y=y*f+s.y*(1-f);break}}
+ return river&&river.edge<TaigaRiver.BANK?min(y,TaigaRiver.channel(river)):y}
+for(const s of sites)if(s.id){const river=TaigaRiver.sample(s[0],s[1]);s.y=s.type==='lake'?river.y+TaigaRiver.BANK_HEIGHT:TaigaRiver.carve(river,raw(s[0],s[1]))}
+const riverEdge=(x,z)=>TaigaRiver.sample(x,z)?.edge??1e4;
 function path(x,z){let d=1e4;for(let [a,b] of sites.slice(1)){let t=max(0,min(1,(x*a+z*b)/(a*a+b*b)));d=min(d,hypot(x-a*t,z-b*t))}return d}
 const terrainMaterial=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1});
 // Faceted snow/earth mosaic. Colour each triangle, rather than stretching a flat texture.
@@ -38,7 +46,7 @@ for(let tx=-1600;tx<1600;tx+=100)for(let tz=-1600;tz<1600;tz+=100){
  indexed.dispose();
  for(let j=0;j<v.count;j+=3){
   let x=tx+50+(v.getX(j)+v.getX(j+1)+v.getX(j+2))/3,z=tz+50+(v.getZ(j)+v.getZ(j+1)+v.getZ(j+2))/3;
-  const q=groundHash(x,z),snow=groundSnow(x,z)+(q-.5)*.10>.48,choices=snow?snowColors:earthColors,c=new T.Color(choices[Math.floor(q*choices.length)%choices.length]);
+  const q=groundHash(x,z),snow=groundSnow(x,z)+(q-.5)*.10-(riverEdge(x,z)<3?.4:0)>.48,choices=snow?snowColors:earthColors,c=new T.Color(choices[Math.floor(q*choices.length)%choices.length]);
   c.multiplyScalar(.91+.15*groundHash(z+17,x-24));
   for(let k=0;k<3;k++){const i=(j+k)*3;colors[i]=c.r;colors[i+1]=c.g;colors[i+2]=c.b}
  }
@@ -86,24 +94,22 @@ for(const [x,z,t,h] of treeLandmarks)treePlace(x,z,t,h,true);
 for(let k=0;k<58500;k++){
  let x=rnd()*2980-1490,z=rnd()*2980-1490,b=rnd(),species=b<.015?'banyan':b<.08?'redwood':'pine';
  let space=species==='banyan'?11:species==='redwood'?7:3;
- if(path(x,z)<4+space*.46||hypot(x,z)<31+space||sites.some(([a,b])=>hypot(x-a,z-b)<14+space)||treeLandmarks.some(([a,b,t])=>hypot(x-a,z-b)<(t==='banyan'?14:t==='redwood'?10:6)))continue;
+ if(path(x,z)<4+space*.46||hypot(x,z)<31+space||sites.some(s=>hypot(x-s[0],z-s[1])<max(14,s.flat+1)+space)||riverEdge(x,z)<3+space*.5||treeLandmarks.some(([a,b,t])=>hypot(x-a,z-b)<(t==='banyan'?14:t==='redwood'?10:6)))continue;
  treePlace(x,z,species);
 }
 function tallPine(x,z,preset=0){if(hypot(x,z)>31)treePlace(x,z,'pine',preset||28);}
 const cabinLights=[];
 function box(...a){add('box',...a)}
-for(let [x,z] of sites.slice(1)){let y=h(x,z);walls.push([x,z,4.2,3.3]);box(0x623e32,x,y+1.7,z,8,3.4,6);
-for(let j=0;j<12;j++){
- for(let sign of [-1,1]){
- add('log',0x684232,x,y+.25*j+.22,z+sign*2.92,.13,8.42,.13,Math.PI/2)
- add('side',0x603926,x+sign*3.93,y+.25*j+.22,z,.13,.13,6.48)
- }}
-for(let s of [-1,1]){box(0xf2faff,x+s*2.17,y+4.18,z,5.16,.38,7.4,-s*.42);box(0x563e39,x+s*1.92,y+3.56,z,4.65,1,6,-s*.42);
-for(let u of [-1,1])for(let v of [-1,1])for(let q of [-1,1]){add('lit',0xffbc57,x+2.45*s+u*.38,y+1.84+v*.31,z+q*3.09,.68,.54,.08);add('lit',0xffba50,x+s*4.09,y+1.84+v*.31,z+q*1.5+u*.38,.08,.54,.68)}}
-box(0x251e21,x,y+1.27,z+3.12,1.55,2.54,.12);box(0x40393c,x+2.6,y+4.88,z-1,.75,3,.8);
-let lamp=new T.PointLight(0xff962b,32,9);lamp.position.set(x,y+2.6,z+4);S.add(lamp);lamp.visible=false; cabinLights.push(lamp);add('lit',0xffdd90,x,y+2.8,z+3.24,.46,.28,.4);
-if(x==94){let a=x-8,n=x?4:10;walls.push([a,z,2,2]);for(let j=0;j<n;j++){let c=j%2?0x9b3434:0xcdd4d9;for(let s of [-1,1]){for(let v of [-1,1]){box(c,a+s*1.5,y+j*3+1.5,z+v*1.5,.18,3,.18);box(c,a,y+j*3+1.5,z+v*1.5,.12,4.25,.12,s*.785)}box(c,a,y+j*3,z+s*1.5,3,.18,.18);box(c,a+s*1.5,y+j*3,z,.18,.18,3)}}
-box(0x393c46,a,y+n*3,z,4,.4,4);box(0x393c46,a,y+n*3+2,z,.17,4,.17);add('lit',0xff2711,a,y+n*3+4,z,.58,.7,.58)}}
+// Cabin parts are recorded in local space; compose them with the site transform and batch as instances.
+const partMatrix=new T.Matrix4(),siteMatrix=new T.Matrix4(),siteTurn=new T.Quaternion(),UP=new V(0,1,0),pa=new V(),pb=new V();
+function cabinPart(site,kind,p){
+ if(kind==='light'){const [c,power,range,x,y,z]=p;pa.set(x,y,z).applyMatrix4(siteMatrix);const l=new T.PointLight(c,power,range);l.position.copy(pa);l.visible=false;S.add(l);cabinLights.push(l);return}
+ if(kind==='rod'){const [,a,b,r]=p;pa.set(...a);pb.set(...b).sub(pa);o.position.copy(pa).addScaledVector(pb,.5);const l=pb.length();o.quaternion.setFromUnitVectors(UP,pb.normalize());o.scale.set(r,l,r)}
+ else{const [,x,y,z,w,q,l,rx,ry,rz]=p;o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(w,q,l)}
+ o.updateMatrix();partMatrix.multiplyMatrices(siteMatrix,o.matrix);
+ const key=(kind==='rod'?'pole':kind)+'_'+Math.floor(site[0]/100)+'_'+Math.floor(site[1]/100);(batches[key]??=[]).push([partMatrix.clone(),new T.Color(p[0])]);
+}
+for(const site of sites){siteTurn.setFromAxisAngle(UP,site.yaw);siteMatrix.compose(new V(site[0],site.y,site[1]),siteTurn,new V(1,1,1));TaigaCabins.build(site,(kind,p)=>cabinPart(site,kind,p))}
 const watch=TaigaWatchtower,watchLayout=watch.layout;
 function rodBatch(col,a,b,radius){
  const aa=new V(...a),bb=new V(...b),delta=bb.clone().sub(aa),mid=aa.clone().add(bb).multiplyScalar(.5),key='pole_'+Math.floor(mid.x/100)+'_'+Math.floor(mid.z/100);
@@ -158,11 +164,32 @@ function boughs(){
 for(let i=0;i<5600;i++){
 let u=(rnd()-.5)*2980,v=(rnd()-.5)*2980
 if(i<44){u=(i%2?1:-1)*(3.6+2*rnd());v=-rnd()*100}
-if(path(u,v)<3.3||sites.some(([a,b])=>hypot(a-u,b-v)<6))continue
+if(path(u,v)<3.3||TaigaCabins.near(u,v,-2).length||riverEdge(u,v)<1)continue
 let b=h(u,v),w=.2+rnd()*.74
 add('stone',i%2?0x536782:0x405569,u,b+.12*w,v,w,w*.78,w*.9,.25)
 if(groundSnow(u,v)>.48)add('stone',0xd5eaff,u,b+w*.44,v,w*.91,w*.53,w*.86,.2)
 }
+// Dark river surface: one opaque ribbon per reach with drifting foam streaks along the current.
+const waterCanvas=document.createElement('canvas');waterCanvas.width=128;waterCanvas.height=256;
+{const g=waterCanvas.getContext('2d');g.fillStyle='#56666f';g.fillRect(0,0,128,256);
+ for(let i=0;i<230;i++){const v=rnd(),px=rnd()*128,py=rnd()*256,l=8+rnd()*46;g.fillStyle=v<.5?'rgba(22,32,40,.42)':v<.9?'rgba(116,138,150,.30)':'rgba(214,226,232,.55)';for(const oy of [0,-256])g.fillRect(px,py+oy,1+rnd()*2,l)}}
+const waterMap=new T.CanvasTexture(waterCanvas);waterMap.wrapS=waterMap.wrapT=T.RepeatWrapping;waterMap.colorSpace=T.SRGBColorSpace;
+const waterMaterial=new T.MeshStandardMaterial({map:waterMap,color:0x9fb4c0,roughness:.32,metalness:.1,side:T.DoubleSide}),waterChunks=[];
+for(const r of TaigaRiver.rivers){
+ const L=r.line,down=L[0][2]>L.at(-1)[2]?-1:1,half=r.width+3.2;let along=0;const rows=[];
+ for(let i=0;i<L.length;i++){const a=L[Math.max(0,i-1)],b=L[Math.min(L.length-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l;if(i)along+=hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);
+  rows.push([-1,-.33,.33,1].map(k=>[L[i][0]+nx*half*k,L[i][2],L[i][1]+nz*half*k,k*half/9,down*along/16]))}
+ for(let s=0;s<rows.length-1;s+=10){const part=rows.slice(s,s+11),pos=[],uv=[],idx=[];
+  part.forEach((row,j)=>{for(const p of row){pos.push(p[0],p[1],p[2]);uv.push(p[3],p[4])}if(j)for(let k=0;k<3;k++){const c=j*4+k;idx.push(c-4,c,c-3,c-3,c,c+1)}});
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
+  const m=new T.Mesh(g,waterMaterial);m.receiveShadow=true;waterChunks.push(m);S.add(m)}
+}
+// Boulders and ice shelves break up the shoreline.
+for(const r of TaigaRiver.rivers)for(const [i,p] of r.line.entries()){if(!i)continue;const q=r.line[i-1],l=hypot(p[0]-q[0],p[1]-q[1])||1,nx=-(p[1]-q[1])/l,nz=(p[0]-q[0])/l;
+ for(const s of [-1,1])for(let k=0;k<3;k++){const t=rnd(),off=r.width-.6+rnd()*3.4,x=q[0]+(p[0]-q[0])*t+nx*off*s,z=q[1]+(p[1]-q[1])*t+nz*off*s,w=.35+rnd()*rnd()*1.35,sm=TaigaRiver.sample(x,z);
+  if(!sm||sm.edge<-1||TaigaCabins.near(x,z,-4).length)continue;const y=h(x,z);
+  if(k===2){add('box',0xb9ccd6,x-nx*s*1.1,sm.y+.03,z-nz*s*1.1,1.1+w,.09,.8+w*.7,0,rnd()*3);continue}
+  add('stone',i%2?0x565d61:0x464e53,x,y+.15*w,z,w,w*.8,w*.9,.25);if(rnd()>.4)add('stone',0xc2d2dc,x,y+w*.55,z,w*.8,w*.42,w*.78,.2)}}
 let pine=boughs(),chunks=[];
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
@@ -170,7 +197,7 @@ Object.assign(sun.shadow.camera,{left:-45,right:45,bottom:-45,top:45,near:1,far:
 sun.shadow.bias=-.00018;sun.shadow.normalBias=.045
 S.add(sun.target)
 
-const geoCache={},matCache={};for(let key in batches){let type=key.split('_')[0],data=batches[key],treeKind=type.startsWith('tree')?type.slice(4,-1):null,variant=treeKind?Number(type.at(-1)):0,geo=geoCache[type]??=(treeKind?treeFactory.geometry(treeKind,variant):type=='stone'?new T.DodecahedronGeometry(1,0):type=='log'?new T.CylinderGeometry(1,1,1,16):type=='side'?new T.CylinderGeometry(1,1,1,16).rotateX(Math.PI/2):type=='fir'?pine:type=='pole'||type=='shade'?new T.CylinderGeometry(.72,1,1,8):new T.BoxGeometry()),m=new T.InstancedMesh(geo,matCache[type]??=(treeKind?treeFactory.material:type=='lit'?new T.MeshBasicMaterial():new T.MeshLambertMaterial({flatShading:true,side:type=='fir'?T.DoubleSide:T.FrontSide})),data.length);data.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,col)});m.castShadow=m.receiveShadow=type!=='lit';m.computeBoundingSphere();if(treeKind){m.userData.treeFull=geo;m.userData.treeFar=treeFactory.geometry(treeKind,variant,true)}chunks.push(m);S.add(m);delete batches[key]}
+const geoCache={},matCache={};for(let key in batches){let type=key.split('_')[0],data=batches[key],treeKind=type.startsWith('tree')?type.slice(4,-1):null,variant=treeKind?Number(type.at(-1)):0,geo=geoCache[type]??=(treeKind?treeFactory.geometry(treeKind,variant):type=='stone'?new T.DodecahedronGeometry(1,0):type=='log'?new T.CylinderGeometry(1,1,1,16):type=='side'?new T.CylinderGeometry(1,1,1,16).rotateX(Math.PI/2):type=='fir'?pine:type=='pole'||type=='shade'?new T.CylinderGeometry(.72,1,1,8):new T.BoxGeometry()),m=new T.InstancedMesh(geo,matCache[type]??=(treeKind?treeFactory.material:type=='lit'?new T.MeshBasicMaterial():type=='glass'?new T.MeshBasicMaterial({transparent:true,opacity:.42,depthWrite:false}):new T.MeshLambertMaterial({flatShading:true,side:type=='fir'?T.DoubleSide:T.FrontSide})),data.length);data.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,col)});m.castShadow=m.receiveShadow=type!=='lit'&&type!=='glass';m.computeBoundingSphere();if(treeKind){m.userData.treeFull=geo;m.userData.treeFar=treeFactory.geometry(treeKind,variant,true)}chunks.push(m);S.add(m);delete batches[key]}
 
 const ambient=S.children.find(o=>o.isHemisphereLight);
 const spawnGlow=new T.SpotLight(0xffcc8e,500,75,Math.PI/8,.85,1.4);
@@ -181,7 +208,7 @@ function updateAtmosphere(dt,x,y,z){
  const phase=.32+worldTime/1200*Math.PI*2;
  sunDirection.set(-.52*Math.cos(phase),Math.sin(phase),-Math.cos(phase)).normalize();
  const daylight=T.MathUtils.smoothstep(sunDirection.y,-.12,.24);
- sky.material.uniforms.sunDir.value.copy(sunDirection);sky.material.uniforms.daylight.value=daylight;sky.material.uniforms.cloudTime.value=worldTime;
+ sky.material.uniforms.sunDir.value.copy(sunDirection);sky.material.uniforms.daylight.value=daylight;sky.material.uniforms.cloudTime.value=worldTime;waterMap.offset.y=-(worldTime*.045)%1;
  S.fog.color.copy(fogNight).lerp(fogDay,daylight*.55);S.background.copy(S.fog.color);
  ambient.color.set(0xa4a9ad);ambient.groundColor.set(0x252525);ambient.intensity=.26+daylight*.47;sun.intensity=.10+daylight*.52;
  sun.color.set(daylight>.15?0xc6c6c3:0x8e9399);spawnGlow.intensity=500*daylight;

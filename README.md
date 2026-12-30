@@ -1,4 +1,4 @@
-# TAIGA ADAM · Survival 15
+# TAIGA ADAM · Survival 16
 
 Original first-person low-poly survival horror set in a mixed snow-and-earth dark-fantasy boreal forest, 3 × 3 km. Rounded hills, full-body player, fog, concealed sun and dynamic day/night shadows.
 
@@ -8,7 +8,7 @@ https://vansmzim-commits.github.io/Game-Adam/
 [3D character gallery](https://vansmzim-commits.github.io/Game-Adam/bestiary.html) — original animated creature models shared with the game.
 
 - WASD 5 m/s, Shift 11 m/s, Space jump, mouse look, F flashlight, M map, R return to tower (solo only), Esc release mouse.
-- E pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, P co-op.
+- E open / close door or gate, pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, P co-op.
 - Collect 3 fuses, 3 cables and 1 large battery, repair the generator, lure Wendigo away for 30 seconds of signal, reach the rescue vehicle before departure.
 - Four inventory slots plus a hand item. Heavy gear slows movement. Cold, heat, injury, bleeding, fire, electric hazards and one Wendigo influence survival.
 - Co-op (experimental): up to 3 players over manually exchanged WebRTC invites/answers. The host runs the simulation. No matchmaking or TURN relay; connectivity depends on networks. Remote multiplayer has not been end-to-end validated.
@@ -21,6 +21,7 @@ python src/world.py
 python src/forest.py
 cat src/test.cjs src/move.js src/check | node
 node src/survival-test.cjs
+node src/cabins-test.cjs
 node src/creatures-test.cjs
 node src/wendigo-audio-test.cjs
 node src/props-test.cjs
@@ -50,3 +51,5 @@ Survival 14: original Ratap frequency stalker (replaces Rongga), proximity stati
 Survival 15: Wendigo replaces Ratap in the active game and gallery. Original articulated 3.4 m low-poly model, thermal/noise stalking, deer-like directional synthetic contact calls, crouched sprint, attack and retreat animation. UV (40 m cone), white flashlight (15 m cone), campfires (12 m) and a portable lighter (4 m) repel it; former frequency-stalker interference is removed. Audio decoys and the rescue objective remain.
 
 Wendigo model and related character adaptation based on [SCP-323](https://scp-wiki.wikidot.com/scp-323) by Wilt, from the SCP Wiki, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The TAIGA Wendigo visual and character adaptation are also released under CC BY-SA 3.0. The gameplay abilities and scale are TAIGA-specific creative additions. No existing game assets or audio samples used.
+
+Survival 16: seven enterable cabin designs replace the old solid cabins (11 buildings: watchtower, 2 basic, 1 ruined, 2 fenced supply warehouses, 1 armory, 1 false cabin, 3 lake cabins). Every building has working doors (E); closed doors and walls stop players, the Wendigo, light and looting. All starting items spawn inside cabins, including the watchtower room. H hides only inside an intact cabin. A river runs from the west to the east map edge with five branches; it is shallow enough to wade. Layout, collision and item spots live in `src/cabins.js`, the river in `src/river.js`, water in `src/water.js`. Not designed yet: False Cabin SCP identity and ability, Armory weapon mechanics, river gameplay rules.
