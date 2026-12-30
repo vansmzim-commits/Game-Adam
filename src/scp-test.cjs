@@ -27,7 +27,7 @@ for(const type of ['sheriff','bigfoot','mimic']){const {w,p}=quiet();p.x=34;p.z=
 // Dynamite, DayBreak and the blue world.
 {let {w,p}=quiet();for(const t of ['sheriff','bigfoot','mimic'])call(w,t);p.bag=[{id:'d',type:'dynamite'}];assert(c.action(w,'host','use',null,sites));assert.equal(w.beasts.length,0);assert.match(p.notice,/SCP-352.*mati/);
  ({w,p}=quiet());for(const t of ['sheriff','bigfoot'])call(w,t);w.enemies=c.game(sites,1).enemies;Object.assign(w.enemies[0],{x:905,z:900});c.admin(w,'host','eventStart',{type:'daybreak',duration:20,intensity:1});run(w,15);assert.equal(p.health,100);
- ({w,p}=quiet());for(const t of ['sheriff','bigfoot','mimic'])call(w,t);p.blue='host';run(w,15);assert(!w.beasts.some(b.hostile));assert.equal(p.health,100)}
+ ({w,p}=quiet());for(const t of ['sheriff','bigfoot','mimic'])call(w,t);p.blue='host';w.blue={host:{doors:{},time:0,portal:{x:0,z:0,level:0,yaw:0},beast:null}};run(w,15);assert.equal(p.blue,'host');assert(!w.beasts.some(b.hostile));assert.equal(p.health,100)}
 // Whole missions by a simple simulated player, with and without the new SCPs. It walks through walls, keeps itself warm and turns its UV light on whatever hunts it.
 function mission(seed,on){
  const w=c.game(sites,seed),p=w.players.host;if(!on)w.beasts=[];let stamina=100,t=0;const met=new Set(),act=(k,a)=>c.action(w,'host',k,a,sites);
