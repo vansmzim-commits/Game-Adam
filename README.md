@@ -58,6 +58,8 @@ Survival 16 threat and risk: after a 60-second quiet start the Wendigo moves its
 
 Survival 16 dynamite: Q throws it 22 m ahead. A Wendigo within 10 m of the blast dies for the rest of the round; within 150 m it still flees. The signal then runs without a threat, and a new round brings the Wendigo back.
 
+Survival 16 solo save: solo progress is kept in the browser's localStorage (`src/save.js`), every 5 seconds, on rest (B) and when the page is hidden or closed. "Lanjutkan" in the menu resumes it; "Mulai baru" asks twice before replacing it, and a finished round clears it. Co-op rounds are never saved. Moving cabins or doors in `src/cabins.js` makes older saves unusable; bump `SAVE_VERSION` when the shape of the saved world changes.
+
 ## Online accounts
 Players sign up with a unique player name and a password (no email, so a forgotten password cannot be recovered), then play together with a 6-character room code (P or the menu button). Firebase Authentication keeps the accounts; Realtime Database keeps player names and introduces the browsers to each other. Gameplay still travels directly between players over WebRTC, so there is no TURN relay and some mobile networks cannot connect. Players who drop out keep their place and items and get them back when they rejoin with the same account. Manual invite codes keep working without an account.
 
