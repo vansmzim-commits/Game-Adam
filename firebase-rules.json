@@ -18,6 +18,26 @@
         ".validate": "newData.isString() && newData.parent().parent().child('users').child(newData.val()).child('name').val().toLowerCase() === $name"
       }
     },
+    "stats": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.hasChildren(['wins','at']) && root.child('users').child($uid).child('name').exists()",
+        "wins": {".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1)"},
+        "at": {".validate": "newData.val() === now && (!data.exists() || now - data.val() > 300000)"},
+        "$other": {".validate": false}
+      }
+    },
+    "online": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['name','wins'])",
+        "name": {".validate": "newData.isString() && newData.val() === root.child('users').child($uid).child('name').val()"},
+        "wins": {".validate": "newData.isNumber() && (newData.val() === newData.parent().parent().parent().child('stats').child($uid).child('wins').val() || (newData.val() === 0 && !newData.parent().parent().parent().child('stats').child($uid).exists()))"},
+        "$other": {".validate": false}
+      }
+    },
     "rooms": {
       "$code": {
         ".read": "auth != null",

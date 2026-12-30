@@ -62,6 +62,18 @@
 <button id="copyCode">Salin kode</button><p id="netMessage">Belum tersambung.</p></details><button id="closeNet">Kembali</button></section>
 
 <style>body{background:#102437}#menu{background:linear-gradient(90deg,#071927dc,#12334540),linear-gradient(0deg,#0d253c70,transparent);text-shadow:0 2px 15px #08243e}#menu a{color:white}#menu h1{letter-spacing:.14em}#menu button{box-shadow:0 3px 25px #121c3460}#map{position:fixed;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);width:min(70vw,65vh);border:3px solid #fff;border-radius:16px}#reset{z-index:2}#menu{z-index:5}#coord{white-space:pre}#coord,#energy,footer,#settings{border:1px solid #ffffff33}#energy{top:13%}#coord{top:19%!important}#settings{top:13%}#aim{pointer-events:none}#menu small{font-weight:bold}@media(max-width:680px){#settings{top:auto;bottom:2%}#touch,#pad{bottom:10%}#coord{top:20%!important}#menu p{font-size:12px}footer{bottom:29%}}@media(max-height:500px){#menu{display:block}#menu[hidden]{display:none}#menu h1{font-size:30px}#energy,#settings{top:21%}#coord{top:32%!important}}</style>
+<style>.board{width:210px;box-sizing:border-box;background:#0b1826d9;border:1px solid #ffffff33;border-radius:10px;padding:9px 12px;font:12px system-ui;color:#e7edf5;text-align:left;text-shadow:none;pointer-events:none}
+.board h3{margin:0 0 5px;font-size:11px;letter-spacing:1px;color:#ffdba2}.board p{margin:2px 0;font-size:11px;line-height:1.4;color:#b9c8d4}
+.board ol{list-style:none;margin:0;padding:0}.board li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.board span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board em{flex:none;font-style:normal;color:#9fb6c6}
+.board .me span{font-weight:bold;color:#fff}.board .operator em{color:#ff8f7a;font-weight:bold}
+#menu .board{position:absolute;right:20px;top:16px}
+/* One column on the right, so a longer list pushes the rest down instead of covering it. */
+#side{position:fixed;right:3%;top:4%;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+#menu:not([hidden])~#side{display:none}#side #reset,#side #radioInfo,#side #netStatus{position:static}#side #reset,#side #settings{pointer-events:auto}
+@media(min-width:681px){#side #settings{position:static}}
+@media(max-width:680px){.board{width:142px;padding:6px 8px;font-size:10px}.board h3,.board p{font-size:9px}.board h3{letter-spacing:0}#menu .board{right:10px;top:10px}#notice{top:47%}}
+</style>
 <canvas id=map width=600 height=600 hidden></canvas><canvas id=forest></canvas>
 <script src=three.js></script><script>const can=document.getElementById('forest');window.onerror=()=>{if(window.taigaWorldReady)return;document.getElementById("menu").hidden=false;document.querySelector("#menu p").textContent="Grafis 3D belum tersedia. Aktifkan akselerasi grafis di browser untuk masuk hutan.";document.getElementById('start').innerText='Buka dataran uji';document.getElementById('start').onclick=()=>location.href='latihan.html'}</script>
 <script src=tree-assets-v14.js></script><script src=watchtower-v16.js></script><script src=river-v16.js></script><script src=cabins-v16b.js></script><script src=world-v16b.js></script><script src=survival-core-v16c.js></script><script src=creatures-v15.js></script><script src=props-v12.js></script><script src=survival-audio-v15.js></script><script src=firebase-config.js></script><script>if(window.taigaWorldReady){
@@ -225,7 +237,7 @@ function renderHUD(){
  let danger=Math.min(...session.enemies.map(e=>core.dist(e,p)));get('danger').style.opacity=danger<23?Math.max(0,1-danger/23)*.55:0;get('frost').style.opacity=Math.max(0,(p.cold-35)/65)*.75;
  get('radioInfo').hidden=!p.radio;
  if(p.radio){const strength=core.interference(session,p),nearest=sites.map(([x,z])=>({x,z})).sort((a,b)=>core.dist(a,p)-core.dist(b,p))[0],d=core.dist(nearest,p),heading=Math.atan2(nearest.x-p.x,-(nearest.z-p.z)),degrees=Math.round(((heading+p.yaw)*180/Math.PI+360)%360);get('radioInfo').textContent=strength>.12?'STATIC '+Math.round(strength*100)+'% · '+(strength>.65?'FREKUENSI RUSAK — BAHAYA':'Interferensi meningkat'):'Radio · arah kabin '+degrees+'°'+(p.radioTime>8&&!p.moving?' · ⚠ BERGERAK':'');}
- if(p.status==='escaped'||session.phase==='won'||session.phase==='lost'){get('retry').disabled=!['won','lost'].includes(session.phase);if(!roundFinished){roundFinished=true;gameAudio.radio(false,0,0);gameAudio.deer(0,0,0,0);updateInterference(0,0);heldRig.visible=false;document.exitPointerLock?.();get('endScreen').hidden=false;get('endTitle').textContent=p.status==='escaped'?'EVAKUASI BERHASIL':'RONDE SELESAI';get('endText').textContent=p.status==='escaped'?'Kamu berhasil keluar dari hutan.':'Kamu tertinggal di hutan.';get('retry').hidden=!isHost;if(!isHost)get('endText').textContent+=' Menunggu host memulai ronde baru.';}}
+ if(p.status==='escaped'||session.phase==='won'||session.phase==='lost'){get('retry').disabled=!['won','lost'].includes(session.phase);if(!roundFinished){roundFinished=true;gameAudio.radio(false,0,0);gameAudio.deer(0,0,0,0);updateInterference(0,0);heldRig.visible=false;document.exitPointerLock?.();get('endScreen').hidden=false;get('endTitle').textContent=p.status==='escaped'?'EVAKUASI BERHASIL':'RONDE SELESAI';get('endText').textContent=p.status==='escaped'?'Kamu berhasil keluar dari hutan.':'Kamu tertinggal di hutan.';get('retry').hidden=!isHost;if(!isHost)get('endText').textContent+=' Menunggu host memulai ronde baru.';if(p.status==='escaped')recordWin();}}
 }
 function syncModels(){
  if(lastSeed!==session.seed){for(const m of entities.values())S.remove(m);entities.clear();fxSeen.clear();lastSeed=session.seed;gameAudio.resetDeer();}
@@ -241,7 +253,7 @@ function syncModels(){
  signalBeacon.visible=session.phase==='signal'||session.phase==='evac';signalBeacon.scale.setScalar(1+Math.sin(session.elapsed*5)*.2);
  function effects(list,store,type){const seen=new Set();for(let f of list){const key=f.x.toFixed(1)+':'+f.z.toFixed(1);seen.add(key);let m=store.get(key);if(!m){m=new T.Group();let color=type==='fire'?emberMat:eyeMat;part(m,new T.ConeGeometry(.52,1.2,6),color,0,.5,0);let l=new T.PointLight(type==='fire'?0xff8a3a:0xa9dfff,20,12);l.position.y=.7;m.add(l);S.add(m);store.set(key,m)}m.position.set(f.x,h(f.x,f.z)+(f.level||0),f.z);m.visible=true;m.scale.y=1+Math.sin(session.elapsed*11)*.12;}for(let [key,m] of store)if(!seen.has(key)){S.remove(m);store.delete(key)}}
  effects(session.fire,fires,'fire');effects(session.decoys,decoyMeshes,'decoy');
- for(let p of Object.values(session.players))if(p.id!==localId){let g=remotes.get(p.id);if(!g){g=new T.Group();part(g,round,mat(0xbb9276),0,1.73,0,.17,.21,.16);part(g,block,mat(0x576d73),0,1.17,0,.5,.65,.3);for(let s of [-1,1]){part(g,cyl(.1,.13,.76),pants,s*.14,.48,0);part(g,cyl(.09,.11,.65),coat,s*.34,1.1,0)}if(p.name)g.add(nameTag(p.name));S.add(g);remotes.set(p.id,g)}g.visible=p.status!=='escaped'&&!p.offline;g.position.set(p.x,walkHeight(p.x,p.z,p.level||0),p.z);g.rotation.y=p.yaw;g.rotation.z=p.status==='alive'?0:Math.PI/2;}
+ for(let p of Object.values(session.players))if(p.id!==localId){let g=remotes.get(p.id);if(!g){g=new T.Group();part(g,round,mat(0xbb9276),0,1.73,0,.17,.21,.16);part(g,block,mat(0x576d73),0,1.17,0,.5,.65,.3);for(let s of [-1,1]){part(g,cyl(.1,.13,.76),pants,s*.14,.48,0);part(g,cyl(.09,.11,.65),coat,s*.34,1.1,0)}if(p.name)g.add(nameTag(p.name+(isOperator(p.id)?' · Operator':'')));S.add(g);remotes.set(p.id,g)}g.visible=p.status!=='escaped'&&!p.offline;g.position.set(p.x,walkHeight(p.x,p.z,p.level||0),p.z);g.rotation.y=p.yaw;g.rotation.z=p.status==='alive'?0:Math.PI/2;}
 }
 function nameTag(name){
  const c=document.createElement('canvas');c.width=256;c.height=48;const q=c.getContext('2d');q.font='bold 26px system-ui';q.textAlign='center';q.fillStyle='#0b1522b0';const w=Math.min(250,q.measureText(name).width+24);q.fillRect(128-w/2,4,w,40);q.fillStyle='#ffe3b5';q.fillText(name,128,33,236);
@@ -306,6 +318,95 @@ get('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(get('n
 function sendAction(key,arg){send(hostChannel,{type:'action',key,arg})}
 function netSendMotion(p,dt){motionClock+=dt;if(motionClock<.1)return;motionClock=0;send(hostChannel,{type:'motion',x:p.x,z:p.z,level:p.level||0,yaw:p.yaw,pitch:p.pitch,flashlight:p.flashlight,run:p.run,moving:p.moving})}
 function netBroadcast(dt){netClock+=dt;if(netClock<.2)return;netClock=0;for(let {c} of peers.values())send(c,{type:'state',world:session,started:gameStarted})}
+// Online players with their rank, top right in the menu and in the game.
+// Presence lives in online/<uid>, finished rescues in stats/<uid>; firebase-rules.json guards both.
+// The label follows the Firebase account id, so nobody can get it by choosing a name.
+const OPERATOR_UID='wM0uQWGVKrSA0QXOsG5fAeCR9843';
+// Rank by number of successful rescues: [rescues needed, title].
+const RANKS=[[0,'Pendatang'],[1,'Penyintas'],[3,'Pelacak'],[7,'Penjelajah'],[15,'Pemburu'],[30,'Legenda']];
+const boardLimit=()=>innerWidth<=680||innerHeight<=500?4:8;
+const rankOf=(uid,wins)=>uid===OPERATOR_UID?'Operator':Number.isFinite(wins)?RANKS.findLast(r=>wins>=r[0])[1]:'';
+// The host plays under the id "host"; everyone else in a code room plays under their account id.
+const uidOf=id=>id==='host'?(isHost?account?.uid:room?.hostUid):id;
+const isOperator=id=>uidOf(id)===OPERATOR_UID;
+let board=null;
+
+// The menu and the game each show a copy; in the game it heads one column with everything on the right side.
+const sideColumn=document.createElement('div');sideColumn.id='side';
+for(const place of [get('menu'),sideColumn]){const box=document.createElement('section');box.className='board';box.setAttribute('aria-label','Pemain online');place.append(box)}
+sideColumn.append(...['reset','settings','radioInfo','netStatus'].map(get));document.body.append(sideColumn);
+addEventListener('resize',()=>showBoard());
+
+function boardRows(){
+ if(board?.state==='on')return Object.entries(board.players).map(([uid,p])=>({uid,name:p.name,wins:p.wins}));
+ // The server has no list (yet): show this player and the friends in the room.
+ const rows=Object.values(session.players).filter(p=>p.name&&!p.offline).map(p=>({uid:uidOf(p.id),name:p.name}));
+ if(!rows.some(r=>r.uid===account.uid))rows.push({uid:account.uid,name:account.name});
+ return rows;
+}
+function showBoard(){
+ let rows=[],text='';
+ if(!onlineConfig)text='Akun online belum aktif';
+ else if(!auth)text=onlineLoading?'Memuat...':'Server akun tidak tersambung';
+ else if(!account?.name)text='Masuk akun untuk melihat pemain online';
+ else rows=boardRows().sort((a,b)=>(b.uid===OPERATOR_UID)-(a.uid===OPERATOR_UID)||(b.wins||0)-(a.wins||0)||a.name.localeCompare(b.name));
+ const mine=rows.findIndex(r=>r.uid===account?.uid),total=rows.length;
+ // Always keep yourself in view.
+ const limit=boardLimit();if(total>limit){const me=rows[mine];rows=rows.slice(0,limit);if(mine>=limit)rows[limit-1]=me}
+ for(const box of document.querySelectorAll('.board')){
+  const head=document.createElement('h3');head.textContent='PEMAIN ONLINE'+(total?' · '+total:'')+(board?.state==='on'&&!board.connected?' · terputus':'');
+  box.replaceChildren(head);
+  if(text){const p=document.createElement('p');p.textContent=text;box.append(p);continue}
+  const list=document.createElement('ol');
+  for(const r of rows){
+   const li=document.createElement('li'),name=document.createElement('span'),rank=document.createElement('em');
+   name.textContent=r.name;rank.textContent=rankOf(r.uid,r.wins);
+   li.classList.toggle('me',r.uid===account.uid);li.classList.toggle('operator',r.uid===OPERATOR_UID);
+   if(Number.isFinite(r.wins))li.title=r.wins+' evakuasi berhasil';
+   li.append(name,rank);list.append(li);
+  }
+  box.append(list);
+  if(total>rows.length){const p=document.createElement('p');p.textContent='+'+(total-rows.length)+' lainnya';box.append(p)}
+ }
+}
+// Follows the account: called whenever the account or room changes.
+function syncBoard(){
+ const uid=account?.name?account.uid:null;
+ if(board&&board.uid!==uid){for(const stop of board.stops)stop();board=null}
+ if(uid&&!board)joinBoard(uid,account.name);
+ showBoard();
+}
+function joinBoard(uid,name){
+ const b=board={uid,name,state:'wait',players:{},wins:null,connected:false,listed:false,writing:false,stops:[]};
+ // Until the new rules are published the server refuses these paths; the game goes on without the list.
+ const refused=()=>{if(board===b){b.state='off';showBoard()}};
+ const watch=(path,seen)=>b.stops.push(fb.onValue(at(path),s=>{if(board===b){seen(s.val());showBoard()}},refused));
+ watch('stats/'+uid+'/wins',v=>{b.wins=v||0;if(!b.listed)enlist(b)});
+ watch('.info/connected',v=>{b.connected=!!v;if(v)enlist(b);else b.listed=false});
+ // Closing a second tab of the same account removes the shared entry: put it back.
+ watch('online',v=>{b.state='on';b.players=v||{};if(b.listed&&!b.players[uid]){b.listed=false;enlist(b)}});
+}
+async function enlist(b){
+ if(b.writing||!b.connected||b.wins===null||b.state==='off')return;
+ b.writing=true;const mine=at('online/'+b.uid);
+ try{await fb.onDisconnect(mine).remove();if(board===b){await fb.set(mine,{name:b.name,wins:b.wins});b.listed=true}}catch{}finally{b.writing=false}
+}
+// Must run before signing out, while the server still accepts this account.
+async function leaveBoard(){
+ const b=board;if(!b)return;for(const stop of b.stops)stop();board=null;
+ if(b.state==='on')await deadline(fb.remove(at('online/'+b.uid)),3000,'').catch(()=>{});
+}
+// One rescue counts once per round, also when a guest reloads and rejoins the finished round.
+async function recordWin(){
+ const b=board,round=String(session.seed);if(!b||b.state!=='on'||b.wins===null)return;
+ const key='taigaWin_'+b.uid;try{if(localStorage.getItem(key)===round)return}catch{}
+ const wins=b.wins+1,before=rankOf(b.uid,b.wins),rank=rankOf(b.uid,wins);
+ try{
+  await fb.update(at('/'),{['stats/'+b.uid]:{wins,at:fb.serverTimestamp()},['online/'+b.uid]:{name:b.name,wins}});
+  try{localStorage.setItem(key,round)}catch{}
+  if(roundFinished)get('endText').textContent+=' Evakuasi ke-'+wins+(rank!==before?'. Rank naik: '+rank+'!':' · Rank '+rank+'.');
+ }catch(e){console.warn('Evakuasi tidak tercatat',e)}
+}
 // Accounts and room codes. Firebase stores the account and introduces the two browsers;
 // the game itself still travels directly between players through network.js.
 const onlineConfig=window.TAIGA_FIREBASE||null,MAX_GUESTS=2,ROOM_LETTERS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -332,10 +433,10 @@ function showAccount(){
   if(room){get('roomCode').textContent=room.code;get('roomRole').textContent=room.host?'Bagikan kode ini ke teman, lalu tutup panel dan masuk hutan. Teman juga bisa menyusul di tengah ronde.':room.connected?'Tersambung ke room '+room.hostName+'. Kamu masuk otomatis saat host mulai.':'Menyambung ke '+(room.hostName||'host')+'...';get('copyRoom').hidden=get('closeRoom').hidden=!room.host;get('leaveRoom').hidden=room.host;}
   get('logout').hidden=!!room;
   const list=get('roomPlayers');list.replaceChildren();
-  if(room)for(const p of Object.values(session.players)){const li=document.createElement('li');li.textContent=(p.name||'Pemain')+(p.id==='host'?' · host':'')+(p.offline?' · terputus':'');list.append(li)}
+  if(room)for(const p of Object.values(session.players)){const li=document.createElement('li');li.textContent=(p.name||'Pemain')+(isOperator(p.id)?' · Operator':'')+(p.id==='host'?' · host':'')+(p.offline?' · terputus':'');list.append(li)}
  }
  for(const b of document.querySelectorAll('#onlineBox button'))b.disabled=onlineBusy;
- netStatus();
+ netStatus();syncBoard();
 }
 function loadSDK(){return new Promise((yes,no)=>{const s=document.createElement('script');s.src='firebase-sdk.js';s.onload=yes;s.onerror=()=>{s.remove();no(new OnlineError('Layanan akun gagal dimuat. Tutup panel lalu coba lagi.'))};document.head.append(s)})}
 let onlineLoading=null;
@@ -351,7 +452,7 @@ function startOnline(){
    if(signingUp)return;
    try{await loadProfile(user)}catch(e){accountMessage(errorText(e),true)}
   });
- })().catch(e=>{onlineLoading=null;accountMessage(errorText(e),true)});
+ })().catch(e=>{onlineLoading=null;accountMessage(errorText(e),true);showBoard()});
 }
 async function loadProfile(user){
  let name=(await cloud(fb.get(at('users/'+user.uid+'/name')))).val();
@@ -388,7 +489,7 @@ get('accountForm').onsubmit=e=>{e.preventDefault();const mode=e.submitter?.value
 get('nameForm').onsubmit=e=>{e.preventDefault();busy(async()=>{await claimName(auth.currentUser,get('newName').value.trim());accountMessage('Nama tersimpan.')})};
 get('forgot').onclick=()=>busy(async()=>{const email=get('accName').value.trim();if(!email.includes('@'))throw new OnlineError('Akun tanpa email tidak bisa mengganti password yang lupa. Buat akun baru dengan nama lain.');await fb.sendPasswordResetEmail(auth,email);accountMessage('Jika email itu terdaftar, tautan ganti password sudah dikirim. Periksa juga folder spam.')});
 get('showPassword').onchange=e=>get('accPassword').type=e.target.checked?'text':'password';
-for(const b of document.querySelectorAll('.logout'))b.onclick=()=>busy(async()=>{await fb.signOut(auth);accountMessage('Kamu sudah keluar.')});
+for(const b of document.querySelectorAll('.logout'))b.onclick=()=>busy(async()=>{await leaveBoard();await fb.signOut(auth);accountMessage('Kamu sudah keluar.')});
 
 function newCode(){return [...crypto.getRandomValues(new Uint8Array(6))].map(n=>ROOM_LETTERS[n%ROOM_LETTERS.length]).join('')}
 get('makeRoom').onclick=()=>busy(async()=>{
@@ -427,7 +528,7 @@ get('joinForm').onsubmit=e=>{e.preventDefault();busy(async()=>{
  const found=(await cloud(fb.get(at('rooms/'+code)))).val();if(!found)throw new OnlineError('Room '+code+' tidak ada atau sudah ditutup.');
  if(found.host===account.uid)throw new OnlineError('Ini room kamu sendiri. Teman harus memakai akun lain.');
  const slot=at('signals/'+code+'/'+account.uid),p=pc(),channel=p.createDataChannel('taiga');let stop=()=>{};
- const oldId=localId;localId=account.uid;isHost=false;room={code,host:false,hostName:found.hostName,connected:false};showAccount();
+ const oldId=localId;localId=account.uid;isHost=false;room={code,host:false,hostName:found.hostName,hostUid:found.host,connected:false};showAccount();
  try{
   const opened=new Promise((yes,no)=>{
    guestWire(channel,p);const wired=channel.onopen,lost=channel.onclose;
@@ -440,13 +541,14 @@ get('joinForm').onsubmit=e=>{e.preventDefault();busy(async()=>{
   await cloud(fb.set(slot,{name:account.name,offer:JSON.stringify(p.localDescription)}));
   accountMessage('Menunggu host...');
   await deadline(opened,35000,'Tidak bisa tersambung langsung ke host. Coba jaringan lain, misalnya Wi-Fi yang sama atau hotspot.');
-  accountMessage('Tersambung.');stop();fb.goOffline(db);
+  accountMessage('Tersambung.');stop();
  }catch(e){stop();room=null;isHost=true;localId=oldId;p.close();fb.remove(slot).catch(()=>{});throw e}
 })};
 get('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText(room.code);accountMessage('Kode disalin.')}catch{accountMessage('Salin kode ini: '+room.code)}};
 get('closeRoom').onclick=()=>busy(async()=>{const old=room;room=null;for(const stop of old.stops)stop();for(const p of joining.values())p.close();joining.clear();await cloud(fb.remove(at('signals/'+old.code)));await cloud(fb.remove(at('rooms/'+old.code)));accountMessage(peers.size?'Kode room ditutup. Teman yang sudah masuk tetap bermain.':'Room ditutup.')});
 get('leaveRoom').onclick=()=>location.reload();
-showAccount();
+// Players who logged in before appear online without opening the panel.
+startOnline();
 btn.onclick=()=>{topView=!topView;if(topView)document.exitPointerLock?.();dx=dz=0;update()};
 onresize=()=>{R.setSize(innerWidth,innerHeight);update()};onresize();
 function lock(){if(matchMedia('(pointer:fine)').matches && can.requestPointerLock)try{can.requestPointerLock()?.catch(()=>{})}catch{}}

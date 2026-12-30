@@ -24,10 +24,10 @@ function showAccount(){
   if(room){get('roomCode').textContent=room.code;get('roomRole').textContent=room.host?'Bagikan kode ini ke teman, lalu tutup panel dan masuk hutan. Teman juga bisa menyusul di tengah ronde.':room.connected?'Tersambung ke room '+room.hostName+'. Kamu masuk otomatis saat host mulai.':'Menyambung ke '+(room.hostName||'host')+'...';get('copyRoom').hidden=get('closeRoom').hidden=!room.host;get('leaveRoom').hidden=room.host;}
   get('logout').hidden=!!room;
   const list=get('roomPlayers');list.replaceChildren();
-  if(room)for(const p of Object.values(session.players)){const li=document.createElement('li');li.textContent=(p.name||'Pemain')+(p.id==='host'?' · host':'')+(p.offline?' · terputus':'');list.append(li)}
+  if(room)for(const p of Object.values(session.players)){const li=document.createElement('li');li.textContent=(p.name||'Pemain')+(isOperator(p.id)?' · Operator':'')+(p.id==='host'?' · host':'')+(p.offline?' · terputus':'');list.append(li)}
  }
  for(const b of document.querySelectorAll('#onlineBox button'))b.disabled=onlineBusy;
- netStatus();
+ netStatus();syncBoard();
 }
 function loadSDK(){return new Promise((yes,no)=>{const s=document.createElement('script');s.src='firebase-sdk.js';s.onload=yes;s.onerror=()=>{s.remove();no(new OnlineError('Layanan akun gagal dimuat. Tutup panel lalu coba lagi.'))};document.head.append(s)})}
 let onlineLoading=null;
@@ -43,7 +43,7 @@ function startOnline(){
    if(signingUp)return;
    try{await loadProfile(user)}catch(e){accountMessage(errorText(e),true)}
   });
- })().catch(e=>{onlineLoading=null;accountMessage(errorText(e),true)});
+ })().catch(e=>{onlineLoading=null;accountMessage(errorText(e),true);showBoard()});
 }
 async function loadProfile(user){
  let name=(await cloud(fb.get(at('users/'+user.uid+'/name')))).val();
@@ -80,7 +80,7 @@ get('accountForm').onsubmit=e=>{e.preventDefault();const mode=e.submitter?.value
 get('nameForm').onsubmit=e=>{e.preventDefault();busy(async()=>{await claimName(auth.currentUser,get('newName').value.trim());accountMessage('Nama tersimpan.')})};
 get('forgot').onclick=()=>busy(async()=>{const email=get('accName').value.trim();if(!email.includes('@'))throw new OnlineError('Akun tanpa email tidak bisa mengganti password yang lupa. Buat akun baru dengan nama lain.');await fb.sendPasswordResetEmail(auth,email);accountMessage('Jika email itu terdaftar, tautan ganti password sudah dikirim. Periksa juga folder spam.')});
 get('showPassword').onchange=e=>get('accPassword').type=e.target.checked?'text':'password';
-for(const b of document.querySelectorAll('.logout'))b.onclick=()=>busy(async()=>{await fb.signOut(auth);accountMessage('Kamu sudah keluar.')});
+for(const b of document.querySelectorAll('.logout'))b.onclick=()=>busy(async()=>{await leaveBoard();await fb.signOut(auth);accountMessage('Kamu sudah keluar.')});
 
 function newCode(){return [...crypto.getRandomValues(new Uint8Array(6))].map(n=>ROOM_LETTERS[n%ROOM_LETTERS.length]).join('')}
 get('makeRoom').onclick=()=>busy(async()=>{
@@ -119,7 +119,7 @@ get('joinForm').onsubmit=e=>{e.preventDefault();busy(async()=>{
  const found=(await cloud(fb.get(at('rooms/'+code)))).val();if(!found)throw new OnlineError('Room '+code+' tidak ada atau sudah ditutup.');
  if(found.host===account.uid)throw new OnlineError('Ini room kamu sendiri. Teman harus memakai akun lain.');
  const slot=at('signals/'+code+'/'+account.uid),p=pc(),channel=p.createDataChannel('taiga');let stop=()=>{};
- const oldId=localId;localId=account.uid;isHost=false;room={code,host:false,hostName:found.hostName,connected:false};showAccount();
+ const oldId=localId;localId=account.uid;isHost=false;room={code,host:false,hostName:found.hostName,hostUid:found.host,connected:false};showAccount();
  try{
   const opened=new Promise((yes,no)=>{
    guestWire(channel,p);const wired=channel.onopen,lost=channel.onclose;
@@ -132,10 +132,11 @@ get('joinForm').onsubmit=e=>{e.preventDefault();busy(async()=>{
   await cloud(fb.set(slot,{name:account.name,offer:JSON.stringify(p.localDescription)}));
   accountMessage('Menunggu host...');
   await deadline(opened,35000,'Tidak bisa tersambung langsung ke host. Coba jaringan lain, misalnya Wi-Fi yang sama atau hotspot.');
-  accountMessage('Tersambung.');stop();fb.goOffline(db);
+  accountMessage('Tersambung.');stop();
  }catch(e){stop();room=null;isHost=true;localId=oldId;p.close();fb.remove(slot).catch(()=>{});throw e}
 })};
 get('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText(room.code);accountMessage('Kode disalin.')}catch{accountMessage('Salin kode ini: '+room.code)}};
 get('closeRoom').onclick=()=>busy(async()=>{const old=room;room=null;for(const stop of old.stops)stop();for(const p of joining.values())p.close();joining.clear();await cloud(fb.remove(at('signals/'+old.code)));await cloud(fb.remove(at('rooms/'+old.code)));accountMessage(peers.size?'Kode room ditutup. Teman yang sudah masuk tetap bermain.':'Room ditutup.')});
 get('leaveRoom').onclick=()=>location.reload();
-showAccount();
+// Players who logged in before appear online without opening the panel.
+startOnline();
