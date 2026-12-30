@@ -7,6 +7,8 @@ const RADIO_SITE={x:-8,z:8};
 const NEED={fuse:3,cable:3,large:1},dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // Wendigo territory: after a quiet start it keeps moving its patrol to a ring around a player, never straight onto one.
 const PROWL={grace:60,every:12,rest:45,near:50,far:100,speed:9};
+// Dynamite: lethal close to the blast, frightening further out.
+const BLAST={throw:22,kill:10,scare:150};
 function rng(seed){return()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
 function person(id){return {id,x:0,z:0,level:0,yaw:0,pitch:0,flashlight:false,health:100,cold:0,heat:0,bleed:0,injury:false,shock:0,status:'alive',bag:[],hand:null,selected:0,radio:false,radioTime:0,lighterId:null,uv:false,uvPower:100,hidden:false,run:false,moving:false,downTime:0,notice:'Cari tujuh komponen radio.',trust:0};}
 function game(sites,seed=Date.now()>>>0){
@@ -79,7 +81,7 @@ function action(w,id,key,arg,sites){
  if(key==='dialog'){if(dist(p,w.npc)>5)return false;w.npc.trust=clamp(w.npc.trust+(arg==='help'?1:-1),-3,3);p.trust=w.npc.trust;note(p,w.npc.trust>0?'NPC membantu: komponen sering ada di dekat kabin.': 'NPC menjauh, tidak mempercayaimu.');return true}
  if(key==='sleep'){if(!nearTower(p))return false;if(w.enemies.some(e=>dist(e,p)<45)){note(p,'Tidak bisa tidur: ancaman dekat.');return false}p.health=100;p.cold=0;p.heat=0;p.injury=false;p.bleed=0;note(p,'Checkpoint tersimpan.');w.checkpoint={installed:{...w.installed}};return true}
  if(key==='install'){if(!nearTower(p)){note(p,'Kembali ke tower untuk memasang komponen.');return false}let n=0;for(let i of [...p.bag,...(p.hand?[p.hand]:[])])if(NEED[i.type]&&w.installed[i.type]<NEED[i.type]){w.installed[i.type]++;remove(p,i);n++}
-  if(n){note(p,n+' komponen terpasang.');if(Object.keys(NEED).every(k=>w.installed[k]===NEED[k])){w.phase='signal';w.signal=0;note(p,'Sinyal menyala! Jauhkan Wendigo dengan pemikat audio atau cahaya.');}}else note(p,'Tidak ada komponen yang perlu dipasang.');return !!n}
+  if(n){note(p,n+' komponen terpasang.');if(Object.keys(NEED).every(k=>w.installed[k]===NEED[k])){w.phase='signal';w.signal=0;note(p,w.enemies.length?'Sinyal menyala! Jauhkan Wendigo dengan pemikat audio atau cahaya.':'Sinyal menyala! Tunggu bantuan datang.');}}else note(p,'Tidak ada komponen yang perlu dipasang.');return !!n}
  if(key==='interact'){
   if(w.phase==='evac'&&dist(p,w.evac)<5){p.status='escaped';note(p,'Berhasil dievakuasi!');return true}
   const down=Object.values(w.players).find(a=>a.id!==id&&['down','dead'].includes(a.status)&&dist(a,p)<3);
@@ -95,7 +97,7 @@ function action(w,id,key,arg,sites){
   if(i.type==='large'&&w.defibCharge<3&&p.bag.some(a=>a.type==='defib')){w.defibCharge=3;remove(p,i);note(p,'Defibrillator terisi.');return true}
   if(i.type==='small'){p.uvPower=100;remove(p,i);note(p,'Baterai kecil diganti.');return true}
   if(i.type==='lighter'){if(p.lighterId===i.id){p.lighterId=null;note(p,'Korek dimatikan.');return true}if((i.fuel??300)<=0){note(p,'Bensin korek habis.');return false}p.lighterId=i.id;note(p,'Korek menyala. Q pada korek untuk mematikan.');return true}
-  if(i.type==='dynamite'){const blast={id:'b'+w.nextId++,x:clamp(p.x-Math.sin(p.yaw)*22,-1490,1490),z:clamp(p.z-Math.cos(p.yaw)*22,-1490,1490),life:1.1};w.blasts.push(blast);remove(p,i);for(const e of w.enemies)if(dist(e,blast)<150){e.fear=18;e.fearX=blast.x;e.fearZ=blast.z;e.interest=0;}note(p,'Ledakan! Wendigo mundur dari kilatan ledakan.');return true}
+  if(i.type==='dynamite'){const blast={id:'b'+w.nextId++,x:clamp(p.x-Math.sin(p.yaw)*BLAST.throw,-1490,1490),z:clamp(p.z-Math.cos(p.yaw)*BLAST.throw,-1490,1490),life:1.1};w.blasts.push(blast);remove(p,i);const before=w.enemies.length;w.enemies=w.enemies.filter(e=>dist(e,blast)>BLAST.kill);const killed=w.enemies.length<before;let scared=false;for(const e of w.enemies)if(dist(e,blast)<BLAST.scare){scared=true;e.fear=18;e.fearX=blast.x;e.fearZ=blast.z;e.interest=0;}for(const q of killed?Object.values(w.players):[p])note(q,killed?'Wendigo mati terkena ledakan. Hutan ini aman darinya.':scared?'Ledakan! Wendigo mundur. Ledakkan lebih dekat untuk membunuhnya.':'Ledakan! Tidak ada yang terkena.');return true}
   if(i.type==='decoy'){w.decoys.push({x:p.x-Math.sin(p.yaw)*48,z:p.z-Math.cos(p.yaw)*48,life:65});remove(p,i);note(p,'Pemikat audio aktif. Segera menjauh.');return true}
   if(i.type==='wood'||i.type==='charcoal'){let lighter=p.bag.find(a=>a.type==='lighter'&&(a.fuel??300)>0)||(p.hand?.type==='lighter'&&(p.hand.fuel??300)>0?p.hand:null),ember=w.fire.find(f=>dist(f,p)<4&&f.life>0);if(!lighter&&!ember){note(p,'Butuh korek atau bara.');return false}if(lighter){lighter.fuel=Math.max(0,(lighter.fuel??300)-5);if(!lighter.fuel&&p.lighterId===lighter.id)p.lighterId=null}w.fire.push({...beside(w,p,1.4),life:i.type==='wood'?90:24});remove(p,i);note(p,'Api menyala. Kehangatan menolong dan cahaya mengusir Wendigo.');return true}
   if(i.type==='uv')return action(w,id,'uv',null,sites);
@@ -180,7 +182,7 @@ function tick(w,dt,sites){
   }
   for(const p of candidates)if(p.status==='alive'&&dist(e,p)<2.55&&e.cooldown===0&&e.fear<=0&&(!p.hidden||p.heat>70||p.radio)&&!apart(w,e,p)){p.health-=30;p.bleed=45;p.injury=true;e.cooldown=2.7;e.attack=.46;note(p,e.name+' menyerang!');if(p.health<=0){p.health=0;p.status='down';p.downTime=0;}}
  }
- if(w.phase==='signal'){let e=w.enemies[0];if(dist(e,RADIO_SITE)>30)w.signal+=dt;else w.signal=Math.max(0,w.signal-dt*.2);if(w.signal>=30){w.signal=30;w.phase='evac';for(const p of alive)note(p,'Bantuan tiba! Lari ke kendaraan evakuasi.');}}
+ if(w.phase==='signal'){let e=w.enemies[0];if(!e||dist(e,RADIO_SITE)>30)w.signal+=dt;else w.signal=Math.max(0,w.signal-dt*.2);if(w.signal>=30){w.signal=30;w.phase='evac';for(const p of alive)note(p,'Bantuan tiba! Lari ke kendaraan evakuasi.');}}
  if(w.phase==='evac'){w.evacTime=Math.max(0,w.evacTime-dt);if(w.evacTime===0)for(const p of players)if(p.status!=='escaped')p.status='dead'}
  if(players.every(p=>['escaped','dead'].includes(p.status)))w.phase=players.some(p=>p.status==='escaped')?'won':'lost';
  if(players.length===1&&players[0].status==='down'&&players[0].shock<=0){let p=players[0],at={x:p.x,z:p.z},lost=abandon(w,p);p.status='alive';p.health=60;p.cold=0;p.heat=0;p.bleed=0;p.injury=false;p.shock=0;w.deaths=(w.deaths||0)+1;
