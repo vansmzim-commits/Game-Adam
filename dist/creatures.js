@@ -153,6 +153,33 @@ function create(T){
   const b=new T.Box3().setFromObject(g);for(const child of g.children)child.position.y-=b.min.y;g.scale.setScalar(1.95/(b.max.y-b.min.y));
   return {g,animate(t,speed=0,mode='stalk',attack=0){const f= Math.min(1,speed/3.6);body.rotation.z=Math.sin(t*2.8)*.12;body.rotation.x=-.13;head.rotation.z=.16+Math.sin(t*2)*.09;for(const l of limbs){const q=Math.sin(t*5.2+(l.s===1?Math.PI:0));l.hip.rotation.x=q*.45*f;l.knee.rotation.x=Math.max(q,0)*.38*f;l.shoulder.rotation.x=-.27-q*.18*f-(attack>1.7?.55:0);l.shoulder.rotation.z=l.s*.16;l.elbow.rotation.x=-.22;}}};
  }
+ // Guardian of the blue forest, from SCP-860 and its exploration logs (Enma Ai), CC BY-SA 3.0. Original TAIGA model:
+ // a big cat-like body of bark plates and grey moss, broad tail, pointed ears, yellow marks that show through the fog.
+ function guardian(){
+  const g=new T.Group(),body=group(g,0,1.22,0),chest=group(body,0,.06,-.52),neck=group(chest,0,.16,-.38),head=group(neck,0,.17,-.36),tail=[],legs=[];
+  const barkA=mat(0x3a3a37),barkB=mat(0x4b4a43),barkC=mat(0x2a2c2c),moss=mat(0x747b72),mossDark=mat(0x565e58),mark=mat(0xe8c21e,{emissive:0xc79a08,emissiveIntensity:1.1}),eye=new T.MeshBasicMaterial({color:0xffe45c,fog:false}),claw=mat(0x15181a);
+  mesh(body,round,barkA,[0,0,.12],[.36,.36,.74]);mesh(body,ico,barkB,[0,.05,.66],[.34,.36,.40]);mesh(chest,round,barkB,[0,0,0],[.42,.46,.46]);mesh(chest,ico,barkC,[0,-.22,-.05],[.30,.27,.38]);
+  // Overlapping bark plates along the flanks and hanging moss on the back.
+  for(let i=0;i<7;i++){const z=.62-i*.2;for(const s of [-1,1]){mesh(body,ico,i%2?barkB:barkC,[s*.29,.10-(i%3)*.05,z],[.11,.24,.17],[.2,0,s*.35]);shard(body,[s*.16,.33,z],[s*(.34+(i%3)*.04),.02-(i%2)*.10,z+.08],.05,i%2?moss:mossDark)}shard(body,[0,.30,z],[0,.50+(i%2)*.07,z+.13],.07,i%2?mossDark:moss)}
+  for(const s of [-1,1]){shard(chest,[s*.12,.10,-.42],[s*.30,-.24,-.26],.045,mark);shard(chest,[s*.34,.22,-.18],[s*.36,-.10,.05],.035,mark)}mesh(chest,ico,mark,[0,-.08,-.42],[.08,.13,.05]);
+  rod(neck,[0,-.06,.12],[0,.12,-.24],.29,.22,barkA,7);for(let i=0;i<5;i++)shard(neck,[(i-2)*.09,.16,.05],[(i-2)*.13,.34-Math.abs(i-2)*.04,.18],.05,i%2?moss:mossDark);
+  mesh(head,round,barkB,[0,0,0],[.225,.20,.25]);mesh(head,ico,barkA,[0,-.06,-.22],[.135,.105,.17]);mesh(head,ico,barkC,[0,.0,-.36],[.055,.04,.045]);const jaw=group(head,0,-.12,-.08);mesh(jaw,ico,barkC,[0,-.02,-.12],[.115,.05,.19]);
+  for(const s of [-1,1]){shard(jaw,[s*.06,.0,-.26],[s*.055,.075,-.27],.018,bone);shard(head,[s*.13,.12,.02],[s*.22,.42,.08],.085,barkA);shard(head,[s*.135,.14,-.015],[s*.205,.33,.035],.045,mossDark);mesh(head,ico,eye,[s*.105,.045,-.205],[.040,.027,.024],[0,0,s*.35]);shard(head,[s*.045,.15,-.15],[s*.16,.10,-.17],.028,mark);shard(head,[s*.17,-.02,-.10],[s*.13,-.14,-.12],.026,mark)}
+  shard(head,[0,.19,-.10],[0,.06,-.27],.03,mark);
+  let joint=group(body,0,.10,.95);for(let i=0;i<5;i++){const w=.13+i*.028;rod(joint,[0,0,0],[0,-.03,.29],w*.62,w*.7,i%2?barkB:barkA,6);for(const s of [-1,1])shard(joint,[s*w*.5,.03,.05],[s*(w+.13),-.04,.27],.055,i%2?moss:mossDark);tail.push(joint);joint=group(joint,0,-.03,.27)}
+  for(const s of [-1,1])for(const front of [1,0]){
+   const hip=group(g,s*(front?.29:.27),front?1.17:1.15,front?-.58:.68),knee=group(hip,0,-.52,front?.05:.13),foot=group(knee,0,-.52,front?-.03:-.14);
+   mesh(hip,ico,barkB,[0,-.08,0],[.17,.30,.22]);rod(hip,[0,0,0],[0,-.52,front?.05:.13],.16,.105,barkA,6);rod(knee,[0,0,0],[0,-.52,front?-.03:-.14],.105,.075,barkC,6);shard(hip,[s*.12,0,.02],[s*.15,-.36,.12],.05,moss);
+   mesh(foot,round,barkA,[0,-.05,-.07],[.135,.085,.19]);for(let i=-1;i<=1;i++)shard(foot,[i*.075,-.06,-.2],[i*.09,-.11,-.34],.03,claw);legs.push({hip,knee,foot,phase:(s>0?0:Math.PI)+(front?0:Math.PI*.75)});
+  }
+  const b=new T.Box3().setFromObject(g);for(const child of g.children)child.position.y-=b.min.y;
+  return {g,animate(t,speed=0,mode='stalk',attack=0){
+   const run=speed>6,f=Math.min(1,speed/4),k=t*(run?11:5.2),low=mode==='stalk'?.10:0,size=run?.72:.40;
+   for(const l of legs){const q=Math.sin(k+l.phase);l.hip.rotation.x=q*size*f;l.knee.rotation.x=-Math.max(0,Math.cos(k+l.phase))*size*1.1*f;l.foot.rotation.x=-l.hip.rotation.x*.4}
+   body.rotation.x=(run?Math.sin(k)*.07:0)-(attack>0?.22:0);chest.rotation.x=low;head.rotation.x=-low+(attack>0?.25:.04*Math.sin(t*1.7));head.rotation.y=f?0:.18*Math.sin(t*.8);jaw.rotation.x=attack>0?-.55:mode==='hunt'?-.28:-.05;
+   tail.forEach((j,i)=>{j.rotation.y=Math.sin(t*(run?6:1.9)-i*.7)*(.10+i*.035);j.rotation.x=(i?-.06:.22)});
+  }};
+ }
  // SCP-352 as Irpan asked for it: an old man in a forest sheriff uniform with a rifle.
  // Free adaptation of SCP-352 (Dr Gears, CC BY-SA 3.0). Forward = -Z.
  function sheriff(){
@@ -231,7 +258,7 @@ function create(T){
    tail.forEach((s,i)=>{s.rotation.y=Math.sin(t*3-i*.6)*.16;s.rotation.x=i?-.10:.42});
   }};
  }
- return {wendigo,scout,cyborg,anomaly,sheriff,bigfoot,fox,models:[wendigo,scout,cyborg]};
+ return {guardian,wendigo,scout,cyborg,anomaly,sheriff,bigfoot,fox,models:[wendigo,scout,cyborg]};
 }
 root.TaigaCreatures={create};if(typeof module!=='undefined')module.exports={create};
 })(typeof window!=='undefined'?window:globalThis);

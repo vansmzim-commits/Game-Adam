@@ -55,7 +55,8 @@
 <button id="copyCode">Salin kode</button><p id="netMessage">Belum tersambung.</p></details><button id="closeNet">Kembali</button></section>
 
 
-<div id="eventBanner" hidden></div><div id="eventRain" hidden></div><div id="eventFlash" hidden></div><style>
+<div id="eventBanner" hidden></div><div id="eventRain" hidden></div><div id="eventFlash" hidden></div><div id="blueFlash" aria-hidden="true"></div><style>
+#blueFlash{position:fixed;inset:0;z-index:2;pointer-events:none;background:#bcd9ff;opacity:0}#blueFlash.go{animation:blueFlash 1.1s ease-out}@keyframes blueFlash{0%{opacity:.95}100%{opacity:0}}@media(prefers-reduced-motion:reduce){#blueFlash.go{animation-duration:.01s}}
 #eventBanner{position:fixed;z-index:3;left:50%;top:6%;transform:translateX(-50%);color:#ffe9db;background:#162126dd;border:1px solid #d8b69a;padding:9px 15px;text-align:center;font:600 13px system-ui;border-radius:5px;pointer-events:none;max-width:80vw}#eventBanner[hidden],#eventRain[hidden],#eventFlash[hidden]{display:none}
 body.daybreak #vitals,body.daybreak #energy{visibility:hidden!important}body.daybreak #eventBanner{border-color:#ad5149;background:#301313e5;color:#ffd2bb}
 #eventRain{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:.35;background-image:repeating-linear-gradient(105deg,transparent 0 15px,#bacbdc70 16px,transparent 18px 42px),repeating-linear-gradient(105deg,transparent 0 63px,#c6d8e260 64px,transparent 67px 99px);background-size:180px 230px,350px 340px;animation:eventRain .34s linear infinite}

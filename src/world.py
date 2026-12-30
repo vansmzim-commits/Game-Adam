@@ -270,4 +270,12 @@ swap("type=='lit'?new T.MeshBasicMaterial()","type=='lit'?new T.MeshBasicMateria
 swap("type!=='lit'","type!=='lit'&&type!=='glass'")
 swap('let pine=boughs()',Path('src/water.js').read_text()+'let pine=boughs()')
 swap('sky.material.uniforms.cloudTime.value=worldTime;','sky.material.uniforms.cloudTime.value=worldTime;waterMap.offset.y=-(worldTime*.045)%1;')
+# Global events: a red sky, and cabin windows that a blackout can switch off.
+swap('cloudTime:{value:0}','cloudTime:{value:0},redEvent:{value:0},blueWorld:{value:0}')
+swap('uniform float cloudTime;','uniform float cloudTime;\n uniform float redEvent; uniform float blueWorld;')
+# SCP-860: the other world has the same clouds under a clear blue sky, day and night.
+swap(' gl_FragColor=vec4(col,1.);',""" col=mix(col,vec3(col.r*1.55+glow*.4,col.g*.19,col.b*.12)+vec3(.14,.012,.008)+vec3(.95,.055,.012)*(1.-smoothstep(.025,.080,r)),redEvent);
+ col=mix(col,mix(vec3(.10,.30,.66),vec3(.015,.10,.46),smoothstep(0.,.75,d.y))+vec3(.20,.34,.50)*veil*smoothstep(.02,.3,d.y)*.55,blueWorld);
+ gl_FragColor=vec4(col,1.);""")
+swap('m.castShadow=m.receiveShadow=',"m.userData.cabinLightSurface=type==='lit'||type==='glass';m.castShadow=m.receiveShadow=")
 Path('dist/world.js').write_text(s)

@@ -13,7 +13,8 @@ function drawMap(){
  c.lineCap=c.lineJoin='round';for(const r of TaigaRiver.rivers){c.strokeStyle='#2f6b8f';c.lineWidth=r.width*.55;c.beginPath();r.line.forEach((p,i)=>c[i?'lineTo':'moveTo'](300+.2*p[0],300+.2*p[1]));c.stroke()}c.lineWidth=1;
  for(const s of sites){const [u,v]=s;c.strokeStyle='#526a78';c.beginPath();c.moveTo(300,300);c.lineTo(300+.2*u,300+.2*v);c.stroke()}
  c.font='bold 10px system-ui';c.textAlign='center';for(const s of sites){const [u,v]=s,q=s.type==='supply'?14:10;c.fillStyle='#23384a';c.fillRect(300+.2*u-q/2,300+.2*v-q/2,q,q);if(s.id>3)c.fillText(TaigaCabins.label[s.type],300+.2*u,300+.2*v+18)}c.textAlign='left'
- if(gameStarted){for(const i of session.items.filter(i=>core.NEED[i.type])){c.fillStyle='#b66f12';c.beginPath();c.arc(300+.2*i.x,300+.2*i.z,3,0,Math.PI*2);c.fill()}if(session.phase==='evac'){c.fillStyle='#39a349';c.fillRect(296+.2*session.evac.x,296+.2*session.evac.z,8,8)}if(session.grave){const u=300+.2*session.grave.x,v=300+.2*session.grave.z;c.strokeStyle='#b3202c';c.lineWidth=3;c.beginPath();c.moveTo(u-6,v-6);c.lineTo(u+6,v+6);c.moveTo(u+6,v-6);c.lineTo(u-6,v+6);c.stroke();c.lineWidth=1}c.fillStyle='#163a51';c.font='12px system-ui';c.fillText('● Komponen · ■ Kabin · ✕ Barang tertinggal · Biru: sungai',15,580)}c.fillStyle='#163a51';c.font='bold 18px system-ui';c.fillText('3 × 3 km',16,26);c.fillText('UTARA  ↑     −Z',225,26);c.fillText('TIMUR  +X',480,292)
+ const away=gameStarted&&core.blueRealm(session,lp());if(away){c.fillStyle='#1f5fdc33';c.fillRect(0,0,600,600);const u=300+.2*away.portal.x,v=300+.2*away.portal.z;c.strokeStyle='#1f5fdc';c.lineWidth=4;c.beginPath();c.arc(u,v,9,0,Math.PI*2);c.stroke();c.lineWidth=1;c.fillStyle='#163a51';c.font='12px system-ui';c.fillText('◯ Portal pulang · ■ Kabin · Biru: sungai',15,580)}
+ if(gameStarted&&!away){for(const i of session.items.filter(i=>core.NEED[i.type]&&!i.blue)){c.fillStyle='#b66f12';c.beginPath();c.arc(300+.2*i.x,300+.2*i.z,3,0,Math.PI*2);c.fill()}if(session.phase==='evac'){c.fillStyle='#39a349';c.fillRect(296+.2*session.evac.x,296+.2*session.evac.z,8,8)}if(session.grave){const u=300+.2*session.grave.x,v=300+.2*session.grave.z;c.strokeStyle='#b3202c';c.lineWidth=3;c.beginPath();c.moveTo(u-6,v-6);c.lineTo(u+6,v+6);c.moveTo(u+6,v-6);c.lineTo(u-6,v+6);c.stroke();c.lineWidth=1}c.fillStyle='#163a51';c.font='12px system-ui';c.fillText('● Komponen · ■ Kabin · ✕ Barang tertinggal · Biru: sungai',15,580)}c.fillStyle='#163a51';c.font='bold 18px system-ui';c.fillText('3 × 3 km',16,26);c.fillText('UTARA  ↑     −Z',225,26);c.fillText('TIMUR  +X',480,292)
  c.save();c.translate(300+.2*x,300+.2*z);c.rotate(-yaw);c.fillStyle='#ea5224';c.beginPath();c.moveTo(0,-14);c.lineTo(8,9);c.lineTo(-8,9);c.fill();c.restore()
 }
 function update(){
@@ -27,9 +28,10 @@ function update(){
  for(let m of chunks){let b=m.boundingSphere,d=b.center.distanceTo(C.position)-b.radius;m.visible=d<500;if(m.userData.treeFull)m.geometry=d<105?m.userData.treeFull:m.userData.treeFar}
  zone.textContent='SURVIVAL 16  /  '+(lp().flying?'TERBANG':lp().speed?'SPEED  ·  '+lp().speed+' m/s':running?'LARI  ·  11 m/s':(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||dx||dz)?'JALAN  ·  5 m/s':'DIAM')
  foot.innerHTML=(watch.inStair(x,z)||watch.inDeck(x,z)?'WATCHTOWER · '+walkHeight(x,z,watchY).toFixed(1)+' m<br>':'')+'Kabin utara · '+Math.round(hypot(x,z+110))+' m<br>F · Senter · R 2× · Tower'
- updateAtmosphere(0,x,y,z);R.render(S,C)
+ updateAtmosphere(0,x,y,z);eventAtmosphere();R.render(S,C)
 }
 function clearAt(a,b){
- const nextLevel=hypot(a,b)<20?watch.resolve(a,b,watchY):TaigaCabins.resolve(a,b,watchY,h);if(nextLevel===null||TaigaCabins.blocked(a,b,.3,session.doors,watchY)||abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
+ const nextLevel=hypot(a,b)<20?watch.resolve(a,b,watchY):TaigaCabins.resolve(a,b,watchY,h);if(nextLevel===null||TaigaCabins.blocked(a,b,.3,core.doorsFor(session,lp()),watchY)||abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){for(const t of treeCells.get(cellKey(a+i*12,b+j*12))||[])if(hypot(t[0]-a,t[1]-b)<(t[3]||.25)+.30)return false}watchY=nextLevel;return true
 }
+

@@ -72,7 +72,7 @@ function showAdmin(){
  get('adHealth').textContent='Health '+Math.ceil(target.health)+' · Speed '+(target.speed?target.speed+' blok/detik':'normal');
  for(const id of ['adGoto','adBring','adKick'])get(id).disabled=self;if(target.id==='host')get('adKick').disabled=true;
  get('adKick').textContent=kickAsk===target.id?'Tekan lagi: Kick':'Kick';
- get('adWendigo').textContent=session.enemies.length?'Wendigo hidup · '+Math.round(core.proximity(session,p))+' m':'Wendigo mati';get('adKillWendigo').disabled=!session.enemies.length;
+ get('adWendigo').textContent=session.enemies.length?'Wendigo hidup · '+Math.round(core.dist(session.enemies[0],p))+' m':'Wendigo mati';get('adKillWendigo').disabled=!session.enemies.length;
  const scp=(session.beasts||[]).find(e=>e.type===get('adScp').value);get('adScpState').textContent=!scp?'Tidak ada di ronde ini':scp.mode==='hidden'?'Belum muncul':Math.round(core.dist(scp,p))+' m';get('adScpSlay').disabled=!scp;
  for(const o of get('adPlace').options)if(o.value==='evac')o.disabled=session.phase!=='evac';else if(o.value==='wendigo')o.disabled=!session.enemies.length;
  const ev=core.eventActive(session);get('adEventState').textContent=ev?core.EVENTS[ev.type]+' · '+Math.ceil(ev.left)+' dtk · Intensitas '+ev.intensity:'Tidak ada event aktif.';get('adEventStop').disabled=!ev;

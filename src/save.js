@@ -24,7 +24,7 @@ function saveProgress(){
 function checkpoint(){if(saveProgress())lp().notice='Pulih. Checkpoint tersimpan di browser ini.'}
 function loadProgress(s){
  const old=session.players,fresh=core.game(sites,s.world.seed);
- session={...fresh,...s.world,players:{host:{...fresh.players.host,...s.world.players.host,name:old.host.name,moving:false,run:false}}};
+ session={...fresh,...s.world,keySite:s.world.keySite,players:{host:{...fresh.players.host,...s.world.players.host,name:old.host.name,moving:false,run:false}}};
  // Friends who already joined from the menu come along; the round then counts as co-op and is not saved.
  for(const id of Object.keys(old))if(peers.has(id))core.addPlayer(session,id).name=old[id].name;
  const p=session.players.host;
