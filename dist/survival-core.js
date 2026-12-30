@@ -183,14 +183,86 @@ function portalDoor(w,p,door){
  startEvent(w,'daybreak',SOLO_DAY_TIME,2);w.event.soloTrap=true;note(p,'DAYBREAK · T-MINUS 05:00. Temukan pintu SCP-1983 sebelum waktu habis.');return true;
 }
 function failSoloDay(w,p){p.transformed=true;p.health=0;p.status='dead';finishEvent(w);w.soloDay={stage:'failed'};w.phase='lost';note(p,'Waktu DayBreak habis. Kamu berubah menjadi gumpalan daging.');}
+// One host-authoritative partnership per event. Shared sightings expire; no wallhack.
+const DUO_MEMORY=10, MALOSAFE=12;
+function partner(w){return (w.eventCreatures||[]).find(a=>a.kind==='malo')}
+function duoMove(w,a,q,dt,speed,radius=.4){
+ const way=cabins.route(a,q,w.doors),dx=way.x-a.x,dz=way.z-a.z,d=Math.hypot(dx,dz);
+ a.speed=0;if(d<.35)return;const n=Math.min(d,dt*speed);cabins.step(a,dx/d*n,dz/d*n,w.doors,radius);a.x=clamp(a.x,-1490,1490);a.z=clamp(a.z,-1490,1490);a.angle=Math.atan2(-dx,-dz);a.speed=speed;
+}
+function duoReport(w,p,source){
+ const d=w.duo;if(!d||!p||p.hidden||p.blue||p.status!=='alive')return false;
+ // Stick to the current prey while the shared trail is fresh, unless they leave this world.
+ if(d.target&&d.target!==p.id&&d.memory>0&&w.players[d.target]?.status==='alive'&&!w.players[d.target]?.blue)return false;
+ const delta=w.elapsed-(d.seenAt||0);
+ if(d.target===p.id&&delta>.001){const dx=(p.x-d.x)/delta,dz=(p.z-d.z)/delta,l=Math.max(1,Math.hypot(dx,dz)/11);d.vx=dx/l;d.vz=dz/l;}
+ else if(d.target!==p.id){d.vx=d.vz=0;d.side=0;}
+ Object.assign(d,{target:p.id,x:p.x,z:p.z,memory:DUO_MEMORY,seenAt:w.elapsed,source});return true;
+}
+function duoPrepare(w,dt,alive,ev){
+ if(!ev||!['blackout','daybreak'].includes(ev.type)){w.duo=null;return}
+ const d=w.duo??={event:ev.id,target:null,memory:0,vx:0,vz:0,side:0};d.memory=Math.max(0,d.memory-dt);
+ if(d.target&&(!alive.some(p=>p.id===d.target&&p.status==='alive'&&!p.blue)||d.memory<=0)){d.target=null;d.memory=0;d.side=0;}
+ let a=partner(w);const leader=w.enemies[0],valid=alive.filter(p=>p.status==='alive'&&!p.blue);
+ if(!a&&valid.length){
+  const home=leader||valid[0],r=rng(hashSpecial(w.seed^ev.id^0x1471));
+  for(let i=0;i<32;i++){const angle=r()*Math.PI*2,range=14+r()*14,x=clamp(home.x+Math.cos(angle)*range,-1480,1480),z=clamp(home.z+Math.sin(angle)*range,-1480,1480);if(cabins.blocked(x,z,.6,w.doors,0,true))continue;
+   a={id:'malo-'+ev.id,kind:'malo',x,z,angle:0,speed:0,attack:0,cooldown:0,mode:'patrol'};(w.eventCreatures??=[]).push(a);break;}
+ }
+ if(!a||ev.type!=='blackout')return;
+ let seen=valid.filter(p=>!p.hidden&&(p.level||0)<3&&((dist(a,p)<58&&!apart(w,a,p))||((p.run||p.radio)&&dist(a,p)<62))).sort((p,q)=>(p.id===d.target?-1:q.id===d.target?1:dist(a,p)-dist(a,q)))[0];
+ if(seen)duoReport(w,seen,'MalO');
+}
+function duoFlank(w,a,leader,q){
+ const dx=leader.x-q.x,dz=leader.z-q.z,dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl;
+ const ax=a.x-q.x,az=a.z-q.z,al=Math.hypot(ax,az)||1,alignment=(ax*ux+az*uz)/al,side=w.duo.side||((ux*az-uz*ax)>=0?1:-1);w.duo.side=side;
+ // Approach along a perpendicular lane first instead of cutting straight across the prey.
+ if(alignment>-.38&&al<35)return {x:clamp(q.x-uz*side*13-ux*8,-1480,1480),z:clamp(q.z+ux*side*13-uz*8,-1480,1480)};
+ return {x:clamp(q.x-ux*8,-1480,1480),z:clamp(q.z-uz*8,-1480,1480)};
+}
+function duoBlackout(w,dt,alive){
+ const a=partner(w),d=w.duo;if(!a||!d)return;
+ a.attack=Math.max(0,(a.attack||0)-dt);a.cooldown=Math.max(0,(a.cooldown||0)-dt);a.commit=Math.max(0,(a.commit||0)-dt);
+ const leader=w.enemies[0],p=alive.find(p=>p.id===d.target&&p.status==='alive'&&!p.blue);
+ if(!p||d.memory<=0){a.mode='patrol';a.commit=0;if(leader&&dist(a,leader)>13)duoMove(w,a,leader,dt,4.5);else a.speed=0;return}
+ const direct=!p.hidden&&dist(a,p)<58&&!apart(w,a,p),q={x:clamp(d.x+(d.vx||0)*.8,-1480,1480),z:clamp(d.z+(d.vz||0)*.8,-1480,1480)};
+ if(leader&&leader.fear<=0&&dist(leader,q)<100){const flank=duoFlank(w,a,leader,q),flanked=dist(a,flank)<4;if(a.target!==d.target){a.target=d.target;a.commit=0;}if(flanked||direct&&dist(a,p)<3)a.commit=3.5;a.mode=a.commit>0?'hunt':'flank';duoMove(w,a,a.mode==='hunt'?{x:d.x,z:d.z}:flank,dt,a.mode==='hunt'?7.6:8.2);}
+ else {a.mode=direct?'hunt':'investigate';duoMove(w,a,{x:d.x,z:d.z},dt,direct?7.6:5.2);}
+ if(!p.god&&!p.hidden&&p.status==='alive'&&(p.level||0)<3&&dist(a,p)<2.1&&!apart(w,a,p,p.level||0)&&a.cooldown===0){
+  a.attack=.65;a.cooldown=3.5;p.health=Math.max(0,p.health-22);note(p,'MalO menyerang dari sisi lain!');if(!p.health){p.status='down';p.downTime=0}
+ }
+}
+function guardActors(w){return [...w.enemies,...(partner(w)?[partner(w)]:[])]}
+function duoGuard(w,dt,alive){
+ const m=partner(w),leader=w.enemies[0],guards=guardActors(w),d=w.duo;if(!d)return;
+ const valid=alive.filter(p=>p.status==='alive'&&!p.blue);
+ const p=valid.find(p=>p.id===d.guardPlayer)||valid.slice().sort((a,b)=>dist(leader||m||a,a)-dist(leader||m||b,b))[0];d.guardPlayer=p?.id||null;
+ if(!p)return;
+ // Both read the same threat; one holds the player-side and the other intercepts from the side.
+ const threats=(w.anomalies||[]).filter(a=>(a.hp??100)>0&&dist(a,p)<28&&!apart(w,a,p,p.level||0)).sort((a,b)=>dist(a,p)-dist(b,p)),threat=threats[0];
+ d.guardThreat=threat?.id||null;
+ for(const a of guards){a.fear=0;a.attack=Math.max(0,(a.attack||0)-dt);a.guardCooldown=Math.max(0,(a.guardCooldown||0)-dt);a.callLeft=0;a.ambushLeft=0;a.mode='friendly';a.speed=0;
+  const isM=a===m,anchor=leader||m;
+  let q=p,desired=10;
+  if(threat){if(isM&&leader){const dx=threat.x-p.x,dz=threat.z-p.z,l=Math.hypot(dx,dz)||1,side=d.guardSide||((dx*(m.z-p.z)-dz*(m.x-p.x))>=0?1:-1);d.guardSide=side;
+    q=dist(a,threat)<5?threat:{x:threat.x-dz/l*side*3,z:threat.z+dx/l*side*3};desired=1.8;
+   }else{const dx=threat.x-p.x,dz=threat.z-p.z,l=Math.hypot(dx,dz)||1;q={x:p.x+dx/l*Math.min(l,12),z:p.z+dz/l*Math.min(l,12)};desired=1.6;}
+   if(dist(q,p)>25){q=p;desired=10}
+  }else if(isM&&leader){const dx=leader.x-p.x,dz=leader.z-p.z,l=Math.hypot(dx,dz)||1;q={x:p.x-dx/l*7,z:p.z-dz/l*7};desired=3;}
+  if(dist(a,q)>desired)duoMove(w,a,q,dt,threat?(isM?8.2:6.4):(isM?5.8:4.2));else if(threat)a.angle=Math.atan2(a.x-threat.x,a.z-threat.z);
+  if(threat&&dist(a,threat)<2.8&&!apart(w,a,threat)&&a.guardCooldown===0){a.attack=.7;a.guardCooldown=isM?1.8:2.1;threat.hp=(threat.hp??100)-(isM?32:46);a.mode='friendly';}
+ }
+ w.anomalies=(w.anomalies||[]).filter(a=>(a.hp??100)>0);
+}
+
 function eventMonsters(w,dt,alive,ev){
- if(ev?.type!=='blackout'){w.eventCreatures=[];return;}
+ if(ev?.type!=='blackout'){if(ev?.type!=='daybreak')w.eventCreatures=[];return;}
  const list=w.eventCreatures??=[];const valid=alive.filter(p=>!p.blue&&p.status==='alive');
- for(const p of valid)for(const [n,kind] of ['shadow','headlights','malo'].entries()){
+ for(const p of valid)for(const [n,kind] of ['shadow','headlights'].entries()){
   if(list.some(a=>a.kind===kind&&a.owner===p.id))continue;const r=rng(hashSpecial(w.seed+ev.id*777+n*31+p.id.length));
   for(let i=0;i<24;i++){const angle=r()*Math.PI*2,d=kind==='headlights'?15+r()*25:22+r()*28,x=clamp(p.x+Math.cos(angle)*d,-1480,1480),z=clamp(p.z+Math.sin(angle)*d,-1480,1480);if(!cabins.blocked(x,z,.6,w.doors,0,true)){list.push({id:'b'+ev.id+p.id+kind,kind,owner:p.id,x,z,angle:0,speed:0,attack:0,mode:kind==='headlights'?'sit':'hunt'});break;}}
  }
- for(const a of list){a.attack=Math.max(0,(a.attack||0)-dt);if(a.kind==='sleeper'){a.life-=dt;continue}
+ for(const a of list){if(a.kind==='malo')continue;a.attack=Math.max(0,(a.attack||0)-dt);if(a.kind==='sleeper'){a.life-=dt;continue}
   const p=valid.find(q=>q.id===a.owner);if(!p){a.speed=0;continue}
   const d=dist(a,p),flash=p.flashlight&&inBeam(p,a,20,.79)&&!apart(w,p,a);
   if(a.kind==='headlights'&&a.mode==='sit'){a.speed=0;if(d<12&&!apart(w,p,a))a.mode='hunt';else continue;}
@@ -199,7 +271,7 @@ function eventMonsters(w,dt,alive,ev){
   const path=cabins.route(a,q,w.doors),dx=path.x-a.x,dz=path.z-a.z,l=Math.hypot(dx,dz);if(l>.4){const n=Math.min(l,dt*speed);cabins.step(a,dx/l*n,dz/l*n,w.doors,.32);a.x=clamp(a.x,-1490,1490);a.z=clamp(a.z,-1490,1490);a.angle=Math.atan2(-dx,-dz);a.speed=speed}else a.speed=0;
   if(!p.god&&a.mode==='hunt'&&a.attack===0&&dist(a,p)<2.1&&!apart(w,a,p,p.level||0)&&(p.level||0)<3){a.attack=5;if(a.kind==='shadow'){p.shadowDark=p.shadowSlow=5;note(p,'Following Shadow: penglihatan gelap dan gerakan lambat.');}else{p.health=Math.max(0,p.health-(a.kind==='headlights'?18:22));note(p,a.kind==='malo'?'MalO menyerang!':'SCP-745 menyerang!');if(p.health===0){p.status='down';p.downTime=0}}}
  }
- w.eventCreatures=list.filter(a=>a.kind!=='sleeper'||a.life>0);
+ w.eventCreatures=list.filter(a=>a.kind!=='sleeper'||a.life>0);duoBlackout(w,dt,alive);
 }
 function sleepAttack(w,p){const ev=eventFor(w,p);if(ev?.type!=='blackout')return false;ev.sleeperHit??={};if(ev.sleeperHit[p.id])return false;ev.sleeperHit[p.id]=true;const list=w.eventCreatures??=[];list.push({id:'sleep'+ev.id+p.id,kind:'sleeper',owner:p.id,x:p.x-Math.sin(p.yaw)*1.7,z:p.z-Math.cos(p.yaw)*1.7,angle:p.yaw+Math.PI,level:p.level||0,mode:'hunt',attack:1,life:2.8,speed:0});if(!p.god){p.health=Math.max(0,p.health-22);if(!p.health){p.status='down';p.downTime=0}}note(p,'SCP-966 menyerang sekali saat kamu mencoba tidur!');return true;}
 // A single, host-authoritative event per room. The state travels with the normal session snapshot.
@@ -207,14 +279,14 @@ const EVENTS={blizzard:'Blizzard',blackout:'Blackout',bloodmoon:'Blood Moon',rad
 const DAY_SAFE=18;
 function eventActive(w){return w.event&&Object.hasOwn(EVENTS,w.event.type)&&w.event.left>0?w.event:null}
 function isDaybreak(w){return eventActive(w)?.type==='daybreak'}
-function daySafe(w,p){return !p.blue&&isDaybreak(w)&&w.enemies.some(e=>dist(e,p)<DAY_SAFE&&Math.abs(p.level||0)<4&&!apart(w,e,p,p.level||0))}
-function finishEvent(w){const prev=w.event;if(!prev)return false;if(prev.type==='daybreak'){w.anomalies=[];if(prev.tempWendigo)w.enemies=w.enemies.filter(e=>!e.eventOnly);for(const e of w.enemies){e.mode='patrol';e.interest=0;e.fear=0;e.callLeft=0;e.ambushLeft=0;e.cooldown=3;e.prowl=PROWL.rest;}}w.event=null;w.eventCreatures=[];for(const p of Object.values(w.players))note(p,(EVENTS[prev.type]||'Global Event')+' berakhir.');return true}
+function daySafe(w,p){return !p.blue&&isDaybreak(w)&&guardActors(w).some(e=>dist(e,p)<(e.kind==='malo'?MALOSAFE:DAY_SAFE)&&Math.abs(p.level||0)<4&&!apart(w,e,p,p.level||0))}
+function finishEvent(w){const prev=w.event;if(!prev)return false;if(prev.type==='daybreak'){w.anomalies=[];if(prev.tempWendigo)w.enemies=w.enemies.filter(e=>!e.eventOnly);for(const e of w.enemies){e.mode='patrol';e.interest=0;e.fear=0;e.callLeft=0;e.ambushLeft=0;e.cooldown=3;e.prowl=PROWL.rest;}}w.event=null;w.eventCreatures=[];w.duo=null;for(const p of Object.values(w.players))note(p,(EVENTS[prev.type]||'Global Event')+' berakhir.');return true}
 function startEvent(w,kind,duration,intensity){if(!Object.hasOwn(EVENTS,kind))return false;
  if(w.event)finishEvent(w);
  const n=Number(duration),m=Number(intensity);w.event={type:kind,left:clamp(Number.isFinite(n)?Math.round(n):120,15,600),intensity:clamp(Number.isFinite(m)?Math.round(m):2,1,3),id:(w.eventSerial=(w.eventSerial||0)+1),spawnIn:0,spawnCount:0,age:0};
- w.anomalies=[];w.eventCreatures=[];
+ w.anomalies=[];w.eventCreatures=[];w.duo=null;
  if(kind==='daybreak'&&!w.enemies.length){const p=Object.values(w.players).find(p=>p.status==='alive')||{x:0,z:0};const e=wendigo();let x=clamp(p.x+45,-1450,1450),z=clamp(p.z+20,-1450,1450);for(let k=0;k<12&&cabins.blocked(x,z,.8,w.doors,0,false);k++){x=clamp(x+5,-1450,1450);z=clamp(z+5,-1450,1450)}w.enemies=[Object.assign(e,{x,z,homeX:x,homeZ:z,eventOnly:true})];w.event.tempWendigo=true;}
- for(const p of Object.values(w.players))note(p,'GLOBAL EVENT: '+EVENTS[kind]+(kind==='daybreak'?' · Dekati Wendigo untuk perlindungan.':''));return true;
+ for(const p of Object.values(w.players))note(p,'GLOBAL EVENT: '+EVENTS[kind]+(kind==='daybreak'?' · Dekati Wendigo atau MalO untuk perlindungan.':''));return true;
 }
 function stepDaybreak(w,dt,alive,e){
  alive=alive.filter(p=>!p.blue);
@@ -226,14 +298,14 @@ function stepDaybreak(w,dt,alive,e){
    const r=rng((w.seed+e.id*97531+(e.spawnCount++)*31337)>>>0);
    for(let i=0;i<18;i++){
     const p=alive[Math.floor(r()*alive.length)],angle=r()*Math.PI*2,range=24+r()*55,x=clamp(p.x+Math.cos(angle)*range,-1480,1480),z=clamp(p.z+Math.sin(angle)*range,-1480,1480),q={x,z};
-    if(alive.some(a=>dist(a,q)<20)||w.enemies.some(a=>dist(a,q)<DAY_SAFE+5)||cabins.blocked(x,z,.65,w.doors,0,true))continue;
+    if(alive.some(a=>dist(a,q)<20)||guardActors(w).some(a=>dist(a,q)<(a.kind==='malo'?MALOSAFE:DAY_SAFE)+5)||cabins.blocked(x,z,.65,w.doors,0,true))continue;
     w.anomalies.push({id:'a'+e.id+'-'+e.spawnCount,kind:['melting','scp939','twoface'][(e.spawnCount-1)%3],x,z,angle:0,speed:0,attack:0});break;
    }
   }
  }
  for(const a of w.anomalies){
   a.attack=Math.max(0,a.attack-dt);
-  const target=alive.filter(p=>p.status==='alive'&&!daySafe(w,p)&&!p.god).sort((p,q)=>dist(a,p)-dist(a,q))[0],guard=w.enemies.find(b=>dist(a,b)<DAY_SAFE+5);
+  const target=alive.filter(p=>p.status==='alive'&&!daySafe(w,p)&&!p.god).sort((p,q)=>dist(a,p)-dist(a,q))[0],guard=guardActors(w).find(b=>dist(a,b)<(b.kind==='malo'?MALOSAFE:DAY_SAFE)+5);
   let q=target;
   if(guard){const d=dist(a,guard)||1;q={x:a.x+(a.x-guard.x)/d*26,z:a.z+(a.z-guard.z)/d*26};}
   if(!q){a.speed=0;continue}
@@ -293,8 +365,10 @@ function tick(w,dt,sites){
   if(p.god)Object.assign(p,{health:100,cold:0,bleed:0,injury:false,shock:0});
   if(p.health<=0){p.health=0;p.status='down';p.downTime=0;}
  }
+ duoPrepare(w,dt,alive,ev);
+ if(ev?.type==='daybreak')duoGuard(w,dt,alive);
  for(const e of w.enemies){
-  if(ev?.type==='daybreak'){e.mode='friendly';e.speed=0;e.attack=0;e.fear=0;e.callLeft=0;e.ambushLeft=0;const p=alive.filter(p=>p.status==='alive'&&!p.blue).sort((a,b)=>dist(e,a)-dist(e,b))[0];if(p){const a=p.x-e.x,b=p.z-e.z,d=Math.hypot(a,b);e.angle=Math.atan2(-a,-b);if(d>10){const q=cabins.route(e,p,w.doors),u=q.x-e.x,v=q.z-e.z,l=Math.hypot(u,v);if(l>.1){const step=Math.min(l,dt*4.2);cabins.step(e,u/l*step,v/l*step,w.doors);e.x=clamp(e.x,-1490,1490);e.z=clamp(e.z,-1490,1490);e.speed=4.2;}}}continue;}
+  if(ev?.type==='daybreak')continue;
   e.fear=Math.max(0,(e.fear||0)-dt);e.cooldown=Math.max(0,e.cooldown-dt);e.interest=Math.max(0,e.interest-dt);
   e.callTimer=Math.max(0,e.callTimer-dt);e.callLeft=Math.max(0,e.callLeft-dt);e.ambushLeft=Math.max(0,e.ambushLeft-dt);e.attack=Math.max(0,e.attack-dt);
   const candidates=alive.filter(p=>p.status==='alive'&&!p.blue&&(p.level||0)<3);
@@ -306,19 +380,23 @@ function tick(w,dt,sites){
    const v=(audible+thermal+visual)*(ev?.type==='bloodmoon'?1+.3*ev.intensity:1)-d*.71-(p.hidden?65:0);
    if(v>score&&d<senseRange(p)*(ev?.type==="bloodmoon"?1+.25*ev.intensity:1)){score=v;nearest=p;}
   }
+  if(ev?.type==='blackout'&&nearest)duoReport(w,nearest,'Wendigo');
+  const shared=ev?.type==='blackout'&&w.duo?.target&&w.duo.memory>0?w.duo:null;
   const close=candidates.filter(p=>!p.hidden).sort((a,b)=>dist(a,e)-dist(b,e))[0];
   const near=close?dist(close,e):Infinity;
   let target=nearest,mode=nearest?(near<23||nearest.run?'hunt':'stalk'):'patrol';
   if(nearest){e.interest=12;e.lastX=nearest.x;e.lastZ=nearest.z;}
+  if(shared){target={x:shared.x,z:shared.z};mode=nearest?.id===shared.target||shared.memory>7?'hunt':'investigate';e.interest=shared.memory;e.lastX=shared.x;e.lastZ=shared.z;}
   const decoy=w.decoys.filter(f=>!f.blue&&dist(f,e)<170).sort((a,b)=>dist(a,e)-dist(b,e))[0];
   if(decoy){target=decoy;mode='lured';}
   else if(w.phase==='signal'){target=RADIO_SITE;mode='tower';}
   else if(!target&&e.interest>0){target={x:e.lastX,z:e.lastZ};mode='investigate';}
   // Stop and mimic a soft deer call; the sound has a real position, not a screen prompt.
-  if(e.fear<=0&&!decoy&&w.phase!=='signal'&&near>18&&near<155&&e.callTimer===0){
+  if(!shared&&e.fear<=0&&!decoy&&w.phase!=='signal'&&near>18&&near<155&&e.callTimer===0){
    e.callId++;e.callLeft=3.0;e.ambushLeft=12;e.callTimer=22+((e.callId*7+w.seed%9)%12);e.interest=0;
   }
-  if(e.callLeft>0&&near>13&&!decoy&&w.phase!=='signal'){target={x:e.x,z:e.z};mode='call';}
+  if(shared&&!decoy&&w.phase!=='signal'){e.callLeft=0;e.ambushLeft=0;}
+  else if(e.callLeft>0&&near>13&&!decoy&&w.phase!=='signal'){target={x:e.x,z:e.z};mode='call';}
   else if(near<13&&e.ambushLeft>0&&!decoy&&w.phase!=='signal'){e.callLeft=0;e.ambushLeft=0;target=close;mode='hunt';}
   else if(e.ambushLeft>0&&!decoy&&w.phase!=='signal'){target={x:e.x,z:e.z};mode='ambush';}
   // Fear priorities: UV beam, bright flashlight beam, fire and portable lighter.

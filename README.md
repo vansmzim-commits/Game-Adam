@@ -120,3 +120,11 @@ Test: `node src/event-test.cjs`.
 ### Survival 16.9 – Flashlight direction
 
 The held flashlight and UV light now point their lens forward, away from the player. The light beam itself is unchanged.
+
+### Survival 16.10 – Wendigo & MalO partnership
+
+Blackout: one MalO partner per room, with host-authoritative shared prey memory (10 s), bidirectional reporting from real sightings, target commitment, predicted movement, and opposite-side flanking. Wendigo presses the reported position; MalO circles and commits to an attack from the opposite side. Existing Wendigo fear, decoys and tower-mission priorities still override a hunt. No normal-map MalO spawn and no player-location omniscience; hidden/blue-world and expired tracks are excluded.
+
+DayBreak: the same duo becomes friendly. Both defend the selected player and share nearby anomaly targets. Wendigo holds the player-side, MalO intercepts from the flank; both can damage and eliminate an anomaly. Protective ranges: Wendigo 18 m, MalO 12 m, with line of sight. They stop chasing a fleeing threat outside the defensive area. All MalO/shared state is removed when the event ends. Existing solo False Cabin timer and escape remain unchanged. The flashlight correction of Survival 16.9 is retained.
+
+Regression: `node src/duo-test.cjs` covers source reporting in both directions, memory expiry, one partner per room, opposite-side movement, protection and coordinated attacks.
