@@ -162,3 +162,63 @@ s=s.replace("add('stone',0xd5eaff,u,b+w*.44,v,w*.91,w*.53,w*.86,.2)","if(groundS
 # Longer trees provide a canopy; fog obscures the far forest but not the near terrain.
 s=s.replace('FogExp2(0x162235,.008)','FogExp2(0x162235,.009)')
 Path('dist/world.js').write_text(s)
+# Survival 13: use real species-specific, vertex-colored, instanced tree assets.
+s=s.replace('function h(x,z){let y=raw(x,z);','function h(x,z){let y=raw(x,z);let baseDist=hypot(x,z);if(baseDist<25)return 0;if(baseDist<37)y*=T.MathUtils.smoothstep(baseDist,25,37);')
+start=s.index('function tallPine(')
+end=s.index('const cabinLights=',start)
+s=s[:start]+'''const treeFactory=TaigaTrees.create(T),forestGrid=new Map(),forestCount={pine:0,redwood:0,banyan:0};
+const gridKey=(x,z)=>Math.floor(x/15)+','+Math.floor(z/15);
+function treePlace(x,z,species='pine',preset=0,force=false){
+ const cfg=treeFactory.config[species],height=preset||(species==='pine'?24+rnd()*8:species==='redwood'?43+rnd()*10:11+rnd()*4),scale=height/cfg.height,widthScale=scale*(.88+rnd()*.24),radius=cfg.radius*widthScale;
+ if(!force){for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const t of forestGrid.get(gridKey(x+i*15,z+j*15))||[])if(hypot(x-t[0],z-t[1])<radius+t[3]+.9)return false}
+ const variant=rnd()>.5?1:0,type='tree'+species+variant,y=h(x,z),k=type+'_'+Math.floor(x/100)+'_'+Math.floor(z/100),arr=batches[k]??=[];
+ o.position.set(x,y-.09,z);o.rotation.set(0,rnd()*Math.PI*2,0);o.scale.set(widthScale,scale,widthScale);o.updateMatrix();
+ arr.push([o.matrix.clone(),new T.Color().setScalar(.88+rnd()*.19)]);
+ let t=[x,z,height,radius,species];trees.push(t);let g=gridKey(x,z);if(!forestGrid.has(g))forestGrid.set(g,[]);forestGrid.get(g).push(t);forestCount[species]++;return true;
+}
+// A few intentional landmarks are visible around the starting clearing.
+const treeLandmarks=[[-28,-29,'pine',28],[36,-33,'redwood',48],[-41,30,'banyan',13],[45,42,'redwood',46]];
+for(const [x,z,t,h] of treeLandmarks)treePlace(x,z,t,h,true);
+for(let k=0;k<58500;k++){
+ let x=rnd()*2980-1490,z=rnd()*2980-1490,b=rnd(),species=b<.015?'banyan':b<.08?'redwood':'pine';
+ let space=species==='banyan'?11:species==='redwood'?7:3;
+ if(path(x,z)<4+space*.46||hypot(x,z)<31+space||sites.some(([a,b])=>hypot(x-a,z-b)<14+space)||treeLandmarks.some(([a,b,t])=>hypot(x-a,z-b)<(t==='banyan'?14:t==='redwood'?10:6)))continue;
+ treePlace(x,z,species);
+}
+function tallPine(x,z,preset=0){if(hypot(x,z)>31)treePlace(x,z,'pine',preset||28);}
+''' +s[end:]
+# main watchtower replaces only the cabin at site zero, radio remains separate.
+s=s.replace('for(let [x,z] of sites){if(!x&&!z)z=8;','for(let [x,z] of sites.slice(1)){')
+s=s.replace('if(z==8||x==94)','if(x==94)')
+insert=s.index('for(let i=0;i<=100;i+=5)')
+s=s[:insert]+'''const watch=TaigaWatchtower,watchLayout=watch.layout;
+function rodBatch(col,a,b,radius){
+ const aa=new V(...a),bb=new V(...b),delta=bb.clone().sub(aa),mid=aa.clone().add(bb).multiplyScalar(.5),key='pole_'+Math.floor(mid.x/100)+'_'+Math.floor(mid.z/100);
+ o.position.copy(mid);o.quaternion.setFromUnitVectors(new V(0,1,0),delta.clone().normalize());o.scale.set(radius,delta.length(),radius);o.updateMatrix();(batches[key]??=[]).push([o.matrix.clone(),new T.Color(col)])
+}
+function watchLight(color,intensity,range,x,y,z){let l=new T.PointLight(color,intensity,range);l.position.set(x,y,z);S.add(l);l.visible=false;cabinLights.push(l)}
+watch.build({box,rod:rodBatch,lit:(...a)=>add('lit',...a),light:watchLight,wallBox:()=>{}});
+const rx=watchLayout.radioX,rz=watchLayout.radioZ;
+walls.push([rx,rz,1.82,1.82]);
+box(0x676a69,rx,.13,rz,4.1,.26,4.1);
+for(let i=0;i<10;i++){
+ const y=.26+i*3,c=i%2?0xa6aeb2:0x8e3d37,w0=1.6-i*.062,w1=w0-.062;
+ for(const a of [-1,1])for(const b of [-1,1])rodBatch(c,[rx+a*w0,y,rz+b*w0],[rx+a*w1,y+3,rz+b*w1],.082);
+ for(const a of [-1,1]){
+  rodBatch(c,[rx-w0,y,rz+a*w0],[rx+w1,y+3,rz+a*w1],.052);rodBatch(c,[rx+w0,y,rz+a*w0],[rx-w1,y+3,rz+a*w1],.052);
+  rodBatch(c,[rx+a*w0,y,rz-w0],[rx+a*w1,y+3,rz+w1],.052);rodBatch(c,[rx+a*w0,y,rz+w0],[rx+a*w1,y+3,rz-w1],.052);
+  rodBatch(c,[rx-w0,y,rz+a*w0],[rx+w0,y,rz+a*w0],.06);rodBatch(c,[rx+a*w0,y,rz-w0],[rx+a*w0,y,rz+w0],.06);
+ }
+}
+box(0x44474b,rx,30.35,rz,3.0,.19,3.0);rodBatch(0xb4baba,[rx,30.3,rz],[rx,34,rz],.064);
+for(let s of [-1,1])rodBatch(0xa6b1b1,[rx+s*1.1,31.1,rz],[rx+s*1.1,32.9,rz],.065);
+add('lit',0xff3e2d,rx,34.1,rz,.26,.36,.26);
+box(0x676d70,watchLayout.generatorX,.09,watchLayout.generatorZ,2.05,.18,1.35);
+rodBatch(0x22292b,[watchLayout.generatorX,.22,watchLayout.generatorZ+.3],[rx-1.5,.14,rz-1.3],.045);
+function walkHeight(x,z){return h(x,z)+watch.elevation(x,z)}
+''' +s[insert:]
+# Custom tree geometries share only six mesh buffers. LOD swaps at chunk distance.
+s=s.replace("geo=geoCache[type]??=(type=='stone'","treeKind=type.startsWith('tree')?type.slice(4,-1):null,variant=treeKind?Number(type.at(-1)):0,geo=geoCache[type]??=(treeKind?treeFactory.geometry(treeKind,variant):type=='stone'")
+s=s.replace("matCache[type]??=(type=='lit'","matCache[type]??=(treeKind?treeFactory.material:type=='lit'")
+s=s.replace("m.computeBoundingSphere();chunks.push(m);","m.computeBoundingSphere();if(treeKind){m.userData.treeFull=geo;m.userData.treeFar=treeFactory.geometry(treeKind,variant,true)}chunks.push(m);")
+Path('dist/world.js').write_text(s)

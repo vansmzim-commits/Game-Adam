@@ -1,4 +1,4 @@
-# TAIGA ADAM · Survival 12
+# TAIGA ADAM · Survival 13
 
 Original first-person low-poly survival horror set in a mixed snow-and-earth dark-fantasy boreal forest, 3 × 3 km. Rounded hills, full-body player, fog, concealed sun and dynamic day/night shadows.
 
@@ -23,6 +23,7 @@ cat src/test.cjs src/move.js src/check | node
 node src/survival-test.cjs
 node src/creatures-test.cjs
 node src/props-test.cjs
+node src/forest-assets-test.cjs
 cp dist/* .
 ```
 
@@ -39,3 +40,5 @@ Survival 10: redesigned Gema, Bara, Retak and the winter scout; added interactiv
 Survival 11: taller 16–31 m pines, faceted snow and brown earth mosaic, old enemy models removed from active builds. One original audio-hunting colossus, Rongga, replaces them. NPC retained.
 
 Survival 12: prop meshes rebuilt from concept art, visible held equipment, continuous randomized radio static intensifies near Rongga, portable 300-second lighter, fictional Dynamite item scares Rongga for 18 seconds (150 m in-game radius). Q uses selected equipment; audio decoy still attracts Rongga.
+
+Survival 13: three original species models (old pine, giant redwood, spreading banyan), vertex-colored faceted bark, branching roots and aerial roots. Instanced near/far mesh detail, main watchtower with walkable stair and elevated floor, separate radio mast and generator beside the mast. [Tree and watchtower gallery](https://vansmzim-commits.github.io/Game-Adam/trees.html).

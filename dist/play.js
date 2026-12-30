@@ -15,19 +15,19 @@ function drawMap(){
  c.save();c.translate(300+.2*x,300+.2*z);c.rotate(-yaw);c.fillStyle='#ea5224';c.beginPath();c.moveTo(0,-14);c.lineTo(8,9);c.lineTo(-8,9);c.fill();c.restore()
 }
 function update(){
- let ground=h(x,z),y=ground+air
+ let ground=walkHeight(x,z),y=ground+air
  get('coord').textContent=['X','Y','Z'].map((k,i)=>k+' '+(+[x,y,z][i].toFixed(1))).join('   ')
  energy();map.hidden=!topView;pad.hidden=aim.hidden=topView;btn.textContent=topView?'Tutup peta':'Peta · M'
  if(topView){drawMap();return}
  C.position.set(x,y+1.7,z);C.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(C.position);flakes.position.copy(C.position);placePlayer(y)
  for(const m of terrainChunks)m.visible=Math.abs(m.position.x-x)<280&&Math.abs(m.position.z-z)<280;
  for(const light of cabinLights)light.visible=light.position.distanceTo(C.position)<42;
- for(let m of chunks){let b=m.boundingSphere;m.visible=b.center.distanceTo(C.position)-b.radius<245}
- zone.textContent='SURVIVAL 12  /  '+(running?'LARI  ·  11 m/s':(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||dx||dz)?'JALAN  ·  5 m/s':'DIAM')
- foot.innerHTML='Kabin utara · '+Math.round(hypot(x,z+110))+' m<br>F · Senter · R · Tengah'
+ for(let m of chunks){let b=m.boundingSphere,d=b.center.distanceTo(C.position)-b.radius;m.visible=d<245;if(m.userData.treeFull)m.geometry=d<105?m.userData.treeFull:m.userData.treeFar}
+ zone.textContent='SURVIVAL 13  /  '+(running?'LARI  ·  11 m/s':(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||dx||dz)?'JALAN  ·  5 m/s':'DIAM')
+ foot.innerHTML=(watch.inStair(x,z)||watch.inDeck(x,z)?'WATCHTOWER · '+walkHeight(x,z).toFixed(1)+' m<br>':'')+'Kabin utara · '+Math.round(hypot(x,z+110))+' m<br>F · Senter · R · Tengah'
  updateAtmosphere(0,x,y,z);R.render(S,C)
 }
 function clearAt(a,b){
- if(abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
+ if(!watch.permits(x,z,a,b)||abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){for(const t of treeCells.get(cellKey(a+i*12,b+j*12))||[])if(hypot(t[0]-a,t[1]-b)<(t[3]||.25)+.30)return false}return true
 }

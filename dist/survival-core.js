@@ -2,6 +2,7 @@
 (function(root){
 const SLOT={fuse:1,cable:1,large:1,small:1,bandage:1,medkit:2,defib:3,lighter:1,wood:1,charcoal:1,uv:1,decoy:1,dynamite:1};
 const LABEL={fuse:'Sekring',cable:'Kabel',large:'Baterai besar',small:'Baterai kecil',bandage:'Perban',medkit:'Medkit',defib:'Defibrillator',lighter:'Korek',wood:'Kayu kering',charcoal:'Kayu bekas',uv:'Senter UV',decoy:'Pemikat audio',dynamite:'Dynamite'};
+const RADIO_SITE={x:-8,z:8};
 const NEED={fuse:3,cable:3,large:1},dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function rng(seed){return()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
 function person(id){return {id,x:0,z:0,yaw:0,health:100,cold:0,heat:0,bleed:0,injury:false,shock:0,status:'alive',bag:[],hand:null,selected:0,radio:false,radioTime:0,lighterId:null,uv:false,uvPower:100,hidden:false,run:false,moving:false,downTime:0,notice:'Cari tujuh komponen radio.',trust:0};}
@@ -91,7 +92,7 @@ function tick(w,dt,sites){
   if(nearest){e.interest=15;e.lastX=nearest.x;e.lastZ=nearest.z;}
   const decoy=w.decoys.filter(f=>dist(f,e)<250).sort((a,b)=>dist(a,e)-dist(b,e))[0];
   if(decoy){target=decoy;mode='lured';}
-  else if(w.phase==='signal'){target={x:0,z:0};mode='tower';}
+  else if(w.phase==='signal'){target=RADIO_SITE;mode='tower';}
   else if(!target&&e.interest>0){target={x:e.lastX,z:e.lastZ};mode='investigate';}
   if(e.fear>0){let a=e.x-e.fearX,b=e.z-e.fearZ,d=Math.hypot(a,b);if(d<.01){a=1;b=0;d=1}target={x:e.x+a/d*80,z:e.z+b/d*80};mode='flee';e.interest=0;}
   if(!target)target={x:e.homeX+Math.sin(w.elapsed*.045)*45,z:e.homeZ+Math.cos(w.elapsed*.045)*45};
@@ -99,7 +100,7 @@ function tick(w,dt,sites){
   if(d>.5){e.x=clamp(e.x+a/d*Math.min(d,dt*speed),-1490,1490);e.z=clamp(e.z+b/d*Math.min(d,dt*speed),-1490,1490);e.angle=Math.atan2(-a,-b)}
   for(const p of alive)if(p.status==='alive'&&dist(e,p)<3.4&&e.cooldown===0&&e.fear<=0){p.health-=30;p.bleed=45;p.injury=true;e.cooldown=3;note(p,e.name+' menyerang!');if(p.health<=0){p.health=0;p.status='down';p.downTime=0;}}
  }
- if(w.phase==='signal'){let e=w.enemies[0];if(dist(e,{x:0,z:0})>30)w.signal+=dt;else w.signal=Math.max(0,w.signal-dt*.2);if(w.signal>=30){w.signal=30;w.phase='evac';for(const p of alive)note(p,'Bantuan tiba! Lari ke kendaraan evakuasi.');}}
+ if(w.phase==='signal'){let e=w.enemies[0];if(dist(e,RADIO_SITE)>30)w.signal+=dt;else w.signal=Math.max(0,w.signal-dt*.2);if(w.signal>=30){w.signal=30;w.phase='evac';for(const p of alive)note(p,'Bantuan tiba! Lari ke kendaraan evakuasi.');}}
  if(w.phase==='evac'){w.evacTime=Math.max(0,w.evacTime-dt);if(w.evacTime===0)for(const p of players)if(p.status!=='escaped')p.status='dead'}
  if(players.every(p=>['escaped','dead'].includes(p.status)))w.phase=players.some(p=>p.status==='escaped')?'won':'lost';
  if(players.length===1&&players[0].status==='down'&&players[0].shock<=0){let p=players[0];p.status='alive';p.x=p.z=0;p.health=100;p.cold=0;p.heat=0;p.bleed=0;p.injury=false;p.shock=0;note(p,'Kembali ke checkpoint tower.')}
