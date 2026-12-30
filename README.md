@@ -115,3 +115,8 @@ Blackout adds Following Shadow (light repels, 5-second dark/slow), SCP-745, MalO
 SCP source material: [SCP-002](https://scp-wiki.wikidot.com/scp-002), [SCP-1983](https://scp-wiki.wikidot.com/scp-1983), [SCP-280](https://scp-wiki.wikidot.com/scp-280), [SCP-745](https://scp-wiki.wikidot.com/scp-745), [SCP-966](https://scp-wiki.wikidot.com/scp-966), [SCP-1471](https://scp-wiki.wikidot.com/scp-1471), [SCP-939](https://scp-wiki.wikidot.com/scp-939), [SCP-3943](https://scp-wiki.wikidot.com/scp-3943), [SCP-643](https://scp-wiki.wikidot.com/scp-643). Original articles and their credited authors are linked; derivative material is licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). All models are made procedurally for TAIGA; no external models or protected song added.
 
 Test: `node src/event-test.cjs`.
+
+
+### Survival 16.9 – Flashlight direction
+
+The held flashlight and UV light now point their lens forward, away from the player. The light beam itself is unchanged.
