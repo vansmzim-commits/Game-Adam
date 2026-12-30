@@ -58,10 +58,10 @@ function design(floor,cover){
    for(let z=zc-hd+.8;z<zc+hd;z+=1.5)d.rod(DARK,[...at(0,-.12),z],[...at(.9,-.12),z],.055);
   }
   d.box(metal?STEEL:DARK,ridge,top+rise+.07,zc,.3,.12,len);},
- lantern(x,y,z,power=26){d.box(IRON,x,y+.2,z,.22,.06,.22);d.lit(WARM,x,y,z,.15,.28,.15);d.box(IRON,x,y-.17,z,.2,.05,.2);d.light(0xffa54c,power,11,x,y,z+.3)},
+ lantern(x,y,z,power=26){d.box(IRON,x,y+.2,z,.22,.06,.22);d.lit(WARM,x,y,z,.15,.28,.15);d.box(IRON,x,y-.17,z,.2,.05,.2);d.box(IRON,x,y+.24,z-.15,.06,.06,.42);d.light(0xffa54c,power,11,x,y,z+.3)},
  table(x,z,w,l,h=.82){d.box(TRIM,x,floor+h-.05,z,w,.09,l);for(const a of [-1,1])for(const b of [-1,1])d.box(DARK,x+a*(w/2-.07),floor+h/2-.05,z+b*(l/2-.07),.09,h-.08,.09);d.solid(x,z,w/2,l/2);return floor+h},
  bench(x,z,w,l){d.box(TRIM,x,floor+.42,z,w,.08,l);for(const s of [-1,1])d.box(DARK,x+(w>l?s*(w/2-.1):0),floor+.2,z+(w>l?0:s*(l/2-.1)),w>l?.1:w*.8,.4,w>l?l*.8:.1)},
- bed(x,z,s=1){d.box(DARK,x,floor+.25,z,1.05,.32,2);d.box(0x8b9088,x,floor+.48,z,1,.16,1.92);d.box(0x58665a,x,floor+.57,z+s*.25,1.03,.1,1.35);d.box(0xa9aea2,x,floor+.6,z-s*.72,.8,.14,.4);d.solid(x,z,.54,1.02);return floor+.63},
+ bed(x,z,s=1){d.box(DARK,x,floor+.2,z,1.05,.42,2);d.box(0x8b9088,x,floor+.48,z,1,.16,1.92);d.box(0x58665a,x,floor+.57,z+s*.25,1.03,.1,1.35);d.box(0xa9aea2,x,floor+.6,z-s*.72,.8,.14,.4);d.solid(x,z,.54,1.02);return floor+.63},
  shelf(axis,x,z,w,levels=[.45,1.05,1.65],o={}){const {deep=.45,c=TRIM,post=DARK,top=.35}=o,W=axis==='x'?w:deep,L=axis==='x'?deep:w,h=levels.at(-1)+top;
   for(const a of [-1,1])for(const b of [-1,1])d.box(post,x+a*(W/2-.04),floor+h/2,z+b*(L/2-.04),.08,h,.08);for(const y of levels)d.box(c,x,floor+y-.03,z,W,.06,L);d.solid(x,z,W/2,L/2)},
  stove(x,z,top){d.box(IRON,x,floor+.45,z,.7,.7,.6);d.box(0x24282a,x,floor+.84,z,.8,.08,.7);d.lit(0xff7a2c,x,floor+.42,z+.31,.3,.16,.03);d.rod(IRON,[x,floor+.85,z],[x,top,z],.1);d.solid(x,z,.4,.35)},
@@ -86,7 +86,7 @@ function main(){const d=design(6.2,true),D=6.2,Z=8;
  d.room(-2.5,2.5,Z-2.5,Z+2.5,D);
  // Desk, chest, bed and floor inside the tower room.
  for(const p of [[-1.0,D+.91,Z-1.6],[-1.85,D+.91,Z-1.55],[1.42,D+.73,Z+1.6],[-1.35,D+.7,Z+1.2],[-1.35,D+.7,Z+1.85],[.15,D,Z+1.95],[-2.05,D,Z-.35],[-.75,D,Z-.55]])d.spot(...p);
- d.rod(IRON,[-1.9,D+3.2,Z+1.7],[-1.9,D+5.1,Z+1.7],.17);d.box(IRON,-1.9,D+5.15,Z+1.7,.5,.1,.5);
+ d.rod(IRON,[-1.9,D+3.5,Z+1.7],[-1.9,D+5.1,Z+1.7],.17);d.box(IRON,-1.9,D+5.15,Z+1.7,.5,.1,.5);
  // Woodshed, supply crates and chopping block in the clearing.
  for(const x of [7.1,9.9])for(const z of [2.7,4.5])d.rod(DARK,[x,0,z],[x,z<3?1.95:2.35,z],.09);
  for(let i=0;i<8;i++)d.box(i%3===1?SNOW:OLD[i%3],7+i*.43,2.25,3.6,.42,.09,2.5,-.2,0,0);
@@ -107,12 +107,12 @@ function basic(cols,m){const d=design(.45,true),hw=4,hd=3.2,top=3.35,rise=2.15;
  for(const k of front)if(!k.door)d.window('x',hd,k);d.window('x',-hd,back[0]);
  d.box(TRIM,0,top-.02,hd+.06,2*hw+.2,.2,.16);d.frame('x',hd,0,1.3,2.17);d.roof(hw,hd,top,rise);
  for(let i=0;i<3;i++)d.box(WOOD[i],0,.36-i*.14,hd+.35+i*.33,1.9,.09,.34);for(const s of [-1,1])d.box(DARK,s*.98,.17,hd+.62,.1,.34,1);d.plat(0,hd+.5,.95,.55,.3);
- d.lantern(0,2.95,hd+.28);d.box(STONE,m*2.3,4.9,-1.4,.62,2.6,.62);d.box(IRON,m*2.3,6.25,-1.4,.75,.12,.75);
+ d.lantern(0,2.95,hd+.28);d.box(STONE,m*2.3,5.17,-2.55,.62,2.1,.62);d.box(IRON,m*2.3,6.25,-2.55,.75,.12,.75);
  d.door({x:0,z:hd,axis:'x',w:1.3});d.room(-hw,hw,-hd,hd);d.plat(0,0,hw,hd+.1,.45);
- const by=d.bed(m*-3.25,-1.95),ty=d.table(m*-.6,-2.6,1.7,.75);d.stove(m*2.3,-2.55,4);d.shelf('z',m*3.65,.2,2.2);d.bench(m*-.6,-1.75,1.3,.35);d.rug(0,.6,2.4,1.7,0x5c3a33);
+ const by=d.bed(m*-3.25,-1.95),ty=d.table(m*-.6,-2.6,1.7,.75);d.stove(m*2.3,-2.55,4.3);d.shelf('z',m*3.65,.2,2.2);d.bench(m*-.6,-1.75,1.3,.35);d.rug(0,.6,2.4,1.7,0x5c3a33);
  d.crate(m*-3.3,2.3,.8,.45,TRIM,.1);
  for(const [x,y,z] of [[-.2,ty,-2.6],[-1.05,ty,-2.55],[-3.25,by,-1.5],[-3.3,1.25,2.3],[3.65,1.5,.75],[3.65,1.5,-.35],[3.65,.9,.75],[3.65,.9,-.35],[-3.2,.45,.6],[2.4,.45,2.3],[-1.9,.45,2.4]])d.spot(m*x,y,z);
- d.light(0xffae5a,20,9,0,2.6,-.4);d.rod(IRON,[0,2.85,-.4],[0,5.4,-.4],.02);d.lit(WARM,0,2.7,-.4,.16,.24,.16);
+ d.light(0xffae5a,20,9,0,2.6,-.4);d.rod(IRON,[0,2.85,-.4],[0,5.52,-.4],.02);d.lit(WARM,0,2.7,-.4,.16,.24,.16);
  d.rocks([[-hw-.4,hd,.6],[hw+.4,hd+.1,.55],[-hw-.3,-hd,.5],[hw+.3,-hd,.65]]);return d.def}
 
 // 02 Ruined cabin: frame, beams and roof debris. Not a hiding place, but the front door still swings.
@@ -146,7 +146,7 @@ function supply(){const d=design(.14,true),hw=9,hd=6.5,zc=-3,top=4.9,rise=3,fx=1
   d.rod(TRIM,[s*2.4,top,F+.14],[s*.2,top+rise-.6,F+.14],.1);d.box(TRIM,s*2.05,1.85,F+.05,.26,3.6,.3);d.box(TRIM,s*5.5,top/2,F+.08,.26,top,.24);d.box(TRIM,s*hw,top/2,F+.08,.3,top,.3)}
  d.box(TRIM,0,3.7,F+.06,4.4,.26,.32);d.box(TRIM,0,top,F+.08,2*hw,.24,.24);
  d.roof(hw,hd,top,rise,{cols:[0x5d5552,RUST,0x5e666b,0x6b5148,0x505a60],metal:true,snow:.4,strip:.5,zc,over:.7,front:.7});
- for(const s of [-1,1]){d.box(DARK,s*.95,top+rise+.12,zc,.12,.6,2*hd-1.6);d.box(0x5e666b,s*.62,top+rise+.68,zc,1.45,.1,2*hd-.9,0,0,-s*.38);d.box(SNOW,s*.6,top+rise+.76,zc-s*1.6,1.2,.06,5,0,0,-s*.38)}
+ for(const s of [-1,1]){d.box(DARK,s*.95,top+rise+.2,zc,.12,.9,2*hd-1.6);d.box(0x5e666b,s*.62,top+rise+.68,zc,1.45,.1,2*hd-.9,0,0,-s*.38);d.box(SNOW,s*.6,top+rise+.76,zc-s*1.6,1.2,.06,5,0,0,-s*.38)}
  for(let i=0;i<4;i++)d.rod(DARK,[-hw,top-.1,B+1.6+i*3.2],[hw,top-.1,B+1.6+i*3.2],.13);
  d.door({x:0,z:F,axis:'x',w:3.8,h:3.4,leaves:2,kind:'barn',swing:1,open:1.7,y:.14});
  // Anti-climb steel fence: close mesh, posts and an angled wire top.
@@ -167,9 +167,9 @@ function supply(){const d=design(.14,true),hw=9,hd=6.5,zc=-3,top=4.9,rise=3,fx=1
   d.spot(s*7.65,.64,z+.9);d.spot(s*7.65,1.39,z-.6)}
  d.pallet(-3.2,-7.5,2.2,2,1.1);d.pallet(3.2,-7.5,2.2,2,1.1,true);d.pallet(-3.6,-2.6,1.8,1.6,.8);d.pallet(3.6,-2.6,1.8,1.6,.8);
  const ty=d.table(0,-8.7,2.4,.8);d.spot(-.6,ty,-8.7);d.spot(.6,ty,-8.7);d.spot(-3.6,.98,-2.6);d.spot(3.6,.98,-2.6);
- for(const [x,y,z] of [[0,3.95,F+.35],[-hw-.35,3.1,-3],[hw+.35,3.1,-3]]){d.box(IRON,x,y+.12,z,.42,.1,.42);d.lit(WARM,x,y,z,.24,.13,.24)}
+ for(const [x,y,z] of [[0,3.95,F+.35],[-hw-.35,3.1,-3],[hw+.35,3.1,-3]]){if(x)d.box(IRON,x-Math.sign(x)*.17,y+.2,z,.45,.06,.06);else d.box(IRON,x,y+.2,z-.17,.06,.06,.45);d.box(IRON,x,y+.12,z,.42,.1,.42);d.lit(WARM,x,y,z,.24,.13,.24)}
  d.def.doors.reverse(); // door i leads into room i: gate, then warehouse
- d.light(0xffa54c,60,16,0,3.6,F+1.2);d.light(0xffb465,70,18,0,4.3,-3);d.lit(WARM,0,4.6,-3,.7,.08,.22);d.light(0xffa54c,34,14,3.2,3.3,fz-.6);d.box(IRON,2.6,3.65,fz,.3,.12,.3);d.lit(WARM,2.6,3.56,fz-.05,.2,.08,.2);
+ d.light(0xffa54c,60,16,0,3.6,F+1.2);d.light(0xffb465,70,18,0,4.3,-3);d.lit(WARM,0,4.6,-3,.7,.08,.22);for(const x of [-.25,.25])d.rod(IRON,[x,4.6,-3],[x,7.75,-3],.025);d.light(0xffa54c,34,14,3.2,3.3,fz-.6);d.box(IRON,2.6,3.65,fz,.3,.12,.3);d.lit(WARM,2.6,3.56,fz-.05,.2,.08,.2);
  return d.def}
 
 // 05 Armory cabin: steel-reinforced walls, iron door, barred windows and storage racks.
@@ -188,14 +188,14 @@ function armory(){const d=design(.5,true),hw=4.3,hd=3.4,top=3.5,rise=1.75,cols=[
  d.roof(hw,hd,top,rise,{cols:[0x5d5552,RUST,0x5e666b,0x505a60],metal:true,snow:.4});
  for(let i=0;i<14;i++)d.box(i%4===1?SNOW:[RUST,0x5e666b,0x5d5552][i%3],-3.25+i*.5,3.13,hd+1.35,.49,.08,2.75,.17,0,0);for(const s of [-1,1]){d.box(DARK,s*3,1.75,hd+2.35,.24,2.6,.24);d.rod(DARK,[s*3,2.2,hd+2.35],[s*2.2,2.9,hd+2.35],.08);d.solid(s*3,hd+2.35,.14,.14)}d.box(DARK,0,2.95,hd+2.4,6.5,.2,.2);
  for(const x of [-2.7,-2.15]){d.box(0x4d5747,x,1.45,hd+.55,.52,1.9,.55);d.box(IRON,x+.16,1.5,hd+.84,.04,.18,.04);for(let i=0;i<3;i++)d.box(0x3a4236,x,2.1-i*.08,hd+.83,.3,.03,.02)}d.solid(-2.42,hd+.5,.56,.32);d.crate(-1.45,hd+.75,.72,.5,TRIM,.05);
- d.box(STONE,-1.9,5.5,-1.2,.6,1.2,.6);d.box(IRON,-1.9,6.15,-1.2,.72,.1,.72);d.lantern(0,3.0,hd+.35,24);
+ d.box(STONE,-1.9,5.23,-1.2,.6,1.74,.6);d.box(IRON,-1.9,6.15,-1.2,.72,.1,.72);d.lantern(0,3.0,hd+.35,24);
  d.door({x:0,z:hd,axis:'x',w:1.35,kind:'steel',h:2.2});d.room(-hw,hw,-hd,hd);
  // Workbench, ammunition boxes, lockers and empty weapon racks.
  const ty=d.table(0,-2.85,2.8,.8,.9);for(const x of [-.95,.0,.95])d.spot(x,ty,-2.85);
  for(const s of [-1,1]){d.box(0x5d4c3b,s*4.08,1.9,-.1,.1,1.7,3.6);for(const y of [1.25,2.2])d.box(IRON,s*3.98,y,-.1,.16,.09,3.5);for(let i=0;i<8;i++)d.box(IRON,s*3.9,2.27,-1.6+i*.43,.2,.12,.05);d.box(0x4c573f,s*3.75,.72,-.1,.7,.42,3.2);d.box(IRON,s*3.75,.94,-.1,.73,.04,3.24);d.solid(s*3.75,-.1,.37,1.62);for(const z of [-1.2,0,1])d.spot(s*3.7,.97,z)}
  for(const s of [-1,1]){for(let i=0;i<2;i++)d.box(0x4d5747,s*(3.3+i*.56),1.45,-3,.53,1.9,.55);d.solid(s*3.58,-3,.56,.3)}
  d.crate(-2.9,2.6,.7,.5,0x4c573f,0);d.crate(2.9,2.6,.7,.5,0x4c573f,0);d.spot(-2.9,1.2,2.6);d.spot(2.9,1.2,2.6);
- d.light(0xffd9a0,20,9,0,2.9,-.4);d.box(IRON,0,3.1,-.4,1.1,.08,.2);d.lit(0xffe0b0,0,3.04,-.4,.95,.05,.12);return d.def}
+ d.light(0xffd9a0,20,9,0,2.9,-.4);d.box(IRON,0,3.1,-.4,1.1,.08,.2);for(const x of [-.4,.4])d.rod(IRON,[x,3.1,-.4],[x,5.05,-.4],.02);d.lit(0xffe0b0,0,3.04,-.4,.95,.05,.12);return d.def}
 
 // 06 False cabin: ordinary from afar, wrong up close. Leaning windows, bowed walls, off-centre ridge and roots.
 // No SCP behaviour is attached yet; it behaves as a normal cabin.
@@ -205,7 +205,7 @@ function falseCabin(){const d=design(.45,true),hw=3.9,hd=3.1,top=3.15,rise=2.1,r
  d.window('x',hd,front[1],{tilt:-.07});d.window('z',-hw,left[0],{tilt:.17,glow:0x59636a});d.window('z',hw,right[0],{tilt:-.12});
  for(let i=0;i<5;i++){const x=1.5+i*.25;d.rod(ROOT,[x,1.3,hd-.12],[x+.12*sin(i*2),2.1+.12*(i%3),hd-.12],.018)}
  for(const a of [-1,1])for(const b of [-1,1])d.box(TRIM,a*hw,1.6,b*hd,.28,3.2,.28,0,0,a*.03);
- d.frame('x',hd,-.75,1.3,2.17);d.roof(hw,hd,top,rise,{ridge,snow:.35});d.box(0x6b4a40,-2,5,-.9,.75,1.7,.7,0,0,.05);d.box(STONE,-2,5.88,-.9,.9,.14,.85,0,0,.05);
+ d.frame('x',hd,-.75,1.3,2.17);d.roof(hw,hd,top,rise,{ridge,snow:.35});d.box(0x6b4a40,-2,4.9,-.9,.75,1.94,.7,0,0,.05);d.box(STONE,-2,5.88,-.9,.9,.14,.85,0,0,.05);
  for(let i=0;i<2;i++)d.box(STONE,-.75,.3-i*.16,hd+.42+i*.42,1.7-i*.1,.2,.46);d.plat(-.75,hd+.55,.85,.5,.3);d.lantern(-.75,2.98,hd+.3);
  d.door({x:-.75,z:hd,axis:'x',w:1.3});d.room(-hw,hw,-hd,hd);d.plat(0,0,hw,hd+.1,.45);
  // Roots grip the walls and the underside of the floor.
@@ -215,12 +215,11 @@ function falseCabin(){const d=design(.45,true),hw=3.9,hd=3.1,top=3.15,rise=2.1,r
  vine([[L,0,2.6],[L,.9,1.9],[L,1.0,-.2],[L,1.7,-1],[L,2.5,-.9],[L,3.1,-1.6]],.13);vine([[L,1.7,-1],[L,2,-1.9],[L,2.7,-2.4]],.08);vine([[L,1,.1],[L,.7,-1.6],[L,.2,-2.8]],.09);
  vine([[E,0,-2.6],[E,1,-1.8],[E,1.2,.2],[E,2.2,1.2],[E,2.6,2.6]],.13);vine([[E,1.2,.2],[E,.7,1.6],[E,0,2.7]],.09);vine([[E,2.2,1.2],[E,3,.6]],.07);
  for(let i=0;i<26;i++){const a=i*2*PI/26+d.r()*.15,x=clamp(cos(a)*5.6,-hw,hw),z=clamp(sin(a)*4.6,-hd,hd);if(z>hd-.1&&abs(x+.75)<1.2)continue;vine([[x*.9,.42,z*.9],[x*1.1,.2,z*1.12],[x*(1.2+d.r()*.18),-.1,z*(1.25+d.r()*.22)]],.12)}
- // The room looks lived-in, except for the table on the ceiling and roots in the corner.
+ // The room looks lived-in, except for the roots in the corner.
  const by=d.bed(-3.15,-1.95),ty=d.table(.9,-2.55,1.8,.75);d.shelf('z',3.55,.7,2.2);d.rug(-.4,.5,2.2,1.6,0x3f3431);d.crate(-3.2,2.2,.8,.45,TRIM,.2);
- d.box(TRIM,1.1,4.05,.3,1.5,.08,.8,0,.3,.06);for(const a of [-1,1])for(const b of [-1,1])d.box(DARK,1.1+a*.6,3.68,.3+b*.28,.08,.7,.08,0,.3,.06);
  vine([[3.7,.45,-2.9],[3.2,1.2,-2.7],[3.4,2.2,-2.8],[2.6,3,-2.6],[1.6,3.6,-1.6],[1,4.1,.2]],.12);vine([[3.2,1.2,-2.7],[2.2,.55,-2.3],[1.6,.48,-1.4]],.07);
  for(const [x,y,z] of [[.4,ty,-2.55],[1.3,ty,-2.55],[-3.15,by,-1.5],[-3.2,1.25,2.2],[3.55,1.5,1.2],[3.55,1.5,.15],[3.55,.9,1.2],[3.55,.9,.15],[-3.1,.45,.5],[2.2,.45,2.4],[-1.5,.45,-2.3]])d.spot(x,y,z);
- d.light(0xffa04a,17,9,-.4,2.5,-.6);d.lit(WARM,-.4,2.55,-.6,.15,.22,.15);d.rod(IRON,[-.4,2.65,-.6],[-.4,4.3,-.6],.02);d.rocks([[-4.4,3.2,.6],[4.3,3.3,.5],[-.2,-3.7,.55]]);return d.def}
+ d.light(0xffa04a,17,9,-.4,2.5,-.6);d.lit(WARM,-.4,2.55,-.6,.15,.22,.15);d.rod(IRON,[-.4,2.65,-.6],[-.4,4.75,-.6],.02);d.rocks([[-4.4,3.2,.6],[4.3,3.3,.5],[-.2,-3.7,.55]]);return d.def}
 
 // 07 Lake cabin: porch on stilts above the bank, stairs and a small dock into the river.
 function lake(){const d=design(.55,true),hw=3.5,hd=3,top=3.3,rise=2.35,F=.55,pz=5.6,dy=-.5;
@@ -249,7 +248,7 @@ function lake(){const d=design(.55,true),hw=3.5,hd=3,top=3.3,rise=2.35,F=.55,pz=
  d.lantern(.45,2.45,hd+.25,24);d.door({x:-.6,z:hd,axis:'x',w:1.3});d.room(-hw,hw,-hd,hd);
  const by=d.bed(-2.8,-1.9),ty=d.table(-.3,-2.45,1.7,.75);d.shelf('z',3.15,1.1,2);d.crate(-2.85,2.2,.75,F,TRIM,.1);d.rug(-.3,.4,2.2,1.5,0x35505a);
  for(const [x,y,z] of [[.2,ty,-2.45],[-.75,ty,-2.45],[-2.8,by,-1.45],[-2.85,1.3,2.2],[3.15,1.6,1.55],[3.15,1.6,.65],[3.15,1,1.55],[3.15,1,.65],[-2.8,F,.4],[1.5,F,2.35],[1.3,F,-1.2]])d.spot(x,y,z);
- d.light(0xffae5a,19,9,0,2.7,-.3);d.lit(WARM,0,2.75,-.3,.15,.22,.15);d.rod(IRON,[0,2.85,-.3],[0,5.5,-.3],.02);
+ d.light(0xffae5a,19,9,0,2.7,-.3);d.lit(WARM,0,2.75,-.3,.15,.22,.15);d.rod(IRON,[0,2.85,-.3],[0,5.68,-.3],.02);
  d.rocks([[-3.8,6.6,1],[-2.2,6.9,1.2],[-.6,6.8,1],[.5,7.4,.8],[4.4,6.8,1.1],[5.4,6.1,.9],[-5.2,6.2,.9]]);return d.def}
 
 const designs={main:main(),basic:basic(GREEN,1),basic2:basic(BROWN,-1),ruined:ruined(),supply:supply(),armory:armory(),false:falseCabin(),lake:lake()};

@@ -31,7 +31,7 @@ function h(x,z){
  if(z<=0&&z>=-110)y*=min(1,max(0,(abs(x)-5)/18));
  for(const s of sites){if(!s.id)continue;const f=min(1,max(0,(hypot(x-s[0],z-s[1])-s.flat)/16));if(f<1){y=y*f+s.y*(1-f);break}}
  return river&&river.edge<TaigaRiver.BANK?min(y,TaigaRiver.channel(river)):y}
-for(const s of sites)if(s.id){const river=TaigaRiver.sample(s[0],s[1]);s.y=s.type==='lake'?river.y+TaigaRiver.BANK_HEIGHT:TaigaRiver.carve(river,raw(s[0],s[1]))}
+for(const s of sites)if(s.id){const river=TaigaRiver.sample(s[0],s[1]);s.y=s[0]===0?0:s.type==='lake'?river.y+TaigaRiver.BANK_HEIGHT:TaigaRiver.carve(river,raw(s[0],s[1]))}
 const riverEdge=(x,z)=>TaigaRiver.sample(x,z)?.edge??1e4;
 function path(x,z){let d=1e4;for(let [a,b] of sites.slice(1)){let t=max(0,min(1,(x*a+z*b)/(a*a+b*b)));d=min(d,hypot(x-a*t,z-b*t))}return d}
 const terrainMaterial=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1});
