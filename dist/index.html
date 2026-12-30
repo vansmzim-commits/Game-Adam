@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Taiga • Adam</title>
 <style>*{touch-action:none;user-select:none}body{margin:0;overflow:hidden;color:white;background:#142739;font:14px system-ui}header,footer,button,#pad{position:fixed}header{left:5%;top:5%;text-shadow:0 2px 7px #112538}b{font-size:21px;letter-spacing:5px}small{display:block;letter-spacing:2px;margin-top:5px}button,#pad{border:1px solid #ffffff66;background:#102536aa;color:white;border-radius:30px;padding:12px 17px;cursor:pointer}button{right:4%;top:5%}#pad{bottom:6%;left:5%;width:106px;height:106px;padding:0;border-radius:50%;background:#11273344}i{position:absolute;inset:32px;background:#fffc;border-radius:100%}footer{bottom:6%;right:4%;padding:10px 15px;background:#0a2034b0;border-radius:14px;text-align:right;max-width:48%}@media(pointer:fine){#pad{display:none}}header,footer{pointer-events:none}#menu{position:fixed;inset:0;z-index:2;background:linear-gradient(120deg,#081b33f5,#17455fba);display:grid;place-content:center;text-align:center;padding:20px}#menu[hidden]{display:none}h1{letter-spacing:.22em;font-size:clamp(42px,9vw,100px);margin:8px 0}p{line-height:1.8;color:#d9efff}#menu button{position:static;background:#ffc278;color:#132a40;font-weight:bold;font-size:16px;margin:16px auto;padding:15px 44px}#zone{max-width:51vw}#aim{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:white;box-shadow:0 0 4px #112233;pointer-events:none}</style>
 <header><b>TAIGA</b><small id=zone>HUTAN UTARA</small></header><button id=reset>Peta</button><div id=pad><i></i></div><footer>Geser layar untuk melihat<br>Gunakan tuas atau WASD</footer>
-<div id=aim hidden></div><section id=menu><small>ADAM &nbsp; / &nbsp; SURVIVAL 16</small><h1>TAIGA</h1><small>BOREAL FOREST &nbsp; / &nbsp; 9 KM²</small><p>WASD · 5 blok/detik · Shift · 11 blok/detik<br>Spasi · Lompat · F Senter<br>Gerakkan mouse untuk melihat · M untuk peta<br>Esc untuk melepas mouse · R dua kali untuk kembali ke tower tanpa barang</p><button id=start>Masuk hutan</button><button id=coop>Co-op · 3 pemain</button><small><a href="bestiary.html">Galeri karakter 3D</a> · <a href="props.html">Galeri perlengkapan 3D</a> · <a href="trees.html">Galeri pohon 3D</a></small><small><a href="latihan.html">Buka dataran uji</a></small></section><div id=touch><button id=sprint>Lari</button><button id=hop>Lompat</button></div>
+<div id=aim hidden></div><section id=menu><small>ADAM &nbsp; / &nbsp; SURVIVAL 16</small><h1>TAIGA</h1><small>BOREAL FOREST &nbsp; / &nbsp; 9 KM²</small><p>WASD · 5 blok/detik · Shift · 11 blok/detik<br>Spasi · Lompat · F Senter<br>Gerakkan mouse untuk melihat · M untuk peta<br>Esc untuk melepas mouse · R dua kali untuk kembali ke tower tanpa barang</p><button id=start>Masuk hutan</button><button id=coop>Main bersama · akun</button><small><a href="bestiary.html">Galeri karakter 3D</a> · <a href="props.html">Galeri perlengkapan 3D</a> · <a href="trees.html">Galeri pohon 3D</a></small><small><a href="latihan.html">Buka dataran uji</a></small></section><div id=touch><button id=sprint>Lari</button><button id=hop>Lompat</button></div>
 <section id=energy>STAMINA <meter max=100 value=100></meter><span id=pct></span></section>
 <div id=settings><label>Sensitivitas <output id=rate></output> <input type=range min=10 max=120 value=50 id=sense></label></div>
 <style>#settings,#energy,#touch{position:fixed;z-index:1;background:#091e31cc;border-radius:14px;padding:8px 12px;font-size:12px}#settings{right:3%;top:15%}#energy{left:4%;top:15%}meter{width:85px;margin:0 7px}input{vertical-align:middle;width:90px}#touch{bottom:6%;right:3%;display:none}#touch button{position:static}@media(pointer:coarse){#touch{display:block}footer{bottom:24%}}@media(max-width:650px){#settings{top:22%}#energy{top:15%}}#menu{overflow:auto;touch-action:pan-y}</style>
@@ -37,15 +37,33 @@
 </div>
 <section id="endScreen" hidden><h2 id="endTitle"></h2><p id="endText"></p><button id="retry">Ronde baru</button></section>
 <section id="npcPanel" hidden><h2>Penjelajah yang tersesat</h2><p>“Aku mengenal jalan ini. Apa kau akan menolongku?”</p><button data-dialog="help">Bantu dan bicara baik-baik</button><button data-dialog="ignore">Tolak</button></section>
-<section id="netPanel" hidden><h2>Co-op · koneksi teman</h2><p>Host membuat kode undangan, teman menempel kode dan membuat jawaban, lalu host menerima jawaban. Maksimal 3 pemain. Koneksi langsung WebRTC mungkin memerlukan jaringan yang sama; tidak ada relay server.</p><button id="makeOffer">Buat undangan</button><button id="makeAnswer">Jawab undangan</button><button id="acceptAnswer">Terima jawaban</button>
+<style>
+#netPanel{max-height:92vh;overflow:auto;touch-action:pan-y}#netPanel [hidden]{display:none}
+#onlineBox label{display:block;margin:8px 0;font-size:12px}#onlineBox input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border-radius:6px;border:1px solid #6b7f93;background:#17283b;color:#fff;font:16px system-ui;user-select:text;touch-action:auto}
+#onlineBox h3{margin:16px 0 4px;font-size:15px}#onlineBox button:disabled{opacity:.5;cursor:wait}#onlineBox .quiet{background:none;border-color:transparent;text-decoration:underline;padding:8px}
+#roomCode{display:block;font:bold 34px ui-monospace,monospace;letter-spacing:.2em;color:#ffdba2;margin:8px 0;user-select:text}#roomPlayers{margin:6px 0;padding-left:18px;line-height:1.7}
+#accountMessage{min-height:1.5em;color:#bfe0c8}#accountMessage.bad{color:#ffb3a6}#netPanel details{margin:12px 0;border-top:1px solid #ffffff2b;padding-top:10px}#netPanel summary{cursor:pointer;font-size:13px}
+</style>
+<section id="netPanel" hidden><h2>Main bersama</h2>
+<div id="onlineBox">
+<p data-online="off">Akun online belum diaktifkan di game ini. Sementara itu, pakai kode manual di bawah.</p>
+<p data-online="loading">Menghubungi layanan akun...</p>
+<form id="accountForm" data-online="login"><p>Masuk untuk bermain dengan teman, maksimal 3 pemain. Belum punya akun? Isi juga nama pemain, lalu tekan Daftar.</p>
+<label>Email<input id="accEmail" type="email" autocomplete="email" maxlength="200"></label><label>Password (minimal 8 karakter)<input id="accPassword" type="password" autocomplete="current-password" maxlength="200"></label><label>Nama pemain (hanya untuk daftar)<input id="accName" autocomplete="nickname" maxlength="16"></label>
+<button value="login">Masuk</button><button value="signup">Daftar</button><button type="button" class="quiet" id="forgot">Lupa password</button></form>
+<form id="nameForm" data-online="name"><label>Nama pemain<input id="newName" autocomplete="nickname" maxlength="16"></label><button>Simpan nama</button><button type="button" class="quiet logout">Keluar akun</button></form>
+<div data-online="ready"><p>Masuk sebagai <b id="accountName" style="font-size:inherit;letter-spacing:0"></b> <button type="button" class="quiet logout" id="logout">Keluar akun</button></p>
+<div id="roomIdle"><button id="makeRoom">Buat room</button><form id="joinForm"><label>Punya kode dari teman?<input id="joinCode" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="Kode room"></label><button>Gabung</button></form></div>
+<div id="roomActive"><span id="roomCode"></span><p id="roomRole"></p><ul id="roomPlayers"></ul><button id="copyRoom">Salin kode</button><button id="closeRoom">Tutup room</button><button id="leaveRoom">Keluar room</button></div></div>
+<p id="accountMessage" role="status"></p></div>
+<details><summary>Tanpa akun: kode manual</summary><p>Host membuat kode undangan, teman menempel kode dan membuat jawaban, lalu host menerima jawaban. Maksimal 3 pemain. Koneksi langsung WebRTC mungkin memerlukan jaringan yang sama; tidak ada relay server.</p><button id="makeOffer">Buat undangan</button><button id="makeAnswer">Jawab undangan</button><button id="acceptAnswer">Terima jawaban</button>
 <label>Kode masuk<textarea id="netInput" placeholder="Tempel kode dari teman"></textarea></label><label>Kode keluar<textarea readonly id="netOutput" placeholder="Salin kode ke teman"></textarea></label>
-<button id="copyCode">Salin kode</button><button id="closeNet">Kembali</button><p id="netMessage">Belum tersambung.</p></section>
-
+<button id="copyCode">Salin kode</button><p id="netMessage">Belum tersambung.</p></details><button id="closeNet">Kembali</button></section>
 
 <style>body{background:#102437}#menu{background:linear-gradient(90deg,#071927dc,#12334540),linear-gradient(0deg,#0d253c70,transparent);text-shadow:0 2px 15px #08243e}#menu a{color:white}#menu h1{letter-spacing:.14em}#menu button{box-shadow:0 3px 25px #121c3460}#map{position:fixed;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);width:min(70vw,65vh);border:3px solid #fff;border-radius:16px}#reset{z-index:2}#menu{z-index:5}#coord{white-space:pre}#coord,#energy,footer,#settings{border:1px solid #ffffff33}#energy{top:13%}#coord{top:19%!important}#settings{top:13%}#aim{pointer-events:none}#menu small{font-weight:bold}@media(max-width:680px){#settings{top:auto;bottom:2%}#touch,#pad{bottom:10%}#coord{top:20%!important}#menu p{font-size:12px}footer{bottom:29%}}@media(max-height:500px){#menu{display:block}#menu[hidden]{display:none}#menu h1{font-size:30px}#energy,#settings{top:21%}#coord{top:32%!important}}</style>
 <canvas id=map width=600 height=600 hidden></canvas><canvas id=forest></canvas>
 <script src=three.js></script><script>const can=document.getElementById('forest');window.onerror=()=>{if(window.taigaWorldReady)return;document.getElementById("menu").hidden=false;document.querySelector("#menu p").textContent="Grafis 3D belum tersedia. Aktifkan akselerasi grafis di browser untuk masuk hutan.";document.getElementById('start').innerText='Buka dataran uji';document.getElementById('start').onclick=()=>location.href='latihan.html'}</script>
-<script src=tree-assets-v14.js></script><script src=watchtower-v16.js></script><script src=river-v16.js></script><script src=cabins-v16.js></script><script src=world-v16.js></script><script src=survival-core-v16b.js></script><script src=creatures-v15.js></script><script src=props-v12.js></script><script src=survival-audio-v15.js></script><script>if(window.taigaWorldReady){
+<script src=tree-assets-v14.js></script><script src=watchtower-v16.js></script><script src=river-v16.js></script><script src=cabins-v16.js></script><script src=world-v16.js></script><script src=survival-core-v16b.js></script><script src=creatures-v15.js></script><script src=props-v12.js></script><script src=survival-audio-v15.js></script><script src=firebase-config.js></script><script>if(window.taigaWorldReady){
 let air=0,fly=null,stamina=100,tired=false,running=false,askJump=false
 function move(dt,u,v,shift,scale=1){
  let len=Math.hypot(u,v),run=!!(len&&shift&&!tired)
@@ -200,13 +218,13 @@ function renderHUD(){
  get('objective').textContent=session.phase==='search'?'Cari komponen di dalam kabin. T untuk pasang di generator dekat menara radio.':session.phase==='signal'?'Jauhkan Wendigo dari tower · sinyal '+Math.floor(session.signal)+'/30 dtk':session.phase==='evac'?'Kendaraan tiba · '+Math.round(core.dist(p,session.evac))+' m · '+Math.ceil(session.evacTime)+' dtk. Tekan E saat dekat.':session.phase==='won'?'Evakuasi berhasil.':'Ronde berakhir.';
  let inv=get('inventory');inv.replaceChildren();let idx=0;for(let i=0;i<p.bag.length;i++){let item=p.bag[i],slot=document.createElement('div');slot.className='slot'+(i===p.selected?' active':'');slot.style.width=(72*core.SLOT[item.type]+(core.SLOT[item.type]-1)*5)+'px';slot.textContent=core.LABEL[item.type]+(item.type==='lighter'?' · '+Math.ceil((item.fuel??300)/3)+'%':'');let k=document.createElement('b');k.textContent=(i+1)+' · '+core.SLOT[item.type]+' slot';slot.prepend(k);inv.append(slot);idx+=core.SLOT[item.type]}while(idx<4){let slot=document.createElement('div');slot.className='slot';slot.textContent='—';inv.append(slot);idx++}if(p.hand){let slot=document.createElement('div');slot.className='slot hand'+(p.selected===p.bag.length?' active':'');slot.textContent='5 · Tangan: '+core.LABEL[p.hand.type]+(p.hand.type==='lighter'?' · '+Math.ceil((p.hand.fuel??300)/3)+'%':'');inv.append(slot)}
  const target=core.reach(session,p);let item=target?.item,hint='';let peer=Object.values(session.players).find(a=>a.id!==localId&&['dead','down'].includes(a.status)&&core.dist(a,p)<3);
- if(session.phase==='evac'&&core.dist(p,session.evac)<5)hint='E · Naik kendaraan';else if(peer)hint='E · Tolong teman';else if(target?.door)hint='E · '+(target.open?'Tutup ':'Buka ')+(target.door.kind==='gate'?'gerbang':'pintu');else if(item)hint='E · Ambil '+core.LABEL[item.type];else if(core.nearTower(p))hint='T · Pasang komponen  |  B · Istirahat di watchtower';
+ if(session.phase==='evac'&&core.dist(p,session.evac)<5)hint='E · Naik kendaraan';else if(peer)hint='E · Tolong '+(peer.name||'teman');else if(target?.door)hint='E · '+(target.open?'Tutup ':'Buka ')+(target.door.kind==='gate'?'gerbang':'pintu');else if(item)hint='E · Ambil '+core.LABEL[item.type];else if(core.nearTower(p))hint='T · Pasang komponen  |  B · Istirahat di watchtower';
  else if(core.dist(p,session.npc)<5)hint='N · Bicara';else if(core.nearCover(p))hint='H · Bersembunyi';get('hint').hidden=!hint;get('hint').textContent=hint;
  if(p.notice!==noticeText){noticeText=p.notice;noticeUntil=performance.now()+5000}get('notice').textContent=performance.now()<noticeUntil?p.notice:'Q pakai · G taruh · X radio · U UV · H sembunyi · P co-op';
  let danger=Math.min(...session.enemies.map(e=>core.dist(e,p)));get('danger').style.opacity=danger<23?Math.max(0,1-danger/23)*.55:0;get('frost').style.opacity=Math.max(0,(p.cold-35)/65)*.75;
  get('radioInfo').hidden=!p.radio;
  if(p.radio){const strength=core.interference(session,p),nearest=sites.map(([x,z])=>({x,z})).sort((a,b)=>core.dist(a,p)-core.dist(b,p))[0],d=core.dist(nearest,p),heading=Math.atan2(nearest.x-p.x,-(nearest.z-p.z)),degrees=Math.round(((heading+p.yaw)*180/Math.PI+360)%360);get('radioInfo').textContent=strength>.12?'STATIC '+Math.round(strength*100)+'% · '+(strength>.65?'FREKUENSI RUSAK — BAHAYA':'Interferensi meningkat'):'Radio · arah kabin '+degrees+'°'+(p.radioTime>8&&!p.moving?' · ⚠ BERGERAK':'');}
- if(p.status==='escaped'||session.phase==='won'||session.phase==='lost'){get('retry').disabled=!['won','lost'].includes(session.phase);if(!roundFinished){roundFinished=true;gameAudio.radio(false,0,0);gameAudio.deer(0,0,0,0);updateInterference(0,0);heldRig.visible=false;document.exitPointerLock?.();get('endScreen').hidden=false;get('endTitle').textContent=p.status==='escaped'?'EVAKUASI BERHASIL':'RONDE SELESAI';get('endText').textContent=p.status==='escaped'?'Kamu berhasil keluar dari hutan.':'Kamu tertinggal di hutan.';}}
+ if(p.status==='escaped'||session.phase==='won'||session.phase==='lost'){get('retry').disabled=!['won','lost'].includes(session.phase);if(!roundFinished){roundFinished=true;gameAudio.radio(false,0,0);gameAudio.deer(0,0,0,0);updateInterference(0,0);heldRig.visible=false;document.exitPointerLock?.();get('endScreen').hidden=false;get('endTitle').textContent=p.status==='escaped'?'EVAKUASI BERHASIL':'RONDE SELESAI';get('endText').textContent=p.status==='escaped'?'Kamu berhasil keluar dari hutan.':'Kamu tertinggal di hutan.';get('retry').hidden=!isHost;if(!isHost)get('endText').textContent+=' Menunggu host memulai ronde baru.';}}
 }
 function syncModels(){
  if(lastSeed!==session.seed){for(const m of entities.values())S.remove(m);entities.clear();fxSeen.clear();lastSeed=session.seed;gameAudio.resetDeer();}
@@ -221,7 +239,11 @@ function syncModels(){
  signalBeacon.visible=session.phase==='signal'||session.phase==='evac';signalBeacon.scale.setScalar(1+Math.sin(session.elapsed*5)*.2);
  function effects(list,store,type){const seen=new Set();for(let f of list){const key=f.x.toFixed(1)+':'+f.z.toFixed(1);seen.add(key);let m=store.get(key);if(!m){m=new T.Group();let color=type==='fire'?emberMat:eyeMat;part(m,new T.ConeGeometry(.52,1.2,6),color,0,.5,0);let l=new T.PointLight(type==='fire'?0xff8a3a:0xa9dfff,20,12);l.position.y=.7;m.add(l);S.add(m);store.set(key,m)}m.position.set(f.x,h(f.x,f.z)+(f.level||0),f.z);m.visible=true;m.scale.y=1+Math.sin(session.elapsed*11)*.12;}for(let [key,m] of store)if(!seen.has(key)){S.remove(m);store.delete(key)}}
  effects(session.fire,fires,'fire');effects(session.decoys,decoyMeshes,'decoy');
- for(let p of Object.values(session.players))if(p.id!==localId){let g=remotes.get(p.id);if(!g){g=new T.Group();part(g,round,mat(0xbb9276),0,1.73,0,.17,.21,.16);part(g,block,mat(0x576d73),0,1.17,0,.5,.65,.3);for(let s of [-1,1]){part(g,cyl(.1,.13,.76),pants,s*.14,.48,0);part(g,cyl(.09,.11,.65),coat,s*.34,1.1,0)}S.add(g);remotes.set(p.id,g)}g.visible=p.status!=='escaped';g.position.set(p.x,walkHeight(p.x,p.z,p.level||0),p.z);g.rotation.y=p.yaw;g.rotation.z=p.status==='alive'?0:Math.PI/2;}
+ for(let p of Object.values(session.players))if(p.id!==localId){let g=remotes.get(p.id);if(!g){g=new T.Group();part(g,round,mat(0xbb9276),0,1.73,0,.17,.21,.16);part(g,block,mat(0x576d73),0,1.17,0,.5,.65,.3);for(let s of [-1,1]){part(g,cyl(.1,.13,.76),pants,s*.14,.48,0);part(g,cyl(.09,.11,.65),coat,s*.34,1.1,0)}if(p.name)g.add(nameTag(p.name));S.add(g);remotes.set(p.id,g)}g.visible=p.status!=='escaped'&&!p.offline;g.position.set(p.x,walkHeight(p.x,p.z,p.level||0),p.z);g.rotation.y=p.yaw;g.rotation.z=p.status==='alive'?0:Math.PI/2;}
+}
+function nameTag(name){
+ const c=document.createElement('canvas');c.width=256;c.height=48;const q=c.getContext('2d');q.font='bold 26px system-ui';q.textAlign='center';q.fillStyle='#0b1522b0';const w=Math.min(250,q.measureText(name).width+24);q.fillRect(128-w/2,4,w,40);q.fillStyle='#ffe3b5';q.fillText(name,128,33,236);
+ const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));s.position.y=2.25;s.scale.set(1.5,.28,1);return s;
 }
 let staticTimer=0;const staticCanvas=get('signalStatic'),staticCtx=staticCanvas.getContext('2d');
 function updateInterference(strength,dt){
@@ -249,36 +271,172 @@ function survivalTick(dt){
  if(isHost)netBroadcast(dt);
 }
 function startSurvival(){gameAudio.ready();gameStarted=true;get('survivalHud').hidden=false;renderHUD();syncModels()}
-function newRound(){if(!isHost){location.reload();return}const ids=Object.keys(session.players);session=core.game(sites);for(let id of ids)if(id!=='host')core.addPlayer(session,id);roundFinished=false;x=z=yaw=air=watchY=0;flashOn=true;fly=null;stamina=100;tired=false;get('endScreen').hidden=true;startSurvival()}
+function newRound(){if(!isHost)return;const old=session.players;session=core.game(sites);session.players.host.name=old.host.name;for(const id of Object.keys(old))if(peers.has(id))core.addPlayer(session,id).name=old[id].name;roundFinished=false;x=z=yaw=air=watchY=0;flashOn=true;fly=null;stamina=100;tired=false;get('endScreen').hidden=true;startSurvival()}
 get('retry').onclick=newRound;
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>gameplayAction(b.dataset.act);
 for(const b of document.querySelectorAll('[data-dialog]'))b.onclick=()=>{gameplayAction('dialog',b.dataset.dialog);dialogOpen=false;get('npcPanel').hidden=true;lock()};
 function openNPC(){if(core.dist(lp(),session.npc)<5){dialogOpen=true;document.exitPointerLock?.();get('npcPanel').hidden=false;keys={}}}
 
 // Peer-to-peer cooperative mode; host owns simulation, manual invite/answer.
+// online.js adds accounts and room codes on top of the same channels.
 const peers=new Map();let pending=null,hostChannel=null,netClock=0,motionClock=0;
 const netMessage=t=>get('netMessage').textContent=t;
-function openNet(){netOpen=true;keys={};dx=dz=0;document.exitPointerLock?.();get('netPanel').hidden=false}
+function openNet(){netOpen=true;keys={};dx=dz=0;document.exitPointerLock?.();get('netPanel').hidden=false;startOnline()}
 get('coop').onclick=openNet;get('closeNet').onclick=()=>{netOpen=false;get('netPanel').hidden=true;if(gameStarted)lock()};
-function netStatus(){get('netStatus').textContent=isHost?(peers.size?'HOST · '+(peers.size+1)+' pemain':'SOLO'):'CO-OP · tamu'}
+function netStatus(){get('netStatus').textContent=isHost?(peers.size?'HOST · '+(peers.size+1)+' pemain'+(room?' · '+room.code:''):room?'ROOM '+room.code:'SOLO'):'CO-OP · tamu'}
 function pc(){return new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})}
 async function gather(p){if(p.iceGatheringState==='complete')return;await new Promise(resolve=>{let timer=setTimeout(done,10000);function done(){clearTimeout(timer);p.removeEventListener('icegatheringstatechange',check);resolve()}function check(){if(p.iceGatheringState==='complete')done()}p.addEventListener('icegatheringstatechange',check)})}
 function send(c,obj){if(c?.readyState==='open'&&c.bufferedAmount<500000)c.send(JSON.stringify(obj))}
-function hostWire(c,id,p){
- c.onopen=()=>{peers.set(id,{c,p});if(!session.players[id])core.addPlayer(session,id);pending=null;send(c,{type:'state',world:session,started:gameStarted});netMessage('Teman tersambung.');netStatus()};
+// A crashed tab or lost network never closes the channel by itself, only the connection state turns to failed.
+function watchLoss(c,p){p.addEventListener('connectionstatechange',()=>{if(p.connectionState==='failed'){p.close();c.onclose?.()}})}
+function hostWire(c,id,p,name){
+ watchLoss(c,p);
+ c.onopen=()=>{const old=peers.get(id);peers.set(id,{c,p});if(old)old.p.close();const back=session.players[id]||core.addPlayer(session,id);if(name)back.name=name;if(back.offline){back.status=back.offline;back.offline=null}if(pending?.id===id)pending=null;send(c,{type:'state',world:session,started:gameStarted});netMessage('Teman tersambung.');netStatus()};
  c.onmessage=e=>{try{let msg=JSON.parse(e.data),a=session.players[id];if(!a)return;if(msg.type==='motion'&&a.status==='alive'){if([msg.x,msg.z,msg.yaw].every(Number.isFinite)&&Math.abs(msg.x)<=1500&&Math.abs(msg.z)<=1500&&Math.hypot(msg.x-a.x,msg.z-a.z)<40){a.x=msg.x;a.z=msg.z;a.level=Number.isFinite(msg.level)&&msg.level>=0&&msg.level<=(Math.hypot(msg.x,msg.z-8)<6?6.2:3.2)?msg.level:0;a.yaw=msg.yaw;a.pitch=Number.isFinite(msg.pitch)?Math.max(-1.5,Math.min(1.5,msg.pitch)):0;a.flashlight=!!msg.flashlight;a.run=!!msg.run;a.moving=!!msg.moving}}else if(msg.type==='action'&&['select','radio','uv','hide','drop','dialog','sleep','install','interact','use'].includes(msg.key))core.action(session,id,msg.key,msg.arg,sites)}catch{}};
- c.onclose=()=>{peers.delete(id);if(session.players[id])session.players[id].status='dead';netStatus();netMessage('Teman terputus.')};
+ // A player with an account keeps their place and items, and gets them back when they rejoin.
+ c.onclose=()=>{if(pending?.id===id)pending=null;if(peers.get(id)?.c!==c)return;peers.delete(id);const a=session.players[id];if(a&&!gameStarted)delete session.players[id];else if(a&&a.status!=='escaped'){a.offline=a.status;a.status='dead'}showAccount();netMessage((name||'Teman')+' terputus.')};
 }
-function guestWire(c){hostChannel=c;c.onopen=()=>{netMessage('Terhubung ke host. Tutup panel lalu masuk hutan.');netStatus()};c.onmessage=e=>{try{let msg=JSON.parse(e.data);if(msg.type!=='state'||!msg.world?.players?.[localId])return;let before=lp(),previousSeed=session.seed;session=msg.world;let after=lp();if(previousSeed!==session.seed||before.status!==after.status){x=after.x;z=after.z;watchY=after.level||0;if(previousSeed!==session.seed){roundFinished=false;get('endScreen').hidden=true}}if(msg.started&&!gameStarted){menu.hidden=true;startSurvival()}}catch{}};c.onclose=()=>{netMessage('Host terputus. Muat ulang untuk kembali ke mode solo.');openNet()}}
+function guestWire(c,p){watchLoss(c,p);hostChannel=c;c.onopen=()=>{netMessage('Terhubung ke host. Tutup panel lalu masuk hutan.');netStatus()};c.onmessage=e=>{try{let msg=JSON.parse(e.data);if(msg.type!=='state'||!msg.world?.players?.[localId])return;let before=lp(),previousSeed=session.seed;session=msg.world;let after=lp();if(previousSeed!==session.seed||before.status!==after.status){x=after.x;z=after.z;watchY=after.level||0;if(previousSeed!==session.seed){roundFinished=false;get('endScreen').hidden=true}}if(room)showAccount();if(msg.started&&!gameStarted){menu.hidden=true;startSurvival()}}catch{}};c.onclose=()=>{netMessage('Host terputus. Muat ulang untuk kembali ke mode solo.');openNet()}}
 get('makeOffer').onclick=async()=>{try{if(!isHost||peers.size>=2||pending)throw Error('Maksimal dua undangan aktif; selesaikan undangan sebelumnya.');let p=pc(),id='p'+Math.random().toString(36).slice(2,9),c=p.createDataChannel('taiga');pending={p,id};hostWire(c,id,p);netMessage('Menyiapkan kode undangan...');await p.setLocalDescription(await p.createOffer());await gather(p);get('netOutput').value=JSON.stringify({id,description:p.localDescription});netMessage('Kirim kode keluar ke teman.')}catch(e){netMessage(e.message)}};
-get('makeAnswer').onclick=async()=>{try{if(gameStarted||peers.size||pending)throw Error('Bergabung lewat menu awal.');let o=JSON.parse(get('netInput').value),p=pc();localId=o.id;isHost=false;p.ondatachannel=e=>guestWire(e.channel);await p.setRemoteDescription(o.description);await p.setLocalDescription(await p.createAnswer());await gather(p);get('netOutput').value=JSON.stringify({id:o.id,description:p.localDescription});netMessage('Kirim kode jawaban ke host.')}catch(e){isHost=true;localId='host';netMessage(e.message)}};
+get('makeAnswer').onclick=async()=>{try{if(gameStarted||peers.size||pending)throw Error('Bergabung lewat menu awal.');let o=JSON.parse(get('netInput').value),p=pc();localId=o.id;isHost=false;p.ondatachannel=e=>guestWire(e.channel,p);await p.setRemoteDescription(o.description);await p.setLocalDescription(await p.createAnswer());await gather(p);get('netOutput').value=JSON.stringify({id:o.id,description:p.localDescription});netMessage('Kirim kode jawaban ke host.')}catch(e){isHost=true;localId='host';netMessage(e.message)}};
 get('acceptAnswer').onclick=async()=>{try{let o=JSON.parse(get('netInput').value);if(!pending||o.id!==pending.id)throw Error('Kode tidak cocok dengan undangan aktif.');await pending.p.setRemoteDescription(o.description);netMessage('Menunggu koneksi...')}catch(e){netMessage(e.message)}};
 get('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(get('netOutput').value);netMessage('Kode disalin.')}catch{get('netOutput').select();netMessage('Tekan Ctrl+C untuk menyalin.')}};
 function sendAction(key,arg){send(hostChannel,{type:'action',key,arg})}
 function netSendMotion(p,dt){motionClock+=dt;if(motionClock<.1)return;motionClock=0;send(hostChannel,{type:'motion',x:p.x,z:p.z,level:p.level||0,yaw:p.yaw,pitch:p.pitch,flashlight:p.flashlight,run:p.run,moving:p.moving})}
 function netBroadcast(dt){netClock+=dt;if(netClock<.2)return;netClock=0;for(let {c} of peers.values())send(c,{type:'state',world:session,started:gameStarted})}
-netStatus();
+// Accounts and room codes. Firebase stores the account and introduces the two browsers;
+// the game itself still travels directly between players through network.js.
+const onlineConfig=window.TAIGA_FIREBASE||null,MAX_GUESTS=2,ROOM_LETTERS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let fb=null,auth=null,db=null,account=null,room=null,onlineBusy=false,signingUp=false;
+const joining=new Map();
+const accountMessage=(t,bad=false)=>{get('accountMessage').textContent=t;get('accountMessage').classList.toggle('bad',bad)};
+const AUTH_ERRORS={'auth/email-already-in-use':'Email ini sudah punya akun. Pilih Masuk.','auth/invalid-email':'Alamat email tidak benar.','auth/weak-password':'Password terlalu lemah. Pakai minimal 8 karakter.','auth/password-does-not-meet-requirements':'Password belum memenuhi syarat. Coba yang lebih panjang dengan huruf dan angka.','auth/invalid-credential':'Email atau password salah.','auth/user-not-found':'Email atau password salah.','auth/wrong-password':'Email atau password salah.','auth/user-disabled':'Akun ini dinonaktifkan.','auth/too-many-requests':'Terlalu banyak percobaan. Tunggu sebentar.','auth/network-request-failed':'Tidak ada koneksi internet.'};
+const errorText=e=>AUTH_ERRORS[e?.code]||(e instanceof OnlineError?e.message:'Terjadi masalah: '+(e?.code||e?.message||e));
+class OnlineError extends Error{}
+const at=path=>fb.ref(db,path);
+function deadline(promise,ms,text){let timer;return Promise.race([promise,new Promise((_,no)=>timer=setTimeout(()=>no(new OnlineError(text)),ms))]).finally(()=>clearTimeout(timer))}
+const cloud=promise=>deadline(promise,15000,'Server akun tidak menjawab. Periksa internet lalu coba lagi.');
 
+function showAccount(){
+ const state=!onlineConfig?'off':!auth?'loading':!account?'login':!account.name?'name':'ready';
+ for(const el of document.querySelectorAll('[data-online]'))el.hidden=!el.dataset.online.split(' ').includes(state);
+ if(state==='ready'){
+  get('accountName').textContent=account.name;session.players[localId]&&isHost&&(session.players[localId].name=account.name);
+  get('roomIdle').hidden=!!room;get('roomActive').hidden=!room;
+  if(room){get('roomCode').textContent=room.code;get('roomRole').textContent=room.host?'Bagikan kode ini ke teman, lalu tutup panel dan masuk hutan. Teman juga bisa menyusul di tengah ronde.':room.connected?'Tersambung ke room '+room.hostName+'. Kamu masuk otomatis saat host mulai.':'Menyambung ke '+(room.hostName||'host')+'...';get('copyRoom').hidden=get('closeRoom').hidden=!room.host;get('leaveRoom').hidden=room.host;}
+  get('logout').hidden=!!room;
+  const list=get('roomPlayers');list.replaceChildren();
+  if(room)for(const p of Object.values(session.players)){const li=document.createElement('li');li.textContent=(p.name||'Pemain')+(p.id==='host'?' · host':'')+(p.offline?' · terputus':'');list.append(li)}
+ }
+ for(const b of document.querySelectorAll('#onlineBox button'))b.disabled=onlineBusy;
+ netStatus();
+}
+function loadSDK(){return new Promise((yes,no)=>{const s=document.createElement('script');s.src='firebase-sdk.js';s.onload=yes;s.onerror=()=>{s.remove();no(new OnlineError('Layanan akun gagal dimuat. Tutup panel lalu coba lagi.'))};document.head.append(s)})}
+let onlineLoading=null;
+function startOnline(){
+ showAccount();if(!onlineConfig)return;
+ return onlineLoading??=(async()=>{
+  await loadSDK();fb=window.TaigaFirebase;
+  const app=fb.initializeApp(onlineConfig);db=fb.getDatabase(app);const a=fb.getAuth(app),emulator=onlineConfig.emulator;
+  if(emulator){fb.connectAuthEmulator(a,'http://127.0.0.1:'+emulator.auth,{disableWarnings:true});fb.connectDatabaseEmulator(db,'127.0.0.1',emulator.db)}
+  fb.onAuthStateChanged(a,async user=>{
+   auth=a;
+   if(!user){account=null;showAccount();return}
+   if(signingUp)return;
+   try{await loadProfile(user)}catch(e){accountMessage(errorText(e),true)}
+  });
+ })().catch(e=>{onlineLoading=null;accountMessage(errorText(e),true)});
+}
+async function loadProfile(user){
+ const name=(await cloud(fb.get(at('users/'+user.uid+'/name')))).val();
+ if(auth.currentUser?.uid!==user.uid)return;account={uid:user.uid,name};accountMessage(name?'':'Pilih nama pemain dulu.');showAccount();
+}
+// The name and its owner are written together, so two players can never hold the same name.
+async function claimName(user,name){
+ if(!/^[A-Za-z0-9_]{3,16}$/.test(name))throw new OnlineError('Nama pemain 3–16 karakter: huruf, angka, atau garis bawah.');
+ try{await cloud(fb.update(at('/'),{['users/'+user.uid]:{name,createdAt:fb.serverTimestamp()},['names/'+name.toLowerCase()]:user.uid}))}
+ catch(e){throw /permission/i.test(e?.code||e?.message)?new OnlineError('Nama "'+name+'" sudah dipakai. Pilih nama lain.'):e}
+ account={uid:user.uid,name};
+}
+async function busy(work){
+ if(onlineBusy)return;onlineBusy=true;showAccount();
+ try{await work()}catch(e){accountMessage(errorText(e),true)}finally{onlineBusy=false;showAccount()}
+}
+get('accountForm').onsubmit=e=>{e.preventDefault();const mode=e.submitter?.value||'login';busy(async()=>{
+ const email=get('accEmail').value.trim(),password=get('accPassword').value;
+ if(!email||!password)throw new OnlineError('Isi email dan password.');
+ accountMessage(mode==='signup'?'Membuat akun...':'Masuk...');
+ if(mode==='signup'){
+  const name=get('accName').value.trim();
+  if(!/^[A-Za-z0-9_]{3,16}$/.test(name))throw new OnlineError('Isi nama pemain 3–16 karakter: huruf, angka, atau garis bawah.');
+  if(password.length<8)throw new OnlineError('Password minimal 8 karakter.');
+  signingUp=true;
+  try{const {user}=await fb.createUserWithEmailAndPassword(auth,email,password);account={uid:user.uid,name:null};await claimName(user,name)}finally{signingUp=false}
+  accountMessage('Akun dibuat. Selamat datang, '+name+'.');
+ }else await fb.signInWithEmailAndPassword(auth,email,password);
+ get('accPassword').value='';
+})};
+get('nameForm').onsubmit=e=>{e.preventDefault();busy(async()=>{await claimName(auth.currentUser,get('newName').value.trim());accountMessage('Nama tersimpan.')})};
+get('forgot').onclick=()=>busy(async()=>{const email=get('accEmail').value.trim();if(!email)throw new OnlineError('Isi email dulu, lalu tekan Lupa password.');await fb.sendPasswordResetEmail(auth,email);accountMessage('Jika email itu terdaftar, tautan ganti password sudah dikirim. Periksa juga folder spam.')});
+for(const b of document.querySelectorAll('.logout'))b.onclick=()=>busy(async()=>{await fb.signOut(auth);accountMessage('Kamu sudah keluar.')});
+
+function newCode(){return [...crypto.getRandomValues(new Uint8Array(6))].map(n=>ROOM_LETTERS[n%ROOM_LETTERS.length]).join('')}
+get('makeRoom').onclick=()=>busy(async()=>{
+ if(!isHost)throw new OnlineError('Kamu sedang menjadi tamu. Muat ulang halaman dulu.');
+ accountMessage('Membuat room...');
+ const code=newCode(),room_={host:account.uid,hostName:account.name,createdAt:fb.serverTimestamp()};
+ await cloud(fb.set(at('rooms/'+code),room_));
+ room={code,host:true,stops:[]};
+ // The server removes the room when this browser disappears.
+ const guard=()=>fb.onDisconnect(at('rooms/'+code)).remove();
+ await cloud(guard());
+ room.stops.push(fb.onChildAdded(at('signals/'+code),s=>answerGuest(code,s.key,s.val())));
+ // After a dropped connection the server has removed the room; put it back under the same code.
+ let first=true;room.stops.push(fb.onValue(at('.info/connected'),async s=>{if(!s.val())return;if(first){first=false;return}if(room?.code!==code)return;try{await fb.set(at('rooms/'+code),room_);await guard()}catch(e){accountMessage(errorText(e),true)}}));
+ accountMessage('Room siap.');
+});
+async function answerGuest(code,uid,ask){
+ const slot=at('signals/'+code+'/'+uid),refuse=text=>fb.set(fb.ref(db,'signals/'+code+'/'+uid+'/refused'),text).catch(()=>{});
+ if(!ask?.offer||ask.answer||ask.refused||room?.code!==code)return;
+ if(uid===account.uid)return refuse('Kamu tidak bisa bergabung ke room sendiri dengan akun yang sama.');
+ const taken=new Set([...peers.keys(),...joining.keys()]);taken.delete(uid);
+ if(taken.size>=MAX_GUESTS||pending)return refuse('Room sudah penuh (maksimal 3 pemain).');
+ joining.get(uid)?.close();
+ const p=pc();joining.set(uid,p);
+ const done=()=>{if(joining.get(uid)===p)joining.delete(uid)};
+ const timer=setTimeout(()=>{if(joining.get(uid)===p){done();p.close();fb.remove(slot).catch(()=>{});accountMessage(ask.name+' gagal tersambung.',true)}},40000);
+ p.ondatachannel=e=>{hostWire(e.channel,uid,p,ask.name);const opened=e.channel.onopen;const ready=()=>{clearTimeout(timer);if(p.signalingState==='closed')return;opened();done();fb.remove(slot).catch(()=>{});accountMessage(ask.name+' bergabung.');showAccount()};e.channel.onopen=null;if(e.channel.readyState==='open')ready();else e.channel.onopen=ready};
+ try{await p.setRemoteDescription(JSON.parse(ask.offer));await p.setLocalDescription(await p.createAnswer());await gather(p);await fb.set(fb.ref(db,'signals/'+code+'/'+uid+'/answer'),JSON.stringify(p.localDescription))}
+ catch(e){clearTimeout(timer);done();p.close();refuse('Host tidak bisa menerima sambungan ini.')}
+}
+get('joinForm').onsubmit=e=>{e.preventDefault();busy(async()=>{
+ const code=get('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code))throw new OnlineError('Kode room berisi 6 huruf atau angka.');
+ if(gameStarted||peers.size||pending)throw new OnlineError('Bergabung hanya bisa dari menu awal. Muat ulang halaman lalu coba lagi.');
+ accountMessage('Mencari room...');
+ const found=(await cloud(fb.get(at('rooms/'+code)))).val();if(!found)throw new OnlineError('Room '+code+' tidak ada atau sudah ditutup.');
+ if(found.host===account.uid)throw new OnlineError('Ini room kamu sendiri. Teman harus memakai akun lain.');
+ const slot=at('signals/'+code+'/'+account.uid),p=pc(),channel=p.createDataChannel('taiga');let stop=()=>{};
+ const oldId=localId;localId=account.uid;isHost=false;room={code,host:false,hostName:found.hostName,connected:false};showAccount();
+ try{
+  const opened=new Promise((yes,no)=>{
+   guestWire(channel,p);const wired=channel.onopen,lost=channel.onclose;
+   channel.onopen=()=>{wired();room.connected=true;yes()};channel.onclose=()=>{if(room?.connected){room=null;showAccount();accountMessage('Sambungan ke host terputus. Muat ulang halaman, lalu masuk lagi dengan kode yang sama.',true);lost()}};
+   stop=fb.onValue(slot,async s=>{const v=s.val();if(v?.refused)no(new OnlineError(v.refused));else if(v?.answer&&p.signalingState==='have-local-offer')try{await p.setRemoteDescription(JSON.parse(v.answer))}catch(e){no(e)}},no);
+  });
+  opened.catch(()=>{});
+  await p.setLocalDescription(await p.createOffer());await gather(p);
+  await cloud(fb.remove(slot));await cloud(fb.onDisconnect(slot).remove());
+  await cloud(fb.set(slot,{name:account.name,offer:JSON.stringify(p.localDescription)}));
+  accountMessage('Menunggu host...');
+  await deadline(opened,35000,'Tidak bisa tersambung langsung ke host. Coba jaringan lain, misalnya Wi-Fi yang sama atau hotspot.');
+  accountMessage('Tersambung.');stop();fb.goOffline(db);
+ }catch(e){stop();room=null;isHost=true;localId=oldId;p.close();fb.remove(slot).catch(()=>{});throw e}
+})};
+get('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText(room.code);accountMessage('Kode disalin.')}catch{accountMessage('Salin kode ini: '+room.code)}};
+get('closeRoom').onclick=()=>busy(async()=>{const old=room;room=null;for(const stop of old.stops)stop();for(const p of joining.values())p.close();joining.clear();await cloud(fb.remove(at('signals/'+old.code)));await cloud(fb.remove(at('rooms/'+old.code)));accountMessage(peers.size?'Kode room ditutup. Teman yang sudah masuk tetap bermain.':'Room ditutup.')});
+get('leaveRoom').onclick=()=>location.reload();
+showAccount();
 btn.onclick=()=>{topView=!topView;if(topView)document.exitPointerLock?.();dx=dz=0;update()};
 onresize=()=>{R.setSize(innerWidth,innerHeight);update()};onresize();
 function lock(){if(matchMedia('(pointer:fine)').matches && can.requestPointerLock)try{can.requestPointerLock()?.catch(()=>{})}catch{}}

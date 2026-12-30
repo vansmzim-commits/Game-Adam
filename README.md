@@ -11,7 +11,7 @@ https://vansmzim-commits.github.io/Game-Adam/
 - E open / close door or gate, pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, P co-op.
 - Collect 3 fuses, 3 cables and 1 large battery, repair the generator, lure Wendigo away for 30 seconds of signal, reach the rescue vehicle before departure.
 - Four inventory slots plus a hand item. Heavy gear slows movement. Cold, heat, injury, bleeding, fire, electric hazards and one Wendigo influence survival.
-- Co-op (experimental): up to 3 players over manually exchanged WebRTC invites/answers. The host runs the simulation. No matchmaking or TURN relay; connectivity depends on networks. Remote multiplayer has not been end-to-end validated.
+- Co-op (experimental): up to 3 players with an account and room code, or manually exchanged WebRTC invites. The host runs the simulation. No TURN relay; connectivity depends on networks. Tested with several browsers on one machine, not yet across different networks.
 
 ## Development
 The GitHub main branch is the project's source of truth. Test every update before committing; GitHub Pages deploys the root. Source files are editable in src/; generated files in dist/ and root are mirrored.
@@ -55,3 +55,10 @@ Wendigo model and related character adaptation based on [SCP-323](https://scp-wi
 Survival 16: seven enterable cabin designs replace the old solid cabins (11 buildings: watchtower, 2 basic, 1 ruined, 2 fenced supply warehouses, 1 armory, 1 false cabin, 3 lake cabins). Every building has working doors (E); closed doors and walls stop players, the Wendigo, light and looting. All starting items spawn inside cabins, including the watchtower room. H hides only inside an intact cabin. A river runs from the west to the east map edge with five branches; it is shallow enough to wade. Layout, collision and item spots live in `src/cabins.js`, the river in `src/river.js`, water in `src/water.js`. Not designed yet: False Cabin SCP identity and ability, Armory weapon mechanics, river gameplay rules.
 
 Survival 16 threat and risk: after a 60-second quiet start the Wendigo moves its patrol to 50–100 m around the nearest player who is not hidden, anywhere on the map, and backs off for a while after an attack or a fright. Solo death leaves everything carried at the spot (marked ✕ on the map), restarts the signal if it was running and wakes the player at the tower with 60 health; installed components stay. Co-op death rules are unchanged.
+
+## Online accounts
+Players sign up with email, password and a unique player name, then play together with a 6-character room code (P or the menu button). Firebase Authentication keeps the accounts; Realtime Database keeps player names and introduces the browsers to each other. Gameplay still travels directly between players over WebRTC, so there is no TURN relay and some mobile networks cannot connect. Players who drop out keep their place and items and get them back when they rejoin with the same account. Manual invite codes keep working without an account.
+
+- `src/firebase-config.js` holds the public web config; `null` switches accounts off.
+- `firebase-rules.json` must be pasted into Realtime Database → Rules in the Firebase console. The repository copy is the source of truth.
+- `dist/firebase-sdk.js` is `src/firebase-sdk.js` bundled from firebase 13.5.1 (Apache-2.0, see `firebase-LICENSE.txt`): `npx esbuild src/firebase-sdk.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=dist/firebase-sdk.js`, with the `firebase` npm package installed.
