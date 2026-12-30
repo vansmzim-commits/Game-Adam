@@ -1,0 +1,34 @@
+<style>
+#mission,#vitals,#inventory,#hint,#notice,#netStatus,#radioInfo{position:fixed;z-index:2;pointer-events:none;font-family:system-ui;color:#e7edf5;text-shadow:0 2px 5px #000}
+#mission{left:4%;top:30%;background:#101d2cda;padding:13px 15px;border-left:3px solid #dda766;max-width:270px}
+#mission b{display:block;color:#ffdba2;font-size:14px;letter-spacing:1px}#mission p{margin:6px 0;font-size:13px;line-height:1.5}
+#vitals{bottom:5%;left:4%;width:175px;background:#101d2cbd;padding:12px;border-radius:8px;font-size:11px}
+.vrow{display:flex;align-items:center;justify-content:space-between;margin:5px 0}.vrow progress{width:92px;accent-color:#82a9b9}.vrow.health progress{accent-color:#d75454}.vrow.heat progress{accent-color:#e2a15c}
+#inventory{bottom:5%;left:50%;transform:translateX(-50%);display:flex;gap:5px;align-items:end}
+.slot{width:72px;height:58px;border:1px solid #b1c5d355;background:#101d2ce8;border-radius:7px;text-align:center;padding:6px 2px;box-sizing:border-box;font-size:11px;display:grid;align-content:center;overflow:hidden}.slot b{color:#b7cbd4;font-size:10px;display:block}.slot.active{border:2px solid #ffd28d;background:#293848}.slot.hand{border-style:dashed}
+#hint{top:64%;left:50%;transform:translateX(-50%);max-width:70%;white-space:normal;text-align:center;padding:8px 16px;background:#101d2cba;border-radius:4px;min-width:180px}
+#notice{top:10%;left:50%;transform:translateX(-50%);background:#162335d9;padding:10px 16px;border-radius:6px;max-width:48%;text-align:center;min-width:220px}
+#radioInfo{right:4%;top:22%;background:#102134bd;padding:8px 12px;border-radius:5px;max-width:200px}
+#netStatus{right:4%;top:35%;font-size:12px}
+#frost{position:fixed;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 150px 50px #daeafa;opacity:0}
+#danger{position:fixed;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 120px 25px #b10e26;opacity:0}
+#endScreen,#netPanel,#npcPanel{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);max-width:90vw;width:480px;background:#0a1524ed;border:1px solid #8c9bab;border-radius:12px;padding:20px;color:#e8edf4;box-sizing:border-box;box-shadow:0px 20px 90px #000;font:14px system-ui}
+#endScreen[hidden],#netPanel[hidden],#npcPanel[hidden],#hint[hidden],#radioInfo[hidden],#survivalHud[hidden]{display:none}
+#endScreen button,#netPanel button,#npcPanel button{position:static;margin:4px 3px;cursor:pointer}#netPanel textarea{width:100%;height:80px;background:#17283b;color:white;box-sizing:border-box;font-size:11px;user-select:text;touch-action:auto;resize:vertical}
+#netPanel p,#npcPanel p{line-height:1.5;font-size:13px}
+#endScreen h2,#netPanel h2,#npcPanel h2{margin:0 0 8px;font-size:22px}
+#menu #coop{position:static;margin:5px auto;background:#293f53;border:1px solid #acbdce;color:#e9edf1;cursor:pointer;padding:10px 20px;border-radius:6px}
+#mobileActions{display:none;position:fixed;right:3%;bottom:22%;z-index:3;gap:4px}#mobileActions button{position:static;padding:8px; min-width:40px}
+@media(pointer:coarse){#mobileActions{display:flex;flex-wrap:wrap;max-width:150px}#vitals{bottom:30%;left:2%;width:135px;padding:4px}#inventory{bottom:1%;gap:3px}.slot{width:49px;height:43px;font-size:9px}#mission{top:27%;max-width:125px;padding:4px}#mission p{font-size:10px}#hint{top:67%;font-size:12px}#notice{top:4%;font-size:11px}#radioInfo{top:30%;font-size:10px}}
+</style>
+<div id="survivalHud" hidden>
+<div id="mission"><b>OPERASI PEMULIHAN</b><p id="objective"></p><p id="parts"></p></div>
+<div id="vitals"><div class="vrow health">HEALTH <progress id="hp" max="100" value="100"></progress></div><div class="vrow">DINGIN <progress id="temp" max="100" value="0"></progress></div><div class="vrow heat">PANAS <progress id="heat" max="100" value="0"></progress></div><div id="condition"></div></div>
+<div id="inventory"></div><div id="hint" hidden></div><div id="notice"></div><div id="radioInfo" hidden></div><div id="netStatus"></div><div id="frost"></div><div id="danger"></div>
+<div id="mobileActions"><button data-act="interact">E Ambil</button><button data-act="use">Q Pakai</button><button data-act="install">T Pasang</button><button data-act="radio">Radio</button><button data-act="drop">G</button></div>
+</div>
+<section id="endScreen" hidden><h2 id="endTitle"></h2><p id="endText"></p><button id="retry">Ronde baru</button></section>
+<section id="npcPanel" hidden><h2>Penjelajah yang tersesat</h2><p>“Aku mengenal jalan ini. Apa kau akan menolongku?”</p><button data-dialog="help">Bantu dan bicara baik-baik</button><button data-dialog="ignore">Tolak</button></section>
+<section id="netPanel" hidden><h2>Co-op · koneksi teman</h2><p>Host membuat kode undangan, teman menempel kode dan membuat jawaban, lalu host menerima jawaban. Maksimal 3 pemain. Koneksi langsung WebRTC mungkin memerlukan jaringan yang sama; tidak ada relay server.</p><button id="makeOffer">Buat undangan</button><button id="makeAnswer">Jawab undangan</button><button id="acceptAnswer">Terima jawaban</button>
+<label>Kode masuk<textarea id="netInput" placeholder="Tempel kode dari teman"></textarea></label><label>Kode keluar<textarea readonly id="netOutput" placeholder="Salin kode ke teman"></textarea></label>
+<button id="copyCode">Salin kode</button><button id="closeNet">Kembali</button><p id="netMessage">Belum tersambung.</p></section>

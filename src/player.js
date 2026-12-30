@@ -32,7 +32,7 @@ for(const side of [-1,1]){
  arms.push({shoulder,elbow,side});
 }
 let gait=0,gaitBlend=0,flashOn=true;
-const torch=new T.SpotLight(0xd2e4ff,1700,62,Math.PI/5,.68,1.5);
+const torch=new T.SpotLight(0xd2e4ff,160,62,Math.PI/5,.68,1.5);
 S.add(torch,torch.target);
 const nearLight=new T.PointLight(0xb9d8ff,1.2,5);S.add(nearLight);
 function animatePlayer(dt,distance){
@@ -54,5 +54,5 @@ function placePlayer(y){
  player.position.set(x,y,z);player.rotation.y=yaw;
  const dir=new T.Vector3();C.getWorldDirection(dir);
  torch.position.copy(C.position).add(new T.Vector3(0,-.08,0));torch.target.position.copy(C.position).addScaledVector(dir,25);
- torch.visible=flashOn;nearLight.position.copy(C.position);nearLight.visible=flashOn;
+ torch.visible=flashOn||(gameStarted&&lp().uv);nearLight.position.copy(C.position);nearLight.visible=flashOn;
 }

@@ -1,20 +1,25 @@
-# TAIGA ADAM · Dark Taiga 08
+# TAIGA ADAM · Survival 09
 
-Original first-person snowy forest exploration prototype. 3 × 3 km world, full-body low-poly player, overcast sun and dynamic day/night cycle (20 minutes), fog, rounded hills, snow and cabin landmarks.
+Original first-person low-poly survival horror set in a snowy dark-fantasy boreal forest, 3 × 3 km. Rounded hills, full-body player, fog, concealed sun and dynamic day/night shadows.
 
 ## Play
-Open the GitHub Pages site once enabled, or open index.html using a desktop browser with WebGL hardware acceleration.
-- WASD: walk (5 blocks/s), Shift: sprint (11 blocks/s).
-- Space: jumping, M: map, R: reset to origin, F: flashlight, Esc: release mouse.
-- Mouse sensitivity and stamina remain adjustable/visible.
+https://vansmzim-commits.github.io/Game-Adam/
 
-## Source
-`src/` contains editable world, character, motion, terrain and build inputs. `dist/` contains the generated site. Root files mirror dist for GitHub Pages. Run from repository root:
+- WASD 5 m/s, Shift 11 m/s, Space jump, mouse look, F flashlight, M map, R return to tower (solo only), Esc release mouse.
+- E pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, P co-op.
+- Collect 3 fuses, 3 cables and 1 large battery, repair the generator, lure Gema away for 30 seconds of signal, reach the rescue vehicle before departure.
+- Four inventory slots plus a hand item. Heavy gear slows movement. Cold, heat, injury, bleeding, fire, electric hazards and three original monsters influence survival.
+- Co-op (experimental): up to 3 players over manually exchanged WebRTC invites/answers. The host runs the simulation. No matchmaking or TURN relay; connectivity depends on networks. Remote multiplayer has not been end-to-end validated.
+
+## Development
+The GitHub main branch is the project's source of truth. Test every update before committing; GitHub Pages deploys the root. Source files are editable in src/; generated files in dist/ and root are mirrored.
+
 ```sh
 python src/world.py
 python src/forest.py
 cat src/test.cjs src/move.js src/check | node
+node src/survival-test.cjs
 cp dist/* .
 ```
 
-The current release is an environment and movement prototype; survival missions and multiplayer have not yet been implemented. Three.js is bundled with its MIT license.
+Three.js is bundled under its MIT license. This is a playable gameplay prototype, not a finished commercial release.
