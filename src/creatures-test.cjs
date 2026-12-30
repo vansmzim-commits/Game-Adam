@@ -13,3 +13,6 @@ const dress=cy.g.getObjectByName('SCP-191 weathered dress');assert(dress&&dress.
 
 const anomaly=factory.anomaly();for(let t=0;t<4;t+=.25){anomaly.animate(t,4,'stalk',1);const b=new T.Box3().setFromObject(anomaly.g);assert(Number.isFinite(b.max.y)&&b.max.y<2.3&&b.min.y>-.2)}
 console.log('PASS DayBreak anomaly rig');
+
+const guard=factory.guardian();for(const [speed,mode] of [[0,'stalk'],[4.4,'stalk'],[8.4,'hunt'],[10.4,'flee']])for(let t=0;t<4;t+=.17){guard.animate(t,speed,mode,.3);const b=new T.Box3().setFromObject(guard.g);assert(Number.isFinite(b.max.y)&&b.max.y>1.6&&b.max.y<2.9&&b.min.y>-.35,mode+' '+b.min.y+' '+b.max.y)}
+console.log('PASS Guardian of the blue forest rig');

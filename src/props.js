@@ -29,12 +29,19 @@ case 'wood':case 'charcoal':{let char=type==='charcoal';for(let j=0;j<(char?2:3)
 case 'uv':case 'flashlight':{let uv=type==='uv';a=new T.Group();g.add(a);cy(a,rubber,0,0,0,.072,.31);for(let j=0;j<5;j++)cy(a,black,0,-.12+j*.048,0,.08,.018);cy(a,steel,0,.19,0,.092,.09,.12);cy(a,uv?violet:m(0xd6e1dc,.2,0x78858a),0,.241,0,.092,.014);b(a,uv?violet:black,0,.08,.08,.067,.075,.02);a.rotation.x=Math.PI/2;a.position.y=.12;break;}
 case 'radio':case 'decoy':{let radio=type==='radio',w=radio?.20:.39,h=radio?.32:.35;b(g,olive,0,h/2,0,w,h,.15);for(let s of [-1,1])b(g,black,s*w*.47,h/2,0,.035,h,.17);if(radio){b(g,screen,0,.245,.083,.14,.067,.019);for(let j=0;j<4;j++)b(g,black,0,.055+j*.028,.083,.13,.013,.018);rod(g,black,[.06,h,0],[.06,h+.22,0],.016);cy(g,steel,-.05,h+.018,0,.032,.04)}else{let grill=cy(g,black,-.043,.18,.091,.123,.026);grill.rotation.x=Math.PI/2;for(let k=0;k<13;k++){let t=k*2.4,r=.10*Math.sqrt(k/13);b(g,steel,-.043+Math.cos(t)*r,.18+Math.sin(t)*r,.107,.018,.017,.006)}b(g,black,.139,.14,.09,.06,.085,.02);b(g,screen,.139,.23,.09,.036,.037,.02);handle(g,black,.20,.4,0)}break;}
 case 'dynamite':for(let j=0;j<3;j++){let o=cy(g,red,(j-1)*.074,.07,0,.042,.28);o.rotation.x=Math.PI/2;}for(let z of [-.075,.075])b(g,black,0,.074,z,.24,.107,.04);b(g,off,0,.135,0,.10,.022,.10);break;
+case 'key860':{const navy=m(0x1d3f8f,.55,0x0b2a78),edge=m(0x3f6fd0,.6,0x1c49b0);a=new T.Group();g.add(a);
+for(let k=0;k<8;k++){const u=k*Math.PI/4,o=b(a,k%2?navy:edge,Math.cos(u)*.085-.2,Math.sin(u)*.085,0,.075,.036,.036);o.rotation.z=u+Math.PI/2}
+cy(a,edge,-.105,0,0,.03,.03).rotation.z=Math.PI/2;rod(a,navy,[-.11,0,0],[.27,0,0],.019);b(a,edge,.17,-.045,0,.034,.075,.024);b(a,navy,.215,-.035,0,.028,.055,.024);b(a,edge,.255,-.05,0,.03,.085,.024);
+a.rotation.x=-Math.PI/2+.25;a.position.y=.06;break;}
+// A leaning stone doorway frame; the renderer adds the moving light inside it.
+case 'portal':{const rock=m(0x2a3f63),lit=m(0x4f8dff,.2,0x2f6dff);for(let k=0;k<18;k++){const u=k*Math.PI/9,r=1.18+(k%3)*.035,o=mesh(g,ico,k%3===1?lit:rock,Math.cos(u)*r,1.32+Math.sin(u)*r*1.08,0,.2+(k%2)*.05,.16,.15);o.rotation.set(k,u,k*.7)}
+mesh(g,new T.CircleGeometry(1.1,24),new T.MeshBasicMaterial({color:0x2f7dff,transparent:true,opacity:.62,side:T.DoubleSide,depthWrite:false}),0,1.32,0,1,1.08,1).name='veil';break;}
 case 'generator':b(g,olive,0,.45,0,1.35,.78,.72);for(let x of [-.78,.78])for(let z of [-.43,.43])rod(g,black,[x,0,z],[x,.98,z],.045);for(let y of [.05,.98]){for(let z of [-.43,.43])rod(g,black,[-.78,y,z],[.78,y,z],.045);for(let x of [-.78,.78])rod(g,black,[x,y,-.43],[x,y,.43],.045)}b(g,black,.32,.61,-.368,.49,.42,.07);b(g,screen,.28,.71,-.411,.26,.115,.025);for(let j=0;j<5;j++)b(g,black,-.32,.25+j*.10,-.38,.44,.035,.03);for(let j=0;j<3;j++)b(g,steel,.20+j*.11,.50,-.415,.06,.06,.025);handle(g,black,.5,.99,0);break;
 case 'evac':b(g,olive,0,.82,0,2.1,.87,4.0);b(g,olive,0,1.45,.46,2.05,.65,2.5);b(g,black,0,1.8,.5,2.12,.08,2.6);for(let s of [-1,1]){for(let z of [-1.29,1.29]){let o=cy(g,rubber,s*1.06,.46,z,.51,.42);o.rotation.z=Math.PI/2;let cap=cy(g,steel,s*1.29,.46,z,.30,.04);cap.rotation.z=Math.PI/2;}b(g,glass,s*1.035,1.48,.53,.035,.48,2.0);b(g,off,s*.74,.89,-2.025,.32,.22,.04);}b(g,glass,0,1.48,-.81,1.83,.47,.055);b(g,black,0,.55,-2.1,2.2,.16,.22);for(let j=0;j<7;j++)b(g,black,(j-3)*.13,.88,-2.025,.07,.29,.04);break;
 }
 return g;
 }
-return {model(type){if(!cache[type])cache[type]=build(type);return cache[type].clone(true)},types:['fuse','cable','large','small','bandage','medkit','defib','lighter','wood','charcoal','uv','flashlight','radio','decoy','dynamite','generator','evac']};
+return {model(type){if(!cache[type])cache[type]=build(type);return cache[type].clone(true)},types:['fuse','cable','large','small','bandage','medkit','defib','lighter','wood','charcoal','uv','flashlight','radio','decoy','dynamite','key860','portal','generator','evac']};
 }
 root.TaigaProps={create};if(typeof module!=='undefined')module.exports={create};
 })(typeof window!=='undefined'?window:globalThis);
