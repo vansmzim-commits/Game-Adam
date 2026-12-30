@@ -63,3 +63,14 @@ for(const [z,dies] of [[-13,true],[-31,true],[-33,false],[-8,false]]){const w=c.
  for(let i=0;i<3000;i++){p.cold=0;c.tick(w,.1,sites)}assert.equal(w.enemies.length,0,'stays dead');assert.equal(p.health,100);assert.equal(c.warningStrength(c.proximity(w,p)),0);assert(c.action(w,'host','sleep'));
  p.bag=[{id:'k',type:'large'}];w.installed={fuse:3,cable:3,large:0};assert(c.action(w,'host','install',null,sites));for(let i=0;i<310;i++)c.tick(w,.1,sites);assert.equal(w.phase,'evac');p.x=w.evac.x;p.z=w.evac.z;assert(c.action(w,'host','interact',null,sites));c.tick(w,.1,sites);assert.equal(w.phase,'won');assert.equal(c.game(sites,4).enemies.length,1);}
 console.log('PASS: dynamite kills the Wendigo for the round and the rescue can still be finished');
+// Operator powers: called by the host only after it has checked the account.
+{const w=c.game(sites,5),p=w.players.host,q=c.addPlayer(w,'q');q.name='Q';const ad=(k,a)=>c.admin(w,'host',k,a),run=n=>{for(let i=0;i<n;i++)c.tick(w,.1,sites)};
+ q.x=q.z=300;ad('god',{on:true});p.x=-12;p.z=15;w.enemies[0].x=p.x+1;w.enemies[0].z=p.z;run(100);assert.equal(p.health,100);assert.equal(p.status,'alive');assert.equal(p.shock,0);
+ ad('slay');assert.equal(w.enemies.length,0);ad('summon');assert.equal(w.enemies.length,1);assert(Math.abs(c.dist(w.enemies[0],p)-25)<.01);ad('slay');
+ ad('damage',{id:'q'});assert(q.health<=75);ad('heal',{id:'q'});assert.equal(q.health,100);ad('kill',{id:'q'});assert.equal(q.status,'dead');ad('heal',{id:'q'});assert.equal(q.status,'alive');
+ ad('speed',{id:'q',speed:5000});assert.equal(q.speed,1000);ad('speed',{id:'q',speed:-3});assert.equal(q.speed,undefined);ad('warp',{id:'q',to:{x:9999,z:5}});assert.equal(q.x,1490);assert.equal(q.warp,1);
+ assert.equal(ad('item',{type:'constructor'}),false);p.bag=[];ad('item',{type:'defib'});ad('item',{type:'medkit'});assert.equal(p.bag.length,1);assert(w.items.some(i=>i.type==='medkit'&&c.dist(i,p)<2));
+ ad('fly',{on:true});p.level=50;c.action(w,'host','drop',null,sites);assert.equal(w.items.at(-1).level,0);ad('fly',{on:false,to:{x:1,z:2}});assert.equal(p.level,0);
+ q.bag=[{id:'z',type:'fuse'}];c.admin(w,'q','leave');assert(!w.players.q);assert(w.items.some(i=>i.id==='z'),'kicked players leave their items');
+ ad('kill',{id:'host'});run(1);assert.equal(p.status,'alive');assert.equal(p.health,60);assert.equal(w.phase,'search');}
+console.log('PASS: operator powers');

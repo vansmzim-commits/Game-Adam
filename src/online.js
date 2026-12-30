@@ -88,7 +88,7 @@ get('makeRoom').onclick=()=>busy(async()=>{
  accountMessage('Membuat room...');
  const code=newCode(),room_={host:account.uid,hostName:account.name,createdAt:fb.serverTimestamp()};
  await cloud(fb.set(at('rooms/'+code),room_));
- room={code,host:true,stops:[]};
+ room={code,host:true,stops:[]};kicked.clear();
  // The server removes the room when this browser disappears.
  const guard=()=>fb.onDisconnect(at('rooms/'+code)).remove();
  await cloud(guard());
@@ -101,6 +101,7 @@ async function answerGuest(code,uid,ask){
  const slot=at('signals/'+code+'/'+uid),refuse=text=>fb.set(fb.ref(db,'signals/'+code+'/'+uid+'/refused'),text).catch(()=>{});
  if(!ask?.offer||ask.answer||ask.refused||room?.code!==code)return;
  if(uid===account.uid)return refuse('Kamu tidak bisa bergabung ke room sendiri dengan akun yang sama.');
+ if(kicked.has(uid))return refuse('Operator mengeluarkan kamu dari room ini.');
  const taken=new Set([...peers.keys(),...joining.keys()]);taken.delete(uid);
  if(taken.size>=MAX_GUESTS||pending)return refuse('Room sudah penuh (maksimal 3 pemain).');
  joining.get(uid)?.close();
@@ -123,7 +124,7 @@ get('joinForm').onsubmit=e=>{e.preventDefault();busy(async()=>{
  try{
   const opened=new Promise((yes,no)=>{
    guestWire(channel,p);const wired=channel.onopen,lost=channel.onclose;
-   channel.onopen=()=>{wired();room.connected=true;yes()};channel.onclose=()=>{if(room?.connected){room=null;showAccount();accountMessage('Sambungan ke host terputus. Muat ulang halaman, lalu masuk lagi dengan kode yang sama.',true);lost()}};
+   channel.onopen=()=>{wired();room.connected=true;yes()};channel.onclose=()=>{if(room?.connected){room=null;showAccount();accountMessage(kicked.has(localId)?'Operator mengeluarkan kamu dari room. Muat ulang halaman untuk bermain lagi.':'Sambungan ke host terputus. Muat ulang halaman, lalu masuk lagi dengan kode yang sama.',true);lost()}};
    stop=fb.onValue(slot,async s=>{const v=s.val();if(v?.refused)no(new OnlineError(v.refused));else if(v?.answer&&p.signalingState==='have-local-offer')try{await p.setRemoteDescription(JSON.parse(v.answer))}catch(e){no(e)}},no);
   });
   opened.catch(()=>{});

@@ -63,6 +63,7 @@ function syncModels(){
  signalBeacon.visible=session.phase==='signal'||session.phase==='evac';signalBeacon.scale.setScalar(1+Math.sin(session.elapsed*5)*.2);
  function effects(list,store,type){const seen=new Set();for(let f of list){const key=f.x.toFixed(1)+':'+f.z.toFixed(1);seen.add(key);let m=store.get(key);if(!m){m=new T.Group();let color=type==='fire'?emberMat:eyeMat;part(m,new T.ConeGeometry(.52,1.2,6),color,0,.5,0);let l=new T.PointLight(type==='fire'?0xff8a3a:0xa9dfff,20,12);l.position.y=.7;m.add(l);S.add(m);store.set(key,m)}m.position.set(f.x,h(f.x,f.z)+(f.level||0),f.z);m.visible=true;m.scale.y=1+Math.sin(session.elapsed*11)*.12;}for(let [key,m] of store)if(!seen.has(key)){S.remove(m);store.delete(key)}}
  effects(session.fire,fires,'fire');effects(session.decoys,decoyMeshes,'decoy');
+ for(const [id,g] of remotes)if(!session.players[id]){S.remove(g);remotes.delete(id)}
  for(let p of Object.values(session.players))if(p.id!==localId){let g=remotes.get(p.id);if(!g){g=new T.Group();part(g,round,mat(0xbb9276),0,1.73,0,.17,.21,.16);part(g,block,mat(0x576d73),0,1.17,0,.5,.65,.3);for(let s of [-1,1]){part(g,cyl(.1,.13,.76),pants,s*.14,.48,0);part(g,cyl(.09,.11,.65),coat,s*.34,1.1,0)}if(p.name)g.add(nameTag(p.name+(isOperator(p.id)?' · Operator':'')));S.add(g);remotes.set(p.id,g)}g.visible=p.status!=='escaped'&&!p.offline;g.position.set(p.x,walkHeight(p.x,p.z,p.level||0),p.z);g.rotation.y=p.yaw;g.rotation.z=p.status==='alive'?0:Math.PI/2;}
 }
 function nameTag(name){
@@ -80,7 +81,7 @@ function updateInterference(strength,dt){
 
 function survivalTick(dt){
  if(!gameStarted)return;
- let p=lp();syncLocal();if(isHost){core.tick(session,dt,sites);p=lp();x=p.x;z=p.z;watchY=p.level||0}else netSendMotion(p,dt);
+ let p=lp();syncLocal();if(isHost){core.tick(session,dt,sites);p=lp();x=p.x;z=p.z;watchY=p.level||0;if(p.status!=='alive')air=0}else netSendMotion(p,dt);
  if(p.status!=='alive'||p.hidden){keys={};dx=dz=0;fly=null;air=0;}
  if(p.uv){torch.color.set(0x9f68ff);torch.intensity=150;torch.distance=40;torch.visible=true}else{torch.color.set(0xd2e4ff);torch.intensity=160;torch.distance=62}
  const closeStatic=core.screenStatic(session,p),on=p.status==='alive'&&!roundFinished;
