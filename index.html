@@ -323,7 +323,7 @@ function netBroadcast(dt){netClock+=dt;if(netClock<.2)return;netClock=0;for(let 
 // The label follows the Firebase account id, so nobody can get it by choosing a name.
 const OPERATOR_UID='wM0uQWGVKrSA0QXOsG5fAeCR9843';
 // Rank by number of successful rescues: [rescues needed, title].
-const RANKS=[[0,'Pendatang'],[1,'Penyintas'],[3,'Pelacak'],[7,'Penjelajah'],[15,'Pemburu'],[30,'Legenda']];
+const RANKS=[[0,'Watcher'],[1,'Scout'],[3,'Hunter'],[7,'Forest Kid'],[15,'Forest Military'],[30,'Chosen Duty']];
 const boardLimit=()=>innerWidth<=680||innerHeight<=500?4:8;
 const rankOf=(uid,wins)=>uid===OPERATOR_UID?'Operator':Number.isFinite(wins)?RANKS.findLast(r=>wins>=r[0])[1]:'';
 // The host plays under the id "host"; everyone else in a code room plays under their account id.
