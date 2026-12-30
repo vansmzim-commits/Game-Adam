@@ -107,3 +107,18 @@ console.log('PASS: operator powers');
  const table={};for(const [name,how] of Object.entries({diam:{},jalan:{moving:true},lari:{moving:true,run:true},sembunyi:{hidden:true}})){table[name]=[0,25,50,75,100].map(h=>reach(h,how));assert(table[name].every((v,i,a)=>!i||v>=a[i-1])&&table[name][4]>table[name][0],name)}
  console.log('PASS heat lowers cold and widens detection; metres at heat 0/25/50/75/100:',JSON.stringify(table));
 }
+
+
+{
+ const w=c.game(sites,777),p=w.players.host,q=c.addPlayer(w,'friend');w.enemies=[];
+ const start=(type,duration=90,intensity=2)=>c.admin(w,'host','eventStart',{type,duration,intensity});
+ assert.equal(Object.keys(c.EVENTS).length,8);assert(!start('invalid'));assert(start('heat'));p.heat=q.heat=0;p.run=q.run=false;c.tick(w,3,sites);assert(p.heat>20&&q.heat>20);assert.equal(w.event.left,87);
+ assert(start('cold',90,3));p.cold=10;p.heat=0;c.tick(w,1,sites);assert(p.cold>14);assert(start('radio'));p.radio=true;assert(c.interference(w,p)>.7);assert(c.screenStatic(w,p)>0);
+ assert(start('blackout'));assert.equal(c.eventActive(w).type,'blackout');assert(start('blizzard'));assert(start('storm'));assert(start('bloodmoon'));assert(start('daybreak',90,3));assert.equal(w.enemies.length,1);assert(w.enemies[0].eventOnly);let guard=w.enemies[0];Object.assign(p,{x:guard.x+5,z:guard.z,level:0});Object.assign(q,{x:guard.x+55,z:guard.z,level:0});assert(c.daySafe(w,p));assert(!c.daySafe(w,q));
+ w.anomalies=[{id:'test',x:p.x+.5,z:p.z,attack:0}];const hp=p.health;c.tick(w,.3,sites);assert.equal(p.health,hp);assert.equal(w.enemies[0].mode,'friendly');assert(!c.admin(w,'host','slay'));
+ w.anomalies=[{id:'test2',x:q.x+.5,z:q.z,attack:0}];let hq=q.health;c.tick(w,.2,sites);assert(q.health<hq);
+ assert(c.admin(w,'host','eventStop'));assert.equal(w.event,null);assert.equal(w.anomalies.length,0);assert.equal(w.enemies.length,0);
+ assert(start('heat',1,20));assert.equal(w.event.left,15);assert.equal(w.event.intensity,3);c.tick(w,15,sites);assert.equal(w.event,null);
+ const other=c.game(sites,777);assert.equal(c.eventActive(other),null);
+ console.log('PASS room events: 8 types, shared effects, bounded duration, replacement, DayBreak protector/invulnerability to anomalies, hostile anomalies, temporary Wendigo cleanup, isolation');
+}

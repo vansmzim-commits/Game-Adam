@@ -2,8 +2,8 @@ const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(70,1,.07,500),R=new T.WebG
 R.setPixelRatio(Math.min(devicePixelRatio,2));(onresize=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()})();
 S.background=new T.Color(0x162235);S.fog=new T.FogExp2(0x0a0b0d,.0095);
 S.add(new T.HemisphereLight(0x9ebdf8,0x212331,.72));let sun=new T.DirectionalLight(0xffd2a0,.74);sun.position.set(-60,48,-35);S.add(sun);
-let sky=new T.Mesh(new T.SphereGeometry(490,64,48),new T.ShaderMaterial({uniforms:{sunDir:{value:new T.Vector3(-.52,.29,-1).normalize()},daylight:{value:.6},cloudTime:{value:0}},side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;
-uniform vec3 sunDir; uniform float daylight; uniform float cloudTime;
+let sky=new T.Mesh(new T.SphereGeometry(490,64,48),new T.ShaderMaterial({uniforms:{sunDir:{value:new T.Vector3(-.52,.29,-1).normalize()},daylight:{value:.6},cloudTime:{value:0},redEvent:{value:0}},side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;
+uniform vec3 sunDir; uniform float daylight; uniform float cloudTime; uniform float redEvent;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 void main(){
@@ -17,7 +17,7 @@ void main(){
  col+=vec3(.67,.43,.25)*glow;
  col+=vec3(1.,.76,.48)*(.21*(1.-veil))*(1.-smoothstep(.028,.065,r));
  col=mix(col,vec3(.04,.06,.09),(1.-smoothstep(-.03,.23,d.y))*.65);
- float grey=dot(col,vec3(.299,.587,.114));col=mix(vec3(grey*.55),vec3(grey*1.55),daylight);col=mix(vec3(.008,.010,.012),col,smoothstep(-.12,.32,d.y)); gl_FragColor=vec4(col,1.);
+ float grey=dot(col,vec3(.299,.587,.114));col=mix(vec3(grey*.55),vec3(grey*1.55),daylight);col=mix(vec3(.008,.010,.012),col,smoothstep(-.12,.32,d.y)); col=mix(col,vec3(col.r*1.55+glow*.4,col.g*.19,col.b*.12)+vec3(.14,.012,.008)+vec3(.95,.055,.012)*(1.-smoothstep(.025,.080,r)),redEvent); gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
 }
 `}));S.add(sky);
@@ -197,7 +197,7 @@ Object.assign(sun.shadow.camera,{left:-45,right:45,bottom:-45,top:45,near:1,far:
 sun.shadow.bias=-.00018;sun.shadow.normalBias=.045
 S.add(sun.target)
 
-const geoCache={},matCache={};for(let key in batches){let type=key.split('_')[0],data=batches[key],treeKind=type.startsWith('tree')?type.slice(4,-1):null,variant=treeKind?Number(type.at(-1)):0,geo=geoCache[type]??=(treeKind?treeFactory.geometry(treeKind,variant):type=='stone'?new T.DodecahedronGeometry(1,0):type=='log'?new T.CylinderGeometry(1,1,1,16):type=='side'?new T.CylinderGeometry(1,1,1,16).rotateX(Math.PI/2):type=='fir'?pine:type=='pole'||type=='shade'?new T.CylinderGeometry(.72,1,1,8):new T.BoxGeometry()),m=new T.InstancedMesh(geo,matCache[type]??=(treeKind?treeFactory.material:type=='lit'?new T.MeshBasicMaterial():type=='glass'?new T.MeshBasicMaterial({transparent:true,opacity:.42,depthWrite:false}):new T.MeshLambertMaterial({flatShading:true,side:type=='fir'?T.DoubleSide:T.FrontSide})),data.length);data.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,col)});m.castShadow=m.receiveShadow=type!=='lit'&&type!=='glass';m.computeBoundingSphere();if(treeKind){m.userData.treeFull=geo;m.userData.treeFar=treeFactory.geometry(treeKind,variant,true)}chunks.push(m);S.add(m);delete batches[key]}
+const geoCache={},matCache={};for(let key in batches){let type=key.split('_')[0],data=batches[key],treeKind=type.startsWith('tree')?type.slice(4,-1):null,variant=treeKind?Number(type.at(-1)):0,geo=geoCache[type]??=(treeKind?treeFactory.geometry(treeKind,variant):type=='stone'?new T.DodecahedronGeometry(1,0):type=='log'?new T.CylinderGeometry(1,1,1,16):type=='side'?new T.CylinderGeometry(1,1,1,16).rotateX(Math.PI/2):type=='fir'?pine:type=='pole'||type=='shade'?new T.CylinderGeometry(.72,1,1,8):new T.BoxGeometry()),m=new T.InstancedMesh(geo,matCache[type]??=(treeKind?treeFactory.material:type=='lit'?new T.MeshBasicMaterial():type=='glass'?new T.MeshBasicMaterial({transparent:true,opacity:.42,depthWrite:false}):new T.MeshLambertMaterial({flatShading:true,side:type=='fir'?T.DoubleSide:T.FrontSide})),data.length);data.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,col)});m.userData.cabinLightSurface=type==='lit'||type==='glass';m.castShadow=m.receiveShadow=type!=='lit'&&type!=='glass';m.computeBoundingSphere();if(treeKind){m.userData.treeFull=geo;m.userData.treeFar=treeFactory.geometry(treeKind,variant,true)}chunks.push(m);S.add(m);delete batches[key]}
 
 const ambient=S.children.find(o=>o.isHemisphereLight);
 const spawnGlow=new T.SpotLight(0xffcc8e,500,75,Math.PI/8,.85,1.4);
@@ -215,3 +215,4 @@ function updateAtmosphere(dt,x,y,z){
  sun.target.position.set(x,y,z);sun.position.copy(sun.target.position).addScaledVector(sunDirection.y>0?sunDirection:new T.Vector3(.4,.65,.4).normalize(),112);
 }
 window.taigaWorldReady=true;
+

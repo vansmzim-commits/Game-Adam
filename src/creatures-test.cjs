@@ -10,3 +10,6 @@ for(const mode of ['neutral','friendly','hostile'])for(let t=0;t<4;t+=.2){cy.ani
 console.log('PASS SCP-191 scale, grounded stance and three relationship poses');
 
 const dress=cy.g.getObjectByName('SCP-191 weathered dress');assert(dress&&dress.geometry.groups.length>100);assert.equal(dress.material.length,3);assert(dress.material.every(m=>m.transparent===false));assert(dress.geometry.groups.some(g=>g.materialIndex===2));console.log('PASS SCP-191 opaque faceted dress with dirt variation');
+
+const anomaly=factory.anomaly();for(let t=0;t<4;t+=.25){anomaly.animate(t,4,'stalk',1);const b=new T.Box3().setFromObject(anomaly.g);assert(Number.isFinite(b.max.y)&&b.max.y<2.3&&b.min.y>-.2)}
+console.log('PASS DayBreak anomaly rig');

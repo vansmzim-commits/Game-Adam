@@ -43,9 +43,9 @@ function beside(w,p,off,offZ=off){if(p.flying)return {x:p.x,z:p.z,level:0};const
 function remove(p,i){if(i.type==='uv')p.uv=false;if(p.lighterId===i.id)p.lighterId=null;if(p.hand?.id===i.id)p.hand=null;else p.bag=p.bag.filter(x=>x.id!==i.id);p.selected=clamp(p.selected,0,Math.max(0,p.bag.length-(p.hand?0:1)));}
 function litLighter(p){return p.lighterId&&[...p.bag,p.hand].find(i=>i&&i.id===p.lighterId&&i.type==='lighter'&&(i.fuel??300)>0)}
 function proximity(w,p){return Math.min(Infinity,...w.enemies.map(e=>dist(e,p)))}
-function screenStatic(w,p){return 0}
+function screenStatic(w,p){return eventActive(w)?.type==="radio"&&p.radio?.35:0}
 function warningStrength(distance){return clamp(1-distance/180,0,1)**1.15}
-function interference(w,p){return .08}
+function interference(w,p){const e=eventActive(w);return e?.type==="radio"?.58+.13*e.intensity:.08}
 function inBeam(p,e,range,threshold){
  const x=e.x-p.x,z=e.z-p.z,y=1.9-(1.7+(p.level||0)),d=Math.hypot(x,y,z),pitch=p.pitch||0;
  if(d>range)return false;if(d<1)return true;
@@ -126,7 +126,7 @@ function action(w,id,key,arg,sites){
   if(i.type==='large'&&w.defibCharge<3&&p.bag.some(a=>a.type==='defib')){w.defibCharge=3;remove(p,i);note(p,'Defibrillator terisi.');return true}
   if(i.type==='small'){p.uvPower=100;remove(p,i);note(p,'Baterai kecil diganti.');return true}
   if(i.type==='lighter'){if(p.lighterId===i.id){p.lighterId=null;note(p,'Korek dimatikan.');return true}if((i.fuel??300)<=0){note(p,'Bensin korek habis.');return false}p.lighterId=i.id;note(p,'Korek menyala. Q pada korek untuk mematikan.');return true}
-  if(i.type==='dynamite'){const blast={id:'b'+w.nextId++,x:clamp(p.x-Math.sin(p.yaw)*BLAST.throw,-1490,1490),z:clamp(p.z-Math.cos(p.yaw)*BLAST.throw,-1490,1490),life:1.1};w.blasts.push(blast);remove(p,i);const before=w.enemies.length;w.enemies=w.enemies.filter(e=>dist(e,blast)>BLAST.kill);const killed=w.enemies.length<before;let scared=false;for(const e of w.enemies)if(dist(e,blast)<BLAST.scare){scared=true;e.fear=18;e.fearX=blast.x;e.fearZ=blast.z;e.interest=0;}for(const q of killed?Object.values(w.players):[p])note(q,killed?'Wendigo mati terkena ledakan. Hutan ini aman darinya.':scared?'Ledakan! Wendigo mundur. Ledakkan lebih dekat untuk membunuhnya.':'Ledakan! Tidak ada yang terkena.');return true}
+  if(i.type==='dynamite'){const blast={id:'b'+w.nextId++,x:clamp(p.x-Math.sin(p.yaw)*BLAST.throw,-1490,1490),z:clamp(p.z-Math.cos(p.yaw)*BLAST.throw,-1490,1490),life:1.1};w.blasts.push(blast);remove(p,i);const before=w.enemies.length;if(!isDaybreak(w))w.enemies=w.enemies.filter(e=>dist(e,blast)>BLAST.kill);const killed=w.enemies.length<before;let scared=false;for(const e of w.enemies)if(dist(e,blast)<BLAST.scare){scared=true;e.fear=18;e.fearX=blast.x;e.fearZ=blast.z;e.interest=0;}for(const q of killed?Object.values(w.players):[p])note(q,killed?'Wendigo mati terkena ledakan. Hutan ini aman darinya.':scared?'Ledakan! Wendigo mundur. Ledakkan lebih dekat untuk membunuhnya.':'Ledakan! Tidak ada yang terkena.');return true}
   if(i.type==='decoy'){w.decoys.push({x:p.x-Math.sin(p.yaw)*48,z:p.z-Math.cos(p.yaw)*48,life:65});remove(p,i);note(p,'Pemikat audio aktif. Segera menjauh.');return true}
   if(i.type==='wood'||i.type==='charcoal'){let lighter=p.bag.find(a=>a.type==='lighter'&&(a.fuel??300)>0)||(p.hand?.type==='lighter'&&(p.hand.fuel??300)>0?p.hand:null),ember=w.fire.find(f=>dist(f,p)<4&&f.life>0);if(!lighter&&!ember){note(p,'Butuh korek atau bara.');return false}if(lighter){lighter.fuel=Math.max(0,(lighter.fuel??300)-5);if(!lighter.fuel&&p.lighterId===lighter.id)p.lighterId=null}w.fire.push({...beside(w,p,1.4),life:i.type==='wood'?90:24});remove(p,i);note(p,'Api menyala. Kehangatan menolong dan cahaya mengusir Wendigo.');return true}
   if(i.type==='uv')return action(w,id,'uv',null,sites);
@@ -134,9 +134,49 @@ function action(w,id,key,arg,sites){
  }
  return false;
 }
+// A single, host-authoritative event per room. The state travels with the normal session snapshot.
+const EVENTS={blizzard:'Blizzard',blackout:'Blackout',bloodmoon:'Blood Moon',radio:'Radio Interference',cold:'Extreme Cold',heat:'Heat Wave',storm:'ThunderStorm',daybreak:'DayBreak'};
+const DAY_SAFE=18;
+function eventActive(w){return w.event&&Object.hasOwn(EVENTS,w.event.type)&&w.event.left>0?w.event:null}
+function isDaybreak(w){return eventActive(w)?.type==='daybreak'}
+function daySafe(w,p){return isDaybreak(w)&&w.enemies.some(e=>dist(e,p)<DAY_SAFE&&Math.abs(p.level||0)<4&&!apart(w,e,p,p.level||0))}
+function finishEvent(w){const prev=w.event;if(!prev)return false;if(prev.type==='daybreak'){w.anomalies=[];if(prev.tempWendigo)w.enemies=w.enemies.filter(e=>!e.eventOnly);for(const e of w.enemies){e.mode='patrol';e.interest=0;e.fear=0;e.callLeft=0;e.ambushLeft=0;e.cooldown=3;e.prowl=PROWL.rest;}}w.event=null;for(const p of Object.values(w.players))note(p,(EVENTS[prev.type]||'Global Event')+' berakhir.');return true}
+function startEvent(w,kind,duration,intensity){if(!Object.hasOwn(EVENTS,kind))return false;
+ if(w.event)finishEvent(w);
+ const n=Number(duration),m=Number(intensity);w.event={type:kind,left:clamp(Number.isFinite(n)?Math.round(n):120,15,600),intensity:clamp(Number.isFinite(m)?Math.round(m):2,1,3),id:(w.eventSerial=(w.eventSerial||0)+1),spawnIn:0,spawnCount:0,age:0};
+ w.anomalies=[];
+ if(kind==='daybreak'&&!w.enemies.length){const p=Object.values(w.players).find(p=>p.status==='alive')||{x:0,z:0};const e=wendigo();let x=clamp(p.x+45,-1450,1450),z=clamp(p.z+20,-1450,1450);for(let k=0;k<12&&cabins.blocked(x,z,.8,w.doors,0,false);k++){x=clamp(x+5,-1450,1450);z=clamp(z+5,-1450,1450)}w.enemies=[Object.assign(e,{x,z,homeX:x,homeZ:z,eventOnly:true})];w.event.tempWendigo=true;}
+ for(const p of Object.values(w.players))note(p,'GLOBAL EVENT: '+EVENTS[kind]+(kind==='daybreak'?' · Dekati Wendigo untuk perlindungan.':''));return true;
+}
+function stepDaybreak(w,dt,alive,e){
+ w.anomalies=w.anomalies||[];
+ e.spawnIn-=dt;
+ if(e.spawnIn<=0){
+  e.spawnIn=7;const cap=Math.min(18,Math.max(4,alive.length*(2+e.intensity)));
+  if(w.anomalies.length<cap&&alive.length){
+   const r=rng((w.seed+e.id*97531+(e.spawnCount++)*31337)>>>0);
+   for(let i=0;i<18;i++){
+    const p=alive[Math.floor(r()*alive.length)],angle=r()*Math.PI*2,range=24+r()*55,x=clamp(p.x+Math.cos(angle)*range,-1480,1480),z=clamp(p.z+Math.sin(angle)*range,-1480,1480),q={x,z};
+    if(alive.some(a=>dist(a,q)<20)||w.enemies.some(a=>dist(a,q)<DAY_SAFE+5)||cabins.blocked(x,z,.65,w.doors,0,true))continue;
+    w.anomalies.push({id:'a'+e.id+'-'+e.spawnCount,x,z,angle:0,speed:0,attack:0});break;
+   }
+  }
+ }
+ for(const a of w.anomalies){
+  a.attack=Math.max(0,a.attack-dt);
+  const target=alive.filter(p=>p.status==='alive'&&!daySafe(w,p)&&!p.god).sort((p,q)=>dist(a,p)-dist(a,q))[0],guard=w.enemies.find(b=>dist(a,b)<DAY_SAFE+5);
+  let q=target;
+  if(guard){const d=dist(a,guard)||1;q={x:a.x+(a.x-guard.x)/d*26,z:a.z+(a.z-guard.z)/d*26};}
+  if(!q){a.speed=0;continue}
+  const path=cabins.route(a,q,w.doors),dx=path.x-a.x,dz=path.z-a.z,d=Math.hypot(dx,dz),speed=3.6+.65*e.intensity;
+  if(d>.4){a.angle=Math.atan2(-dx,-dz);const step=Math.min(d,dt*speed);cabins.step(a,dx/d*step,dz/d*step,w.doors,.38);a.x=clamp(a.x,-1490,1490);a.z=clamp(a.z,-1490,1490);a.speed=speed}else a.speed=0;
+  if(!guard&&target&&target.status==='alive'&&!daySafe(w,target)&&!target.god&&(target.level||0)<3&&dist(a,target)<2.2&&!apart(w,a,target,target.level||0)&&a.attack===0){target.health=Math.max(0,target.health-(8+4*e.intensity));a.attack=2.2;note(target,'DayBreak: anomali mendekat!');if(!target.health){target.status='down';target.downTime=0}}
+ }
+}
 // Operator powers. The caller has already checked who is asking; places arrive as free standing spots.
 function admin(w,id,key,arg){
  const p=w.players[id];if(!p||w.phase==='won'||w.phase==='lost')return false;
+ if(key==='eventStart')return startEvent(w,arg?.type,arg?.duration,arg?.intensity);if(key==='eventStop')return finishEvent(w);
  const t=w.players[arg?.id]||p,who=t===p?'Kamu':t.name||'Pemain';
  const warp=(a,to)=>{Object.assign(a,{x:clamp(to.x,-1490,1490),z:clamp(to.z,-1490,1490),level:to.level||0,hidden:false,warp:(a.warp||0)+1})};
  const heal=a=>{Object.assign(a,{health:100,cold:0,heat:0,bleed:0,injury:false,shock:0,downTime:0});if(a.status!=='alive'){a.status='alive';if(a.flying)a.flying=false}};
@@ -156,13 +196,14 @@ function admin(w,id,key,arg){
   if(!Object.hasOwn(SLOT,arg?.type)||p.status!=='alive'||w.items.length>600)return false;const item={id:'i'+w.nextId++,type:arg.type,...(arg.type==='lighter'?{fuel:300}:{})};
   const fits=slots(p)+SLOT[item.type]<=4;if(fits)p.bag.push(item);else w.items.push({...item,...beside(w,p,.5)});note(p,LABEL[item.type]+(fits?' masuk inventori.':' muncul di dekatmu.'));return true}
  if(key==='summon'){
+  if(isDaybreak(w)){note(p,'Wendigo sedang melindungi pemain.');return false}
   const x=clamp(p.x-Math.sin(p.yaw)*25,-1480,1480),z=clamp(p.z-Math.cos(p.yaw)*25,-1480,1480),e=wendigo();
   w.enemies=[Object.assign(e,{x,z,homeX:x,homeZ:z,lastX:x,lastZ:z,cooldown:2,prowl:PROWL.every})];note(p,'Wendigo dipanggil 25 m di depanmu.');return true}
- if(key==='slay'){if(!w.enemies.length)return false;w.enemies=[];for(const q of Object.values(w.players))note(q,'Wendigo mati. Hutan ini aman darinya.');return true}
+ if(key==='slay'){if(isDaybreak(w)){note(p,'Wendigo tidak bisa dibunuh selama DayBreak.');return false}if(!w.enemies.length)return false;w.enemies=[];for(const q of Object.values(w.players))note(q,'Wendigo mati. Hutan ini aman darinya.');return true}
  return false;
 }
 function tick(w,dt,sites){
- if(w.phase==='won'||w.phase==='lost')return;ensureCyborg(w);w.elapsed+=dt;
+ if(w.phase==='won'||w.phase==='lost')return;ensureCyborg(w);w.elapsed+=dt;let ev=eventActive(w);if(ev){ev.age=(ev.age||0)+dt;ev.left=Math.max(0,ev.left-dt);if(ev.left===0){finishEvent(w);ev=null}}else if(w.event)finishEvent(w);
  w.blasts=w.blasts.filter(f=>(f.life-=dt)>0);w.fire=w.fire.filter(f=>(f.life-=dt)>0);w.decoys=w.decoys.filter(f=>(f.life-=dt)>0);
  const players=Object.values(w.players),alive=players.filter(p=>p.status==='alive');
  for(const p of players){
@@ -172,7 +213,7 @@ function tick(w,dt,sites){
   if(p.status!=='alive'){p.lighterId=null;continue;}
   const lit=litLighter(p);if(lit){lit.fuel=Math.max(0,(lit.fuel??300)-dt);if(!lit.fuel){p.lighterId=null;note(p,'Bensin korek habis.')}}else p.lighterId=null;
   if(p.moving&&!p.hidden)p.hidden=false;
-  let warm=w.fire.some(f=>dist(f,p)<7),cover=p.hidden&&nearCover(p); p.cold=clamp(p.cold+dt*(warm?-13:lit?-.8:cover?-.8:p.run?.12:.6)-dt*HEAT.thaw*p.heat/100,0,100);p.heat=clamp(p.heat+dt*(warm?8:lit?2:p.run?3:-1.7),0,100);
+  let warm=w.fire.some(f=>dist(f,p)<7),cover=p.hidden&&nearCover(p); p.cold=clamp(p.cold+dt*(warm?-13:lit?-.8:cover?-.8:p.run?.12:.6)-dt*HEAT.thaw*p.heat/100,0,100);p.heat=clamp(p.heat+dt*(warm?8:lit?2:p.run?3:-1.7)+(ev?.type==='heat'?dt*(5+ev.intensity*3):0),0,100);if(ev?.type==='cold'||ev?.type==='blizzard'){const indoors=cabins.sheltered(p.x,p.z,p.level||0);p.cold=clamp(p.cold+dt*(ev.type==='cold'?1.8:1.1)*ev.intensity*(indoors?.22:1),0,100);}
   if(p.cold>89)p.health-=dt*1.3;if(p.bleed>0){p.bleed=Math.max(0,p.bleed-dt);p.health-=dt*.6}
   if(p.shock>0)p.shock=Math.max(0,p.shock-dt);
   if(p.uv){p.uvPower=Math.max(0,p.uvPower-dt*.65);if(!p.uvPower)p.uv=false}
@@ -182,6 +223,7 @@ function tick(w,dt,sites){
   if(p.health<=0){p.health=0;p.status='down';p.downTime=0;}
  }
  for(const e of w.enemies){
+  if(ev?.type==='daybreak'){e.mode='friendly';e.speed=0;e.attack=0;e.fear=0;e.callLeft=0;e.ambushLeft=0;const p=alive.filter(p=>p.status==='alive').sort((a,b)=>dist(e,a)-dist(e,b))[0];if(p){const a=p.x-e.x,b=p.z-e.z,d=Math.hypot(a,b);e.angle=Math.atan2(-a,-b);if(d>10){const q=cabins.route(e,p,w.doors),u=q.x-e.x,v=q.z-e.z,l=Math.hypot(u,v);if(l>.1){const step=Math.min(l,dt*4.2);cabins.step(e,u/l*step,v/l*step,w.doors);e.x=clamp(e.x,-1490,1490);e.z=clamp(e.z,-1490,1490);e.speed=4.2;}}}continue;}
   e.fear=Math.max(0,(e.fear||0)-dt);e.cooldown=Math.max(0,e.cooldown-dt);e.interest=Math.max(0,e.interest-dt);
   e.callTimer=Math.max(0,e.callTimer-dt);e.callLeft=Math.max(0,e.callLeft-dt);e.ambushLeft=Math.max(0,e.ambushLeft-dt);e.attack=Math.max(0,e.attack-dt);
   const candidates=alive.filter(p=>p.status==='alive'&&(p.level||0)<3);
@@ -190,8 +232,8 @@ function tick(w,dt,sites){
    const d=dist(e,p),audible=(p.radio?65:0)+(p.run?80:p.moving?25:0);
    // Thermal sense is strongest for exhausted, warm players, and fades with distance.
    const thermal=p.heat*.85+(p.hidden?0:15),visual=!p.hidden&&d<23&&!apart(w,e,p)?65:0;
-   const v=audible+thermal+visual-d*.71-(p.hidden?65:0);
-   if(v>score&&d<senseRange(p)){score=v;nearest=p;}
+   const v=(audible+thermal+visual)*(ev?.type==='bloodmoon'?1+.3*ev.intensity:1)-d*.71-(p.hidden?65:0);
+   if(v>score&&d<senseRange(p)*(ev?.type==="bloodmoon"?1+.25*ev.intensity:1)){score=v;nearest=p;}
   }
   const close=candidates.filter(p=>!p.hidden).sort((a,b)=>dist(a,e)-dist(b,e))[0];
   const near=close?dist(close,e):Infinity;
@@ -233,15 +275,16 @@ function tick(w,dt,sites){
   }
   if(!target)target={x:e.homeX+Math.sin(w.elapsed*.045)*45,z:e.homeZ+Math.cos(w.elapsed*.045)*45};
   e.mode=mode;let a=target.x-e.x,b=target.z-e.z,d=Math.hypot(a,b),speed=mode==='flee'?10.4:mode==='patrol'?(d>70?PROWL.speed:2.2):mode==='stalk'?3.3:mode==='investigate'?3.5:(mode==='call'||mode==='ambush')?0:8.6;
-  e.speed=d>.5?speed:0;
+  if(ev?.type==='bloodmoon'&&['hunt','stalk','investigate','tower'].includes(mode))speed*=1+.15*ev.intensity;e.speed=d>.5?speed:0;
   if(d>.5){
    // Walls and closed doors stop the creature: it walks around cabins and enters only through open doors.
    const way=cabins.route(e,target,w.doors),u=way.x-e.x,v=way.z-e.z,l=Math.hypot(u,v),move=Math.min(l,dt*speed);
    if(l>.05){cabins.step(e,u/l*move,v/l*move,w.doors);e.x=clamp(e.x,-1490,1490);e.z=clamp(e.z,-1490,1490);e.angle=Math.atan2(-u,-v);}else{e.speed=0;e.angle=Math.atan2(-a,-b);}
   }
-  for(const p of candidates)if(p.status==='alive'&&!p.god&&dist(e,p)<2.55&&e.cooldown===0&&e.fear<=0&&(!p.hidden||p.heat>70||p.radio)&&!apart(w,e,p)){p.health-=30;p.bleed=45;p.injury=true;e.cooldown=2.7;e.attack=.46;note(p,e.name+' menyerang!');if(p.health<=0){p.health=0;p.status='down';p.downTime=0;}}
+  for(const p of candidates)if(p.status==='alive'&&!p.god&&dist(e,p)<2.55&&e.cooldown===0&&e.fear<=0&&(!p.hidden||p.heat>70||p.radio)&&!apart(w,e,p)){p.health-=30;p.bleed=45;p.injury=true;e.cooldown=ev?.type==='bloodmoon'?Math.max(1,2.7-.35*ev.intensity):2.7;e.attack=.46;note(p,e.name+' menyerang!');if(p.health<=0){p.health=0;p.status='down';p.downTime=0;}}
  }
- if(w.phase==='signal'){let e=w.enemies[0];if(!e||dist(e,RADIO_SITE)>30)w.signal+=dt;else w.signal=Math.max(0,w.signal-dt*.2);if(w.signal>=30){w.signal=30;w.phase='evac';for(const p of alive)note(p,'Bantuan tiba! Lari ke kendaraan evakuasi.');}}
+ if(ev?.type==='daybreak')stepDaybreak(w,dt,alive,ev);
+ if(w.phase==='signal'){let e=w.enemies[0];if(ev?.type==='daybreak'||!e||dist(e,RADIO_SITE)>30)w.signal+=dt;else w.signal=Math.max(0,w.signal-dt*.2);if(w.signal>=30){w.signal=30;w.phase='evac';for(const p of alive)note(p,'Bantuan tiba! Lari ke kendaraan evakuasi.');}}
  if(w.phase==='evac'){w.evacTime=Math.max(0,w.evacTime-dt);if(w.evacTime===0)for(const p of players)if(p.status!=='escaped')p.status='dead'}
  if(players.every(p=>['escaped','dead'].includes(p.status)))w.phase=players.some(p=>p.status==='escaped')?'won':'lost';
  if(players.length===1&&players[0].status==='down'&&players[0].shock<=0){let p=players[0],at={x:p.x,z:p.z},lost=abandon(w,p);p.status='alive';p.health=60;p.cold=0;p.heat=0;p.bleed=0;p.injury=false;p.shock=0;w.deaths=(w.deaths||0)+1;
@@ -253,8 +296,9 @@ function tick(w,dt,sites){
   note(p,'Kamu tumbang dan terbangun di tower. '+lost+(cut?' Sinyal terputus, ulangi dari awal.':''));}
  if(w.grave&&players.some(p=>p.status==='alive'&&dist(p,w.grave)<4))w.grave=null;
 }
-const api={game,person,addPlayer,action,admin,tick,slots,SLOT,LABEL,NEED,dist,nearTower,nearCover,reach,getItem,litLighter,interference,screenStatic,proximity,warningStrength,inBeam,senseRange,ensureCyborg,cyborgMood,cyborgNear};
+const api={game,person,addPlayer,action,admin,tick,slots,SLOT,LABEL,NEED,dist,nearTower,nearCover,reach,getItem,litLighter,interference,screenStatic,proximity,warningStrength,inBeam,senseRange,ensureCyborg,cyborgMood,cyborgNear,EVENTS,eventActive,daySafe,DAY_SAFE};
 if(typeof module!=='undefined')module.exports=api;else root.TaigaCore=api;
 })(typeof window!=='undefined'?window:globalThis);
+
 
 

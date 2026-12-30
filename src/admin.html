@@ -7,6 +7,7 @@
 <h3>Pindah ke tempat</h3><div class="row"><select id="adPlace" aria-label="Pilih tempat"></select><button id="adPlaceGo">Pindah</button></div>
 <h3>Item</h3><div class="row"><select id="adItem" aria-label="Pilih item"></select><button id="adItemGive">Munculkan</button></div>
 <h3>Wendigo</h3><div class="row"><button id="adSummon">Panggil</button><button id="adKillWendigo">Bunuh</button><span id="adWendigo"></span></div>
+<h3>GLOBAL EVENT · ROOM</h3><div class="row"><select id="adEvent" aria-label="Pilih global event"></select></div><div class="row"><label for="adEventDuration">Durasi (detik)</label><input id="adEventDuration" type="number" min="15" max="600" value="120"><label for="adEventIntensity">Intensitas</label><select id="adEventIntensity" aria-label="Intensitas event" style="min-width:80px"><option value="1">Rendah</option><option value="2" selected>Sedang</option><option value="3">Tinggi</option></select></div><div class="row"><button id="adEventStart">Mulai / ganti event</button><button id="adEventStop">Akhiri event</button></div><p id="adEventState" role="status"></p>
 <p id="adNote" role="status"></p><button id="adClose">Tutup · O</button></section>
 <style>
 #adminPanel{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:470px;max-width:94vw;max-height:94vh;overflow:auto;touch-action:pan-y;box-sizing:border-box;padding:16px 20px;background:#0a1524f2;border:1px solid #ff8f7a99;border-radius:12px;color:#e8edf4;font:14px system-ui;box-shadow:0 20px 90px #000}#adminPanel[hidden]{display:none}
@@ -16,3 +17,4 @@
 #adminPanel select,#adminPanel input[type=number]{padding:8px;border-radius:8px;border:1px solid #6b7f93;background:#17283b;color:#fff;font:14px system-ui}#adminPanel select{min-width:190px}#adminPanel input[type=number]{width:68px;box-sizing:border-box}#adminPanel input[type=range]{width:110px;touch-action:none}
 #adNote{min-height:1.4em;margin:8px 0;font-size:12px;line-height:1.4;color:#bfe0c8}
 </style>
+

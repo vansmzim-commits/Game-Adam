@@ -17,6 +17,7 @@ function syncHeld(p){
 }
 const stoneMat=mat(0x353c46),darkMat=mat(0x202a36),eyeMat=new T.MeshBasicMaterial({color:0xa1e1e2}),violetMat=new T.MeshBasicMaterial({color:0xc190ff}),emberMat=new T.MeshBasicMaterial({color:0xff9860});
 const creatureFactory=TaigaCreatures.create(T);
+const anomalyViews=new Map();
 session.enemies.forEach(e=>{let model=creatureFactory.models[e.id]();model.g.visible=false;S.add(model.g);enemyMeshes.push(model)});
 const evacMesh=propFactory.model('evac');S.add(evacMesh);evacMesh.visible=false;
 const gen=propFactory.model('generator');gen.position.set(watchLayout.generatorX,.18+h(watchLayout.generatorX,watchLayout.generatorZ),watchLayout.generatorZ);S.add(gen);
@@ -36,7 +37,7 @@ function selectedName(p){return core.LABEL[core.getItem(p)?.type]||'Kosong'}
 const doorMats=new Map(),doorViews=TaigaCabins.doors.map(d=>{const view=TaigaCabins.doorModel(T,d,c=>{if(!doorMats.has(c))doorMats.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return doorMats.get(c)});S.add(view.g);return {...view,d,t:0,open:false}});
 function syncDoors(dt){for(const v of doorViews){const open=!!session.doors[v.d.id],near=Math.hypot(v.d.x-x,v.d.z-z);if(open!==v.open){v.open=open;if(near<30){beep(open?95:70,.09*(1-near/30),.22);beep(open?140:52,.05*(1-near/30),.32)}}v.g.visible=near<200;const to=open?1:0;if(v.t!==to){v.t=near<200?v.t+Math.max(-dt*2.4,Math.min(dt*2.4,to-v.t)):to;v.set(v.t*v.t*(3-2*v.t))}}}
 function renderHUD(){
- const p=lp();get('survivalHud').hidden=!gameStarted;get('hp').value=p.health;get('temp').value=p.cold;get('heat').value=p.heat;
+ const p=lp();showGlobalEvent(p);get('survivalHud').hidden=!gameStarted;get('hp').value=p.health;get('temp').value=p.cold;get('heat').value=p.heat;
  get('condition').textContent=[p.bleed>0?'Pendarahan':'',p.injury?'Cedera':'',p.heat>70?'Kepanasan · mudah terdeteksi':'',p.shock>0?'Tersengat':'',p.uv?'UV '+Math.round(p.uvPower)+'%':'',p.hidden?'Sembunyi':'',core.litLighter(p)?'Korek menyala · '+Math.ceil((core.litLighter(p).fuel??300)/3)+'%':'',p.status!=='alive'?p.status.toUpperCase():''].filter(Boolean).join(' · ');
  get('parts').textContent='Sekring '+session.installed.fuse+'/3 · Kabel '+session.installed.cable+'/3 · Baterai '+session.installed.large+'/1';
  get('objective').textContent=session.phase==='search'?'Cari komponen di dalam kabin. T untuk pasang di generator dekat menara radio.':session.phase==='signal'?(session.enemies.length?'Jauhkan Wendigo dari tower':'Tunggu bantuan')+' · sinyal '+Math.floor(session.signal)+'/30 dtk':session.phase==='evac'?'Kendaraan tiba · '+Math.round(core.dist(p,session.evac))+' m · '+Math.ceil(session.evacTime)+' dtk. Tekan E saat dekat.':session.phase==='won'?'Evakuasi berhasil.':'Ronde berakhir.';
@@ -45,12 +46,18 @@ function renderHUD(){
  if(session.phase==='evac'&&core.dist(p,session.evac)<5)hint='E · Naik kendaraan';else if(peer)hint='E · Tolong '+(peer.name||'teman');else if(target?.door)hint='E · '+(target.open?'Tutup ':'Buka ')+(target.door.kind==='gate'?'gerbang':'pintu');else if(item)hint='E · Ambil '+core.LABEL[item.type];else if(core.nearTower(p))hint='T · Pasang komponen  |  B · Istirahat di watchtower';
  else if(core.cyborgNear(session,p))hint='N · Periksa sosok misterius';else if(core.dist(p,session.npc)<5)hint='N · Bicara';else if(core.nearCover(p))hint='H · Bersembunyi';get('hint').hidden=!hint;get('hint').textContent=hint;
  if(p.notice!==noticeText){noticeText=p.notice;noticeUntil=performance.now()+5000}get('notice').textContent=performance.now()<noticeUntil?p.notice:'Q pakai · G taruh · X radio · U UV · H sembunyi · P co-op';
- let danger=Math.min(...session.enemies.map(e=>core.dist(e,p)));get('danger').style.opacity=danger<23?Math.max(0,1-danger/23)*.55:0;get('frost').style.opacity=Math.max(0,(p.cold-35)/65)*.75;
+ let danger=core.eventActive(session)?.type==='daybreak'?Math.min(Infinity,...(session.anomalies||[]).map(e=>core.dist(e,p))):Math.min(...session.enemies.map(e=>core.dist(e,p)));get('danger').style.opacity=danger<23?Math.max(0,1-danger/23)*.55:0;get('frost').style.opacity=Math.max(0,(p.cold-35)/65)*.75;
  get('radioInfo').hidden=!p.radio&&!(p.radioJam>0);if(p.radioJam>0)get('radioInfo').textContent='GANGGUAN SCP-191 · '+Math.ceil(p.radioJam)+' s';
  if(p.radio){const strength=core.interference(session,p),nearest=sites.map(([x,z])=>({x,z})).sort((a,b)=>core.dist(a,p)-core.dist(b,p))[0],d=core.dist(nearest,p),heading=Math.atan2(nearest.x-p.x,-(nearest.z-p.z)),degrees=Math.round(((heading+p.yaw)*180/Math.PI+360)%360);get('radioInfo').textContent=strength>.12?'STATIC '+Math.round(strength*100)+'% · '+(strength>.65?'FREKUENSI RUSAK — BAHAYA':'Interferensi meningkat'):'Radio · arah kabin '+degrees+'°'+(p.radioTime>8&&!p.moving?' · ⚠ BERGERAK':'');}
- if(p.status==='escaped'||session.phase==='won'||session.phase==='lost'){get('retry').disabled=!['won','lost'].includes(session.phase);if(!roundFinished){roundFinished=true;gameAudio.radio(false,0,0);gameAudio.deer(0,0,0,0);updateInterference(0,0);heldRig.visible=false;document.exitPointerLock?.();get('endScreen').hidden=false;get('endTitle').textContent=p.status==='escaped'?'EVAKUASI BERHASIL':'RONDE SELESAI';get('endText').textContent=p.status==='escaped'?'Kamu berhasil keluar dari hutan.':'Kamu tertinggal di hutan.';get('retry').hidden=!isHost;if(!isHost)get('endText').textContent+=' Menunggu host memulai ronde baru.';if(p.status==='escaped')recordWin();}}
+ if(p.status==='escaped'||session.phase==='won'||session.phase==='lost'){get('retry').disabled=!['won','lost'].includes(session.phase);if(!roundFinished){roundFinished=true;syncGlobalEventAudio(null,0);showGlobalEvent(p,true);gameAudio.radio(false,0,0);gameAudio.deer(0,0,0,0);updateInterference(0,0);heldRig.visible=false;document.exitPointerLock?.();get('endScreen').hidden=false;get('endTitle').textContent=p.status==='escaped'?'EVAKUASI BERHASIL':'RONDE SELESAI';get('endText').textContent=p.status==='escaped'?'Kamu berhasil keluar dari hutan.':'Kamu tertinggal di hutan.';get('retry').hidden=!isHost;if(!isHost)get('endText').textContent+=' Menunggu host memulai ronde baru.';if(p.status==='escaped')recordWin();}}
+}
+function syncEventModels(){
+ const list=core.eventActive(session)?.type==='daybreak'?(session.anomalies||[]):[],seen=new Set(list.map(a=>a.id));
+ for(const a of list){let m=anomalyViews.get(a.id);if(!m){m=creatureFactory.anomaly();anomalyViews.set(a.id,m);S.add(m.g)}m.g.visible=core.dist(a,{x,z})<150;m.g.position.set(a.x,h(a.x,a.z)+TaigaCabins.floorAt(a.x,a.z,h),a.z);m.g.rotation.y=a.angle;m.animate(session.elapsed,a.speed,'stalk',a.attack);}
+ for(const [id,m] of anomalyViews)if(!seen.has(id)){S.remove(m.g);anomalyViews.delete(id);}
 }
 function syncModels(){
+ syncEventModels();
  if(lastSeed!==session.seed){for(const m of entities.values())S.remove(m);entities.clear();fxSeen.clear();lastSeed=session.seed;gameAudio.resetDeer();}
  syncHeld(lp());
  const aliveBlasts=new Set();for(const b of session.blasts){aliveBlasts.add(b.id);if(!fxSeen.has(b.id)){fxSeen.add(b.id);gameAudio.blast(core.dist(b,lp()));}let g=blastModels.get(b.id);if(!g){g=new T.Group();let flash=new T.Mesh(new T.IcosahedronGeometry(1.1,0),new T.MeshBasicMaterial({color:0xffbd68,transparent:true,opacity:.75}));g.add(flash);let l=new T.PointLight(0xff9c3d,120,35);g.add(l);g.userData={flash,l};S.add(g);blastModels.set(b.id,g)}g.position.set(b.x,h(b.x,b.z)+1,b.z);g.userData.flash.scale.setScalar(1+(1.1-b.life)*4);g.userData.flash.material.opacity=Math.max(0,b.life*.65);g.userData.l.intensity=b.life*100;}
@@ -90,7 +97,8 @@ function survivalTick(dt){
  const beast=session.enemies[0],beastDistance=core.proximity(session,p),dxBeast=beast?beast.x-p.x:0,dzBeast=beast?beast.z-p.z:0;
  const pan=beastDistance>0&&Number.isFinite(beastDistance)?(Math.cos(yaw)*dxBeast-Math.sin(yaw)*dzBeast)/beastDistance:0;
  gameAudio.radio(on&&(p.radio||closeStatic>.015),Math.max(p.radio?core.interference(session,p):0,closeStatic),dt);
- gameAudio.deer(on?core.warningStrength(beastDistance):0,dt,pan,beast?.callId||0,beast?.callLeft||0);
+ const ev=core.eventActive(session);gameAudio.deer(on&&ev?.type!=='daybreak'?core.warningStrength(beastDistance)*(ev?.type==='storm'?.13:1):0,dt,pan,beast?.callId||0,beast?.callLeft||0);
+ syncGlobalEventAudio(on?ev:null,dt);
  updateInterference(on?closeStatic:0,dt);
  rumbleTimer-=dt;
 
@@ -108,3 +116,29 @@ function openNPC(){if(!gameStarted||roundFinished||lp().status!=='alive')return;
 
 
 
+
+
+// Event visuals and original sound effects. Everything depends on the host snapshot.
+const dayAmbience=new Audio('daybreak-ambience.mp3');dayAmbience.loop=true;dayAmbience.volume=.48;dayAmbience.preload='none';
+addEventListener('pointerdown',()=>{if(!roundFinished&&core.eventActive(session)?.type==='daybreak'&&dayAmbience.paused)dayAmbience.play().catch(()=>{})});
+let lastEventAudio='',thunderMark=-1,flashLeft=0,weatherCtx,weatherGain,weatherSource;
+function rainAudio(on,intensity){
+ try{if(on&&!weatherCtx){weatherCtx=new (window.AudioContext||window.webkitAudioContext)();const b=weatherCtx.createBuffer(1,weatherCtx.sampleRate*3,weatherCtx.sampleRate),d=b.getChannelData(0);let brown=0;for(let i=0;i<d.length;i++){const v=Math.random()*2-1;brown=(brown+.09*v)/1.09;d[i]=v*.45+brown*.8}weatherSource=weatherCtx.createBufferSource();weatherSource.buffer=b;weatherSource.loop=true;const filter=weatherCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=2000;weatherGain=weatherCtx.createGain();weatherGain.gain.value=0;weatherSource.connect(filter);filter.connect(weatherGain);weatherGain.connect(weatherCtx.destination);weatherSource.start();}
+ if(weatherCtx){if(on&&weatherCtx.state==='suspended')weatherCtx.resume().catch(()=>{});weatherGain.gain.setTargetAtTime(on?.055+.02*intensity:0,weatherCtx.currentTime,.3)}
+ }catch{}
+}
+function syncGlobalEventAudio(ev,dt){
+ const kind=ev?.type||'',id=kind+':'+(ev?.id||0);if(kind==='daybreak'){if(dayAmbience.paused&&id!==lastEventAudio)dayAmbience.play().catch(()=>{});}else if(!dayAmbience.paused){dayAmbience.pause();dayAmbience.currentTime=0;}
+ rainAudio(kind==='storm',ev?.intensity||0);
+ if(id!==lastEventAudio){thunderMark=-1;flashLeft=0;lastEventAudio=id}
+ if(kind==='storm'){const mark=Math.floor((ev.age||0)/11);if(mark!==thunderMark){if(thunderMark>=0){gameAudio.blast(105);flashLeft=.32;}thunderMark=mark;}}else flashLeft=0;
+ flashLeft=Math.max(0,flashLeft-dt);get('eventFlash').hidden=kind!=='storm';get('eventFlash').style.opacity=String(flashLeft*.42);
+}
+function showGlobalEvent(p,forceOff=false){const ev=forceOff||roundFinished?null:core.eventActive(session),kind=ev?.type||'';document.body.classList.toggle('daybreak',kind==='daybreak');document.body.classList.toggle('thunderstorm',kind==='storm');get('eventBanner').hidden=!ev;get('eventRain').hidden=kind!=='storm'||TaigaCabins.sheltered(p.x,p.z,p.level||0);if(ev)get('eventBanner').textContent=core.EVENTS[kind]+' · '+Math.ceil(ev.left)+' dtk'+(kind==='daybreak'?(core.daySafe(session,p)?' · TERLINDUNGI WENDIGO':' · Cari Wendigo'):kind==='heat'?' · Panas meningkat':kind==='radio'?' · Frekuensi terganggu':'');}
+function eventAtmosphere(){const ev=roundFinished?null:core.eventActive(session),kind=ev?.type||'',strength=ev?.intensity||0,red=kind==='daybreak'||kind==='bloodmoon';
+ sky.material.uniforms.redEvent.value=red?(kind==='daybreak'?1:.56):0;S.fog.density=kind==='blizzard'?.019+.009*strength:kind==='storm'?.016+.005*strength:kind==='daybreak'?.013: .0095;
+ if(red){if(kind==="daybreak"){const dir=sky.material.uniforms.sunDir.value.set(-.52,.29,-1).normalize();sky.material.uniforms.daylight.value=.78;sun.position.copy(sun.target.position).addScaledVector(dir,112);}S.fog.color.set(kind==='daybreak'?0x411010:0x291214);S.background.copy(S.fog.color);sun.color.set(0xe33524);sun.intensity=.68;ambient.color.set(0xb04b43);ambient.groundColor.set(0x3b1c1a);ambient.intensity=.48;}
+ if(kind==='blackout'){for(const l of cabinLights)l.visible=false;spawnGlow.intensity=0;}for(const m of chunks)if(m.userData.cabinLightSurface)m.material.color.set(kind==='blackout'?0x171717:0xffffff);
+ flakes.material.size=kind==='blizzard'?.10:.055;flakes.material.opacity=kind==='storm'?0:kind==='blizzard'?.94:.72;
+ if(kind==='daybreak'||kind==='heat')flakes.material.opacity=kind==='heat'?.2:.50;
+}

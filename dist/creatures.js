@@ -137,9 +137,26 @@ function create(T){
   const bounds=new T.Box3().setFromObject(g);for(const child of g.children)child.position.y-=bounds.min.y;g.scale.setScalar(1.4/(bounds.max.y-bounds.min.y));
   return {g,animate(t,speed=0,mode='neutral'){const pose=mode==='friendly'?1:mode==='hostile'?-1:0;body.rotation.z=Math.sin(t*1.6)*.018;head.rotation.x=pose<0?.12:.03*Math.sin(t*2);head.rotation.y=pose<0?.22:.06*Math.sin(t*1.2);for(const a of arms){a.shoulder.rotation.z=a.s*(pose<0?.06:.13);a.shoulder.rotation.x=a.s===1?(pose>0?-.49:pose<0?-.14:-.22):-.07;a.elbow.rotation.x=a.s===1?(pose>0?-.93:-.39):-.16;}for(const l of legs){l.hip.rotation.x=Math.sin(t*5+l.s)*Math.min(1,speed)*.12;l.knee.rotation.x=.03;}}};
  }
- return {wendigo,scout,cyborg,models:[wendigo,scout,cyborg]};
+ // DayBreak: original stylized, distorted humanoid silhouette. Matte flesh-colored facets, no graphic wounds.
+ function anomaly(){
+  const g=new T.Group(),body=group(g,0,1.06,0),head=group(body,0,.68,-.03),limbs=[];
+  const flesh=mat(0x8b554b),warm=mat(0xb47764),shade=mat(0x593934),dull=mat(0x724740),eye=mat(0x241c20);
+  mesh(body,round,flesh,[0,.18,0],[.30,.46,.19],[0,0,.12]);mesh(body,ico,warm,[.08,.45,-.02],[.29,.23,.18],[0,0,-.12]);
+  mesh(body,round,shade,[-.11,-.08,-.02],[.20,.27,.17]);mesh(head,round,warm,[0,.04,0],[.15,.23,.13],[0,0,.20]);mesh(head,ico,flesh,[.03,-.13,-.03],[.115,.15,.10]);
+  mesh(head,box,eye,[-.06,.07,-.115],[.045,.025,.026],[0,0,.15]);mesh(head,box,eye,[.06,.055,-.12],[.034,.02,.026]);mesh(head,ico,shade,[.01,-.035,-.112],[.061,.05,.025]);
+  for(let i=0;i<8;i++){const u=(i-3.5)*.06;shard(body,[u,.18,-.155],[u*.8,-.18-((i*5)%4)*.055,-.17],.045,i%3?flesh:dull);shard(head,[u*.44,-.05,-.10],[u*.48,-.17-(i%3)*.035,-.085],.024,i%2?dull:flesh)}
+  for(let s of [-1,1]){
+   const hip=group(g,s*.13,1.0,0),knee=group(hip,s*.025,-.45,0);rod(hip,[0,0,0],[s*.025,-.45,0],.11,.084,flesh,7);rod(knee,[0,0,0],[0,-.45,.015],.084,.055,dull,7);mesh(knee,ico,shade,[0,-.46,-.035],[.093,.085,.17]);shard(knee,[s*.06,-.14,-.05],[s*.04,-.39,-.055],.04,warm);
+   const shoulder=group(body,s*.26,.40,0),elbow=group(shoulder,s*.10,-.38,.02);rod(shoulder,[0,0,0],[s*.10,-.38,.02],.095,.063,warm,7);rod(elbow,[0,0,0],[s*.08,-.40,0],.065,.038,flesh,7);mesh(elbow,ico,dull,[s*.08,-.43,-.02],[.066,.11,.052]);
+   for(let i=0;i<3;i++)shard(elbow,[s*.06+(i-1)*.025,-.44,-.015],[s*.07+(i-1)*.027,-.59-(i%2)*.04,-.035],.023,flesh);limbs.push({hip,knee,shoulder,elbow,s});
+  }
+  const b=new T.Box3().setFromObject(g);for(const child of g.children)child.position.y-=b.min.y;g.scale.setScalar(1.95/(b.max.y-b.min.y));
+  return {g,animate(t,speed=0,mode='stalk',attack=0){const f= Math.min(1,speed/3.6);body.rotation.z=Math.sin(t*2.8)*.12;body.rotation.x=-.13;head.rotation.z=.16+Math.sin(t*2)*.09;for(const l of limbs){const q=Math.sin(t*5.2+(l.s===1?Math.PI:0));l.hip.rotation.x=q*.45*f;l.knee.rotation.x=Math.max(q,0)*.38*f;l.shoulder.rotation.x=-.27-q*.18*f-(attack>1.7?.55:0);l.shoulder.rotation.z=l.s*.16;l.elbow.rotation.x=-.22;}}};
+ }
+ return {wendigo,scout,cyborg,anomaly,models:[wendigo,scout,cyborg]};
 }
 root.TaigaCreatures={create};if(typeof module!=='undefined')module.exports={create};
 })(typeof window!=='undefined'?window:globalThis);
+
 
 
