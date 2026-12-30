@@ -99,16 +99,24 @@ function create(T){
   let lantern=group(arms[1].elbow,0,-.39,-.04);mesh(lantern,new T.CylinderGeometry(.085,.085,.22,6),glass,[0,-.09,0]);mesh(lantern,new T.CylinderGeometry(.11,.11,.04,6),metal,[0,.04,0]);mesh(lantern,new T.CylinderGeometry(.11,.11,.04,6),metal,[0,-.22,0]);for(let i=0;i<6;i++){let a=i*Math.PI/3;line(lantern,[Math.cos(a)*.09,.04,Math.sin(a)*.09],[Math.cos(a)*.09,-.22,Math.sin(a)*.09],.012,metal)}let light=new T.PointLight(0xffb660,7,7,2);light.position.y=-.1;lantern.add(light);
   return {g,animate(t,speed=0,mode='idle'){torso.rotation.z=Math.sin(t*1.8)*.012;let trust=mode==='friendly';arms[0].shoulder.rotation.x=trust?-.40:-.08;arms[0].elbow.rotation.x=trust?-.52:-.14;arms[1].shoulder.rotation.x=-.16+Math.sin(t*1.8)*.025;arms[1].elbow.rotation.x=-.30;light.intensity=7+Math.sin(t*8)*.4;}};
  }
- // SCP-191 (DrClef and Sylocat), CC BY-SA 3.0. Original winter outfit and mechanical model.
+ // SCP-191 (DrClef and Sylocat), CC BY-SA 3.0. Original weathered dress and mechanical model.
  function cyborg(){
   const g=new T.Group(),body=group(g,0,.75,0),head=group(body,0,.46,0),arms=[],legs=[];
-  const coat=mat(0x53656d),hem=mat(0x39464d),fur=mat(0xb4aaa0),denim=mat(0x45454b),face=mat(0xc5a08a),hair=mat(0x553c32),steel=mat(0x82949a,{metalness:.65,roughness:.43}),black=mat(0x222c32),bolt=mat(0xbac1bc),screen=mat(0x344b4b,{emissive:0x176f69,emissiveIntensity:1.8}),iris=mat(0x546b67),white=mat(0xe0d8cb);
+  const cloth=mat(0xd2d0c7),clothShade=mat(0xbdbdb8),dust=mat(0xa8a497),seam=mat(0xb0ada3),denim=mat(0x827f78),face=mat(0xc5a08a),hair=mat(0x553c32),steel=mat(0x82949a,{metalness:.65,roughness:.43}),black=mat(0x222c32),bolt=mat(0xbac1bc),screen=mat(0x344b4b,{emissive:0x176f69,emissiveIntensity:1.8}),iris=mat(0x546b67),white=mat(0xe0d8cb);
   const B=(p,m,pos,scale,rot)=>mesh(p,box,m,pos,scale,rot);
-  mesh(body,round,coat,[0,.12,0],[.22,.29,.145]);B(body,hem,[0,-.095,0],[.40,.08,.28]);
-  mesh(body,round,fur,[0,.32,0],[.19,.075,.15]);B(body,black,[0,.10,-.145],[.018,.35,.018]);
-  for(let i=0;i<7;i++)B(body,bolt,[0,-.025+i*.045,-.158],[.023,.015,.012]);
-  for(let side of [-1,1]){B(body,hem,[side*.106,.025,-.133],[.125,.12,.04],[0,0,side*.11]);B(body,coat,[side*.106,.08,-.158],[.13,.036,.02]);B(body,fur,[side*.13,.19,-.12],[.091,.04,.02]);}
-  mesh(body,round,hem,[0,.13,.148],[.17,.22,.07]);B(body,steel,[0,.11,.216],[.19,.24,.055]);B(body,black,[0,.11,.249],[.115,.16,.02]);B(body,screen,[0,.15,.263],[.07,.025,.01]);for(let i=0;i<3;i++)B(body,bolt,[-.055+i*.055,.022,.255],[.014,.025,.012]);
+  // Loose, opaque, knee-length institutional dress. Elliptical rings create folded low-poly fabric.
+  const dressRings=[[.35,.115,.090],[.27,.216,.135],[.09,.196,.145],[-.08,.216,.158],[-.23,.253,.176],[-.34,.278,.192]];
+  const sectors=12,positions=[],geo=new T.BufferGeometry(),fabric=[cloth,clothShade,dust];
+  const v=(r,j)=>{const [y,rx,rz]=dressRings[r],a=j/sectors*Math.PI*2,fold=1+(r>2?.055:0)*Math.cos(j*Math.PI);return [Math.cos(a)*rx*fold,y+(r===5?.013*Math.sin(j*2.2):0),Math.sin(a)*rz*fold]};
+  for(let r=0;r<dressRings.length-1;r++)for(let j=0;j<sectors;j++){const a=v(r,j),b=v(r,j+1),c=v(r+1,j),d=v(r+1,j+1),i=positions.length/3;positions.push(...a,...c,...b,...b,...c,...d);const faded=(r*17+j*7)%11,dirty=r>=3&&faded<2;geo.addGroup(i,3,dirty?2:faded<4?1:0);geo.addGroup(i+3,3,r>=4&&faded===3?2:faded<5?1:0);}
+  // Close the neckline and hem to prevent seeing through the clothing.
+  for(const r of [0,dressRings.length-1])for(let j=0;j<sectors;j++){const i=positions.length/3,a=v(r,j),b=v(r,j+1);positions.push(0,dressRings[r][0],0,...(r===0?b:a),...(r===0?a:b));geo.addGroup(i,3,1);}
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.computeVertexNormals();const dress=mesh(body,geo,fabric,[0,0,0]);dress.name="SCP-191 weathered dress";fabric.forEach(m=>m.side=T.DoubleSide);
+  for(let r=1;r<dressRings.length-1;r++){const a=v(r,9),b=v(r+1,9);line(body,[a[0],a[1],a[2]-.003],[b[0],b[1],b[2]-.003],.004,seam);}
+  for(let j=0;j<sectors;j++)line(body,v(5,j),v(5,j+1),.006,seam);
+  mesh(body,round,clothShade,[0,.345,0],[.118,.035,.092]);mesh(body,round,face,[0,.382,0],[.067,.065,.064]);
+  B(body,clothShade,[-.102,.185,-.127],[.092,.085,.013],[0,.16,-.06]);B(body,seam,[-.102,.225,-.132],[.097,.012,.012],[0,.16,-.06]);
+  mesh(body,round,clothShade,[0,.13,.148],[.17,.22,.07]);B(body,steel,[0,.11,.216],[.19,.24,.055]);B(body,black,[0,.11,.249],[.115,.16,.02]);B(body,screen,[0,.15,.263],[.07,.025,.01]);for(let i=0;i<3;i++)B(body,bolt,[-.055+i*.055,.022,.255],[.014,.025,.012]);
   // Head: human right eye, cheek and brow, left transceiver, non-graphic mechanical jaw.
   mesh(head,round,face,[0,.015,0],[.116,.148,.105]);mesh(head,round,hair,[0,.064,.025],[.123,.123,.108]);mesh(head,round,face,[.034,.005,-.049],[.078,.105,.068]);
   mesh(head,round,hair,[.057,.075,-.066],[.069,.067,.045],[0,0,-.25]);mesh(head,round,hair,[-.065,.08,-.050],[.062,.053,.055]);mesh(head,round,hair,[.092,-.01,.035],[.045,.115,.07]);
@@ -118,12 +126,12 @@ function create(T){
   B(head,steel,[-.10,-.011,-.004],[.05,.12,.095]);B(head,black,[-.13,-.005,-.006],[.018,.07,.063]);B(head,bolt,[-.13,.034,-.023],[.02,.018,.019]);B(head,screen,[-.13,-.025,-.024],[.012,.021,.02]);line(head,[-.105,.05,.015],[-.115,.125,.015],.006,steel);
   mesh(head,ico,steel,[0,-.085,-.044],[.10,.047,.076]);B(head,black,[.005,-.075,-.105],[.12,.018,.018]);for(let i=0;i<5;i++)B(head,bolt,[-.038+i*.021,-.075,-.117],[.008,.011,.007]);
   for(let s of [-1,1]){
-   const hip=group(g,s*.105,.65,0),knee=group(hip,0,-.25,0);rod(hip,[0,0,0],[0,-.25,0],.077,.064,denim);mesh(knee,round,s===1?steel:denim,[0,0,0],[.075,.067,.07]);
-   if(s===1){rod(knee,[0,-.02,0],[0,-.22,0],.04,.045,black);for(let d of [-1,1])line(knee,[d*.042,-.02,-.025],[d*.038,-.22,-.025],.013,steel);B(knee,steel,[0,-.12,-.043],[.08,.13,.045]);B(knee,screen,[0,-.09,-.07],[.028,.035,.012]);}else rod(knee,[0,0,0],[0,-.22,0],.065,.049,denim);
-   B(knee,black,[0,-.25,-.034],[.13,.09,.20]);B(knee,s===1?steel:hem,[0,-.22,-.05],[.12,.068,.17]);B(knee,bolt,[0,-.24,-.132],[.09,.025,.012]);legs.push({hip,knee,s});
-   const shoulder=group(body,s*.197,.27,0),elbow=group(shoulder,s*.018,-.18,0);rod(shoulder,[0,0,0],[s*.018,-.18,0],.073,.052,coat);mesh(elbow,round,s===1?steel:coat,[0,0,0],[.06,.053,.059]);
+   const hip=group(g,s*.105,.65,0),knee=group(hip,0,-.25,0);rod(hip,[0,0,0],[0,-.25,0],.067,.052,denim);mesh(knee,round,s===1?steel:face,[0,0,0],[.075,.067,.07]);
+   if(s===1){rod(knee,[0,-.02,0],[0,-.22,0],.04,.045,black);for(let d of [-1,1])line(knee,[d*.042,-.02,-.025],[d*.038,-.22,-.025],.013,steel);B(knee,steel,[0,-.12,-.043],[.08,.13,.045]);B(knee,screen,[0,-.09,-.07],[.028,.035,.012]);}else rod(knee,[0,0,0],[0,-.22,0],.054,.037,face);
+   B(knee,black,[0,-.25,-.034],[.13,.09,.20]);B(knee,s===1?steel:seam,[0,-.22,-.05],[.12,.068,.17]);B(knee,bolt,[0,-.24,-.132],[.09,.025,.012]);legs.push({hip,knee,s});
+   const shoulder=group(body,s*.197,.27,0),elbow=group(shoulder,s*.018,-.18,0);rod(shoulder,[0,0,0],[s*.012,-.105,0],.076,.063,cloth);rod(shoulder,[s*.012,-.101,0],[s*.018,-.18,0],.045,.039,s===1?steel:face);mesh(elbow,round,s===1?steel:face,[0,0,0],[.047,.045,.045]);
    if(s===1){rod(elbow,[0,0,0],[0,-.15,0],.033,.029,black);B(elbow,steel,[0,-.074,-.023],[.09,.12,.046]);B(elbow,black,[0,-.067,-.049],[.074,.087,.015]);B(elbow,screen,[0,-.055,-.059],[.052,.047,.009]);for(let j=0;j<3;j++)B(elbow,bolt,[-.025+j*.025,-.098,-.059],[.012,.009,.009]);for(let j=0;j<2;j++)line(elbow,[.035,-.013,j*.025],[.038,-.143,j*.025],.009,steel);B(elbow,steel,[0,-.17,0],[.076,.055,.042]);for(let j=0;j<4;j++){let a=-.029+j*.019;rod(elbow,[a,-.19,0],[a,-.229,-.007],.008,.007,steel);mesh(elbow,ico,bolt,[a,-.21,0],[.01,.012,.01]);}line(elbow,[-.036,-.155,0],[-.055,-.192,-.018],.009,steel);}
-   else {rod(elbow,[0,0,0],[0,-.145,0],.054,.045,coat);B(elbow,fur,[0,-.135,0],[.1,.043,.10]);mesh(elbow,round,hem,[0,-.18,-.006],[.044,.065,.041]);}
+   else {rod(elbow,[0,0,0],[0,-.145,0],.044,.031,face);mesh(elbow,round,face,[0,-.18,-.006],[.038,.056,.026]);}
    arms.push({shoulder,elbow,s});
   }
   const bounds=new T.Box3().setFromObject(g);for(const child of g.children)child.position.y-=bounds.min.y;g.scale.setScalar(1.4/(bounds.max.y-bounds.min.y));

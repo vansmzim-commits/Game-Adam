@@ -8,3 +8,5 @@ const m=factory.wendigo();let b=new T.Box3().setFromObject(m.g);assert(Math.abs(
 const cy=factory.cyborg(),cb=new T.Box3().setFromObject(cy.g);assert(Math.abs(cb.max.y-cb.min.y-1.4)<.01);assert(Math.abs(cb.min.y)<.01);
 for(const mode of ['neutral','friendly','hostile'])for(let t=0;t<4;t+=.2){cy.animate(t,0,mode);const b=new T.Box3().setFromObject(cy.g);assert(Number.isFinite(b.max.y)&&b.min.y>-.05&&b.max.y<1.6)}
 console.log('PASS SCP-191 scale, grounded stance and three relationship poses');
+
+const dress=cy.g.getObjectByName('SCP-191 weathered dress');assert(dress&&dress.geometry.groups.length>100);assert.equal(dress.material.length,3);assert(dress.material.every(m=>m.transparent===false));assert(dress.geometry.groups.some(g=>g.materialIndex===2));console.log('PASS SCP-191 opaque faceted dress with dirt variation');

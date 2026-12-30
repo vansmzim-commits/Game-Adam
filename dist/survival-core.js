@@ -23,7 +23,7 @@ function game(sites,seed=Date.now()>>>0){
  for(let site of cabinSites)for(let type of ['bandage','wood','small','decoy','lighter','uv','charcoal','dynamite'])spawn(type,site);
  for(let type of ['medkit','defib','large','decoy','lighter','wood','uv','dynamite'])spawn(type,sites[0]);
  world.enemies.push(wendigo());
- world.npc={x:14,z:13,trust:0};world.cyborg={x:-18,z:-13};world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
+ world.npc={x:14,z:13,trust:0};ensureCyborg(world);world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
 }
 function slots(p){return p.bag.reduce((n,i)=>n+(SLOT[i.type]||1),0)}
 function getItem(p){return p.bag[p.selected]||p.hand}
@@ -68,9 +68,15 @@ function useDoor(w,p,door){
 }
 function addPlayer(w,id){w.players[id]=person(id);return w.players[id]}
 // Preserve old saves and keep the new NPC relationship individual in co-op.
-function ensureCyborg(w){return w.cyborg||(w.cyborg={x:-18,z:-13})}
+function ensureCyborg(w){
+ if(w.cyborg?.locationVersion===2)return w.cyborg;
+ const available=cabins.sites.filter(s=>['basic','basic2','lake'].includes(s.type));
+ let mixed=(w.seed^0x191abbcc)>>>0;mixed=Math.imul(mixed^(mixed>>>16),0x45d9f3b);mixed=Math.imul(mixed^(mixed>>>16),0x45d9f3b);mixed=(mixed^(mixed>>>16))>>>0;
+ const site=available[mixed%available.length], [x,z]=cabins.toWorld(site,0,-1.3);
+ return w.cyborg={x,z,siteId:site.id,level:site.def.floor,locationVersion:2};
+}
 function cyborgMood(p){return (p.cyborgTrust||0)>=2?'friendly':(p.cyborgTrust||0)<=-2?'hostile':'neutral'}
-function cyborgNear(w,p){return p.status==='alive'&&Math.abs(p.level||0)<2&&dist(p,ensureCyborg(w))<5&&!apart(w,p,w.cyborg,p.level||0)}
+function cyborgNear(w,p){const c=ensureCyborg(w),room=cabins.roomAt(p.x,p.z,p.level||0);return p.status==='alive'&&Math.abs((p.level||0)-c.level)<1.2&&room.site?.id===c.siteId&&!room.yard&&dist(p,c)<5&&!apart(w,p,c,p.level||0)}
 function cyborgHint(w,p){const i=w.items.filter(i=>NEED[i.type]&&w.installed[i.type]<NEED[i.type]).sort((a,b)=>dist(p,a)-dist(p,b))[0];if(!i)return 'Semua komponen yang terdeteksi sudah diambil atau dipasang.';return LABEL[i.type]+' terdeteksi · '+Math.round(dist(p,i))+' m · X '+Math.round(i.x)+' Z '+Math.round(i.z)+'.'}
 function cyborgDialog(w,p,choice){
  if(!cyborgNear(w,p)||!['kind','battery','hint','rude','threat'].includes(choice))return false;
