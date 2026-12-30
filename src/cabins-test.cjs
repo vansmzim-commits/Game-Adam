@@ -35,4 +35,16 @@ for(const site of sites.slice(1).filter(s=>s.def.cover))for(const opened of [fal
 {const tw=require('./watchtower.js'),L=tw.layout,open={[sites[0].doors[0].id]:1};let level=0;for(let i=0;i<=180;i++){const a=L.stairStart+L.stairSweep*i/180,x=L.stairRadius*Math.cos(a),z=L.z+L.stairRadius*Math.sin(a);level=tw.resolve(x,z,level);assert(!cabins.blocked(x,z,.3,{},level),'stairs clear '+i)}
  const cross=state=>{let l=level;for(let x=1.9;x<3.2;x+=.1){l=tw.resolve(x,L.z+.2,l);if(l===null||cabins.blocked(x,L.z+.2,.3,state,l))return false}return true};assert(!cross({}));assert(cross(open));assert(cabins.sheltered(-1,L.z,6.2));assert(!cabins.sheltered(-1,L.z,0));
  for(const i of core.game(sites,3).items.filter(i=>Math.hypot(i.x,i.z)<20))assert(i.level>=6.2)}
+// No floating pieces: every part must touch, directly or through other parts, something standing on the ground.
+const T=require('../three.js');
+for(const [name,def] of Object.entries(cabins.designs)){if(name==='main')continue;const parts=[];
+ for(const [kind,...p] of def.parts){if(kind==='light')continue;const m=new T.Matrix4(),q=new T.Quaternion();let c,s;
+  if(kind==='rod'){const a=new T.Vector3(...p[1]),v=new T.Vector3(...p[2]).sub(a);c=a.addScaledVector(v,.5);s=[p[3],v.length()/2,p[3]];q.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize())}
+  else{c=new T.Vector3(p[1],p[2],p[3]);s=[p[4]/2,p[5]/2,p[6]/2].map(v=>kind==='stone'?v*2:v);q.setFromEuler(new T.Euler(p[7],p[8],p[9]))}
+  const e=m.makeRotationFromQuaternion(q).elements,ax=[0,1,2].map(i=>[e[i*4],e[i*4+1],e[i*4+2]]),low=c.y-ax.reduce((n,a,i)=>n+Math.abs(a[1])*s[i],0);parts.push({c:c.toArray(),ax,s,low,r:Math.hypot(...s),kind,p})}
+ // Separating-axis test for two oriented boxes with 4 cm of tolerance.
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const touch=(a,b)=>{const d=[0,1,2].map(i=>a.c[i]-b.c[i]);if(Math.hypot(...d)>a.r+b.r+.04)return false;for(const L of [...a.ax,...b.ax,...a.ax.flatMap(u=>b.ax.map(v=>cross(u,v)))]){const l=Math.hypot(...L);if(l<1e-6)continue;const R=o=>o.ax.reduce((n,u,i)=>n+Math.abs(dot(u,L))*o.s[i],0);if(Math.abs(dot(d,L))>R(a)+R(b)+.04*l)return false}return true};
+ const queue=parts.filter(p=>p.low<.12),seen=new Set(queue);while(queue.length){const a=queue.pop();for(const b of parts)if(!seen.has(b)&&touch(a,b)){seen.add(b);queue.push(b)}}
+ const loose=parts.filter(p=>!seen.has(p));if(loose.length)console.log(name,'FLOATING',loose.length,JSON.stringify(loose.slice(0,12).map(p=>[p.kind,...p.p])));assert.equal(loose.length,0,name+' has floating parts')}
 console.log('PASS: 11 cabins, doors, reachable indoor items, hiding, dock, branching river, Wendigo routing');
