@@ -232,3 +232,42 @@ s=s.replace("col=mix(col*vec3(.20,.35,.64),col,daylight);","float grey=dot(col,v
 s=s.replace("function add(type,col,x,y,z,w,l,d,angle=0)","function add(type,col,x,y,z,w,l,d,angle=0,yawAngle=0)").replace('type==="fir"?x*17+z*3:0,angle','type==="fir"?x*17+z*3:yawAngle,angle')
 s=s.replace("function walkHeight(x,z){return h(x,z)+watch.elevation(x,z)}","function walkHeight(x,z,level=0){return h(x,z)+level}")
 Path('dist/world.js').write_text(s)
+
+# Survival 16: seven enterable cabin designs with doors, and a branching river across the whole map.
+def cut(a,b,new):
+    global s
+    i=s.index(a);s=s[:i]+new+s[s.index(b,i):]
+def swap(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a);s=s.replace(a,b)
+cut('let sites=[','trees=[],walls=[];','const sites=TaigaCabins.sites;let ')
+cut('function h(x,z){','function path(',"""function h(x,z){
+ const baseDist=hypot(x,z);if(baseDist<25)return 0;
+ const river=TaigaRiver.sample(x,z);let y=TaigaRiver.carve(river,raw(x,z));
+ if(baseDist<37)y*=T.MathUtils.smoothstep(baseDist,25,37);
+ if(z<=0&&z>=-110)y*=min(1,max(0,(abs(x)-5)/18));
+ for(const s of sites){if(!s.id)continue;const f=min(1,max(0,(hypot(x-s[0],z-s[1])-s.flat)/16));if(f<1){y=y*f+s.y*(1-f);break}}
+ return river&&river.edge<TaigaRiver.BANK?min(y,TaigaRiver.channel(river)):y}
+for(const s of sites)if(s.id){const river=TaigaRiver.sample(s[0],s[1]);s.y=s.type==='lake'?river.y+TaigaRiver.BANK_HEIGHT:TaigaRiver.carve(river,raw(s[0],s[1]))}
+const riverEdge=(x,z)=>TaigaRiver.sample(x,z)?.edge??1e4;
+""")
+# Pebbles and gravel show through beside the water.
+swap('+(q-.5)*.10>.48,choices','+(q-.5)*.10-(riverEdge(x,z)<3?.4:0)>.48,choices')
+swap('sites.some(([a,b])=>hypot(x-a,z-b)<14+space)','sites.some(s=>hypot(x-s[0],z-s[1])<max(14,s.flat+1)+space)||riverEdge(x,z)<3+space*.5')
+swap('if(path(u,v)<3.3||sites.some(([a,b])=>hypot(a-u,b-v)<6))continue','if(path(u,v)<3.3||TaigaCabins.near(u,v,-2).length||riverEdge(u,v)<1)continue')
+cut('for(let [x,z] of sites.slice(1)){let y=h(x,z);walls','const watch=TaigaWatchtower',"""// Cabin parts are recorded in local space; compose them with the site transform and batch as instances.
+const partMatrix=new T.Matrix4(),siteMatrix=new T.Matrix4(),siteTurn=new T.Quaternion(),UP=new V(0,1,0),pa=new V(),pb=new V();
+function cabinPart(site,kind,p){
+ if(kind==='light'){const [c,power,range,x,y,z]=p;pa.set(x,y,z).applyMatrix4(siteMatrix);const l=new T.PointLight(c,power,range);l.position.copy(pa);l.visible=false;S.add(l);cabinLights.push(l);return}
+ if(kind==='rod'){const [,a,b,r]=p;pa.set(...a);pb.set(...b).sub(pa);o.position.copy(pa).addScaledVector(pb,.5);const l=pb.length();o.quaternion.setFromUnitVectors(UP,pb.normalize());o.scale.set(r,l,r)}
+ else{const [,x,y,z,w,q,l,rx,ry,rz]=p;o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(w,q,l)}
+ o.updateMatrix();partMatrix.multiplyMatrices(siteMatrix,o.matrix);
+ const key=(kind==='rod'?'pole':kind)+'_'+Math.floor(site[0]/100)+'_'+Math.floor(site[1]/100);(batches[key]??=[]).push([partMatrix.clone(),new T.Color(p[0])]);
+}
+for(const site of sites){siteTurn.setFromAxisAngle(UP,site.yaw);siteMatrix.compose(new V(site[0],site.y,site[1]),siteTurn,new V(1,1,1));TaigaCabins.build(site,(kind,p)=>cabinPart(site,kind,p))}
+""")
+swap("type=='lit'?new T.MeshBasicMaterial()","type=='lit'?new T.MeshBasicMaterial():type=='glass'?new T.MeshBasicMaterial({transparent:true,opacity:.42,depthWrite:false})")
+swap("type!=='lit'","type!=='lit'&&type!=='glass'")
+swap('let pine=boughs()',Path('src/water.js').read_text()+'let pine=boughs()')
+swap('sky.material.uniforms.cloudTime.value=worldTime;','sky.material.uniforms.cloudTime.value=worldTime;waterMap.offset.y=-(worldTime*.045)%1;')
+Path('dist/world.js').write_text(s)
