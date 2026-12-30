@@ -7,7 +7,7 @@ https://vansmzim-commits.github.io/Game-Adam/
 
 [3D character gallery](https://vansmzim-commits.github.io/Game-Adam/bestiary.html) — original animated creature models shared with the game.
 
-- WASD 5 m/s, Shift 11 m/s, Space jump, mouse look, F flashlight, M map, R return to tower (solo only), Esc release mouse.
+- WASD 5 m/s, Shift 11 m/s, Space jump, mouse look, F flashlight, M map, R twice returns to the tower and leaves everything carried behind (solo only, not while the Wendigo is within 50 m), Esc release mouse.
 - E open / close door or gate, pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, P co-op.
 - Collect 3 fuses, 3 cables and 1 large battery, repair the generator, lure Wendigo away for 30 seconds of signal, reach the rescue vehicle before departure.
 - Four inventory slots plus a hand item. Heavy gear slows movement. Cold, heat, injury, bleeding, fire, electric hazards and one Wendigo influence survival.
@@ -53,3 +53,5 @@ Survival 15: Wendigo replaces Ratap in the active game and gallery. Original art
 Wendigo model and related character adaptation based on [SCP-323](https://scp-wiki.wikidot.com/scp-323) by Wilt, from the SCP Wiki, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The TAIGA Wendigo visual and character adaptation are also released under CC BY-SA 3.0. The gameplay abilities and scale are TAIGA-specific creative additions. No existing game assets or audio samples used.
 
 Survival 16: seven enterable cabin designs replace the old solid cabins (11 buildings: watchtower, 2 basic, 1 ruined, 2 fenced supply warehouses, 1 armory, 1 false cabin, 3 lake cabins). Every building has working doors (E); closed doors and walls stop players, the Wendigo, light and looting. All starting items spawn inside cabins, including the watchtower room. H hides only inside an intact cabin. A river runs from the west to the east map edge with five branches; it is shallow enough to wade. Layout, collision and item spots live in `src/cabins.js`, the river in `src/river.js`, water in `src/water.js`. Not designed yet: False Cabin SCP identity and ability, Armory weapon mechanics, river gameplay rules.
+
+Survival 16 threat and risk: after a 60-second quiet start the Wendigo moves its patrol to 50–100 m around the nearest player who is not hidden, anywhere on the map, and backs off for a while after an attack or a fright. Solo death leaves everything carried at the spot (marked ✕ on the map), restarts the signal if it was running and wakes the player at the tower with 60 health; installed components stay. Co-op death rules are unchanged.

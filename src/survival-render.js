@@ -27,7 +27,9 @@ let toneContext=null,toneTimer=0,rumbleTimer=0;function beep(freq=280,vol=.04,du
 function lp(){return session.players[localId]||session.players.host}
 function syncLocal(){let p=lp();p.x=x;p.z=z;p.level=watchY;p.yaw=yaw;p.pitch=pitch;p.flashlight=flashOn;p.run=running;p.moving=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||dx||dz)}
 function movementScale(){if(!gameStarted)return 1;const p=lp();return p.status!=='alive'||p.hidden?0:((p.hand||p.bag.some(i=>i.type==='defib')) ? .72 : 1)*(p.injury?.68:1)*(p.shock?.48:1)}
-function gameplayAction(key,arg){if(!gameStarted||roundFinished)return;gameAudio.ready();if(key==='flashlight'){flashOn=!flashOn;syncLocal();update();return}syncLocal();if(isHost){core.action(session,localId,key,arg,sites)}else sendAction(key,arg);beep(350,.06,.025);uiTimer=0;renderHUD();}
+function gameplayAction(key,arg){if(!gameStarted||roundFinished)return;gameAudio.ready();if(key==='flashlight'){flashOn=!flashOn;syncLocal();update();return}syncLocal();let done=false;if(isHost){done=core.action(session,localId,key,arg,sites)}else sendAction(key,arg);beep(350,.06,.025);uiTimer=0;renderHUD();return done}
+// R asks twice; the core drops everything carried, then the local copy of the position follows.
+function returnToTower(){if(!gameplayAction('return'))return;x=z=yaw=0;pitch=-.08;fly=null;air=0;watchY=0;stamina=100;tired=false;running=false;update()}
 function selectedName(p){return core.LABEL[core.getItem(p)?.type]||'Kosong'}
 // Door leaves swing locally towards the state shared by the session.
 const doorMats=new Map(),doorViews=TaigaCabins.doors.map(d=>{const view=TaigaCabins.doorModel(T,d,c=>{if(!doorMats.has(c))doorMats.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return doorMats.get(c)});S.add(view.g);return {...view,d,t:0,open:false}});
