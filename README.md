@@ -8,7 +8,7 @@ https://vansmzim-commits.github.io/Game-Adam/
 [3D character gallery](https://vansmzim-commits.github.io/Game-Adam/bestiary.html) — original animated creature models shared with the game.
 
 - WASD 5 m/s, Shift 11 m/s, Space jump, mouse look, F flashlight, M map, R twice returns to the tower and leaves everything carried behind (solo only, not while the Wendigo is within 50 m), Esc release mouse.
-- E open / close door or gate, pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, P co-op.
+- E open / close door or gate, pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, V vanish a cursed item, P co-op.
 - Collect 3 fuses, 3 cables and 1 large battery, repair the generator, lure Wendigo away for 30 seconds of signal, reach the rescue vehicle before departure.
 - Four inventory slots plus a hand item. Heavy gear slows movement. Cold, heat, injury, bleeding, fire, electric hazards and one Wendigo influence survival.
 - Co-op (experimental): up to 3 players with an account and room code, or manually exchanged WebRTC invites. The host runs the simulation. No TURN relay; connectivity depends on networks. Tested with several browsers on one machine, not yet across different networks.
@@ -21,6 +21,7 @@ python src/world.py
 python src/forest.py
 cat src/test.cjs src/move.js src/check | node
 node src/survival-test.cjs
+node src/scp-test.cjs
 node src/cabins-test.cjs
 node src/blue-test.cjs
 node src/creatures-test.cjs
@@ -89,3 +90,15 @@ One blue key lies in a randomly chosen cabin each round; it is not marked on the
 - The way back, the Guardian's numbers, the reusable key and the 30 seconds are TAIGA choices.
 
 Based on [SCP-860](https://scp-wiki.wikidot.com/scp-860) and its [exploration logs](https://scp-wiki.wikidot.com/document-860-iii-and-iv) by Enma Ai (SCP-860 with help from Photosynthetic), from the SCP Wiki, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The TAIGA key, portal, Guardian model and related adaptation are original work, also released under CC BY-SA 3.0.
+
+### Forest SCPs (Survival 16.6)
+Four more SCPs share the forest with the Wendigo. Rules live in `src/scp-beasts.js` (host only, state in `world.beasts`), drawing in `src/scp-render.js`, models in `src/creatures.js`, checks in `src/scp-test.cjs`. All abilities and numbers are TAIGA-specific.
+
+- **SCP-352**, an old man in a forest sheriff uniform, guards one cabin per round. He aims for 2.2 seconds, then shoots (22 damage) whoever he sees within 60 m. Walls stop him, running and distance make him miss, UV light spoils his aim.
+- **SCP-1000 (Bigfoot)** wanders near players. Within 30 m it warns for 3.5 seconds, then charges anyone who stays (35 damage and an injury). Leaving calms it; fire and UV drive it off.
+- **SCP-953** stands in the forest disguised as a survivor, or as a teammate in co-op, and calls for help. It attacks within 4.5 m (25 damage). Its fox tail shows from behind and UV light exposes it.
+- **SCP-966** possesses an item near a player. Black fog drains 1.5 health per second within 6 m and the item cannot be taken until a player presses V and stays close for 3 seconds. It leaves by itself after 90 seconds.
+
+The detection distances grow with body heat by the same rule as the Wendigo's (about 1.6 times at full heat). None of them hunts within 55 m of the tower, only one hunts a player at a time, they rest during DayBreak, and they move away from lost items after a solo death. Dynamite within 10 m removes SCP-352, SCP-1000 and SCP-953 for the round. The operator panel can summon or remove each one; summoned ones ignore the tower limit.
+
+Character adaptations based on [SCP-352](https://scp-wiki.wikidot.com/scp-352) by Dr Gears, [SCP-953](https://scp-wiki.wikidot.com/scp-953) by DrClef, [SCP-966](https://scp-wiki.wikidot.com/scp-966) by Enma Ai and [SCP-1000](https://scp-wiki.wikidot.com/scp-1000) by thedeadlymoose, from the SCP Wiki, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The TAIGA models and character adaptations of these four are released under CC BY-SA 3.0 as well. They are original low-poly models with synthesized sounds; no images or samples from the wiki are used.

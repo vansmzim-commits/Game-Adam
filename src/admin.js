@@ -53,6 +53,7 @@ for(const b of rise.children){b.onpointerdown=e=>{b.setPointerCapture(e.pointerI
  const count={};for(const s of sites){const t=TaigaCabins.label[s.type]||s.type;count[t]=(count[t]||0)+1;places.append(option(s[0]+','+s[1],s.type==='main'?'Tower':t+(count[t]>1?' '+count[t]:'')))}
  places.append(option('evac','Kendaraan evakuasi'),option('wendigo','Dekat Wendigo (20 m)'));
  for(const [type,text] of Object.entries(core.LABEL))items.append(option(type,text));
+ for(const [type,text] of Object.entries(TaigaBeasts.TITLE))get("adScp").append(option(type,text));
  for(const [type,text] of Object.entries(core.EVENTS))get("adEvent").append(option(type,text));
 }
 function openAdmin(){if(!adminOn()||!gameStarted||roundFinished||netOpen||dialogOpen)return;adminOpen=dialogOpen=true;keys={};dx=dz=0;kickAsk='';document.exitPointerLock?.();get('adminPanel').hidden=false;showAdmin()}
@@ -72,6 +73,7 @@ function showAdmin(){
  for(const id of ['adGoto','adBring','adKick'])get(id).disabled=self;if(target.id==='host')get('adKick').disabled=true;
  get('adKick').textContent=kickAsk===target.id?'Tekan lagi: Kick':'Kick';
  get('adWendigo').textContent=session.enemies.length?'Wendigo hidup · '+Math.round(core.dist(session.enemies[0],p))+' m':'Wendigo mati';get('adKillWendigo').disabled=!session.enemies.length;
+ const scp=(session.beasts||[]).find(e=>e.type===get('adScp').value);get('adScpState').textContent=!scp?'Tidak ada di ronde ini':scp.mode==='hidden'?'Belum muncul':Math.round(core.dist(scp,p))+' m';get('adScpSlay').disabled=!scp;
  for(const o of get('adPlace').options)if(o.value==='evac')o.disabled=session.phase!=='evac';else if(o.value==='wendigo')o.disabled=!session.enemies.length;
  const ev=core.eventActive(session);get('adEventState').textContent=ev?core.EVENTS[ev.type]+' · '+Math.ceil(ev.left)+' dtk · Intensitas '+ev.intensity:'Tidak ada event aktif.';get('adEventStop').disabled=!ev;
  get('adNote').textContent=p.notice||'';
@@ -93,6 +95,7 @@ get('adPlaceGo').onclick=()=>{
 };
 get('adItemGive').onclick=()=>admin('item',{type:get('adItem').value});
 get('adEventStart').onclick=()=>admin('eventStart',{type:get('adEvent').value,duration:Number(get('adEventDuration').value),intensity:Number(get('adEventIntensity').value)});get('adEventStop').onclick=()=>admin('eventStop');
+get('adScp').onchange=()=>showAdmin();get('adScpSummon').onclick=()=>admin('summon',{type:get('adScp').value});get('adScpSlay').onclick=()=>admin('slay',{type:get('adScp').value});
 get('adSummon').onclick=()=>admin('summon');get('adKillWendigo').onclick=()=>admin('slay');
 addEventListener('keydown',e=>{if(e.code!=='KeyO'||e.repeat||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;if(adminOpen)closeAdmin();else if(menu.hidden)openAdmin()});
 setInterval(showAdmin,250);
