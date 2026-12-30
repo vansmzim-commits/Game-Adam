@@ -2,6 +2,7 @@
 // spots come from the same recorded layout, so what the player sees is what blocks movement.
 // Local space: +z is the front (door side), y=0 is the ground of the site. Pure data, no Three.js needed.
 (function(root){
+const river=root.TaigaRiver||require('./river.js');
 const {sin,cos,abs,min,max,hypot,atan2,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v));
 const WOOD=[0x5a4635,0x634d3a,0x503e30],GREEN=[0x4a4f42,0x545846,0x434839],BROWN=[0x5f4433,0x6b4d39,0x533b2d],OLD=[0x4a433c,0x554c43,0x3f3933];
 const DARK=0x3a2f27,TRIM=0x735a42,SNOW=0xaebcc6,STONE=0x666b6d,STEEL=0x525a5e,STEEL2=0x444c50,RUST=0x6e4a39,IRON=0x33383b,WARM=0xffc06b,GLASS=0xd89a4a,ROOT=0x211b18,CANVAS=0x4d5546;
@@ -198,7 +199,7 @@ function armory(){const d=design(.5,true),hw=4.3,hd=3.4,top=3.5,rise=1.75,cols=[
  d.light(0xffd9a0,20,9,0,2.9,-.4);d.box(IRON,0,3.1,-.4,1.1,.08,.2);for(const x of [-.4,.4])d.rod(IRON,[x,3.1,-.4],[x,5.05,-.4],.02);d.lit(0xffe0b0,0,3.04,-.4,.95,.05,.12);return d.def}
 
 // 06 False cabin: ordinary from afar, wrong up close. Leaning windows, bowed walls, off-centre ridge and roots.
-// No SCP behaviour is attached yet; it behaves as a normal cabin.
+// Its SCP rules live in survival-core.js; which copies stand in a round is decided there too.
 function falseCabin(){const d=design(.45,true),hw=3.9,hd=3.1,top=3.15,rise=2.1,ridge=.75,cols=OLD;
  const P=gable(hw,top,rise,ridge),front=[{u:-.75,w:1.3,y0:.45,y1:2.62,door:1},{u:2,w:1.35,y0:1.3,y1:2.5}],left=[{u:.7,w:.9,y0:1.15,y1:2.3}],right=[{u:-1.1,w:.95,y0:1.6,y1:2.6}],o={cols,dir:'h',step:.3,wave:.045};
  d.floorBoards(hw,hd);d.wall('x',hd,-hw,hw,top,front,{...o,peak:P});d.wall('x',-hd,-hw,hw,top,[],{...o,peak:P});d.wall('z',-hw,-hd,hd,top,left,o);d.wall('z',hw,-hd,hd,top,right,o);
@@ -257,10 +258,28 @@ const label={main:'Menara utama',basic:'Kabin',basic2:'Kabin',ruined:'Kabin rusa
 const face=(x,z)=>atan2(-x,-z);
 const place=(x,z,type,flat=14,yaw=face(x,z))=>Object.assign([x,z],{type,yaw,flat,y:0});
 const sites=[place(0,0,'main',25,0),place(0,-110,'basic',14,0),place(173,126,'basic2'),place(-128,155,'ruined'),place(-440,280,'supply',27),place(680,740,'supply',27),place(520,-390,'armory'),place(-135,-104,'false'),place(43,-232.3,'lake',10,-2.571),place(-6,-858.2,'lake',10,-1.632),place(-611.6,891.9,'lake',10,-1.010)];
-sites.forEach((s,i)=>{s.id=i;s.def=designs[s.type];s.c=cos(s.yaw);s.s=sin(s.yaw);s.radius=s.type==='supply'?26:s.type==='main'?16:17});
+// False cabins move every round. The forest and the ground are built once per page load, so the map keeps a pool of
+// small clearings and each round puts a cabin on some of them (arrange). The first one is the old fixed place.
+// Moving or renumbering these breaks saved rounds: bump SAVE_VERSION in save.js when you do.
+const slots=[sites[7]];
+{let seed=8606;const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const trail=(x,z)=>min(...sites.slice(1).filter(s=>s.type!=='false').map(([a,b])=>{const t=clamp((x*a+z*b)/(a*a+b*b),0,1);return hypot(x-a*t,z-b*t)}));
+ for(let i=0;i<20000&&slots.length<72;i++){const x=Math.round(r()*2460-1230),z=Math.round(r()*2460-1230),yaw=r()*2*PI;
+  if(hypot(x,z)<140||trail(x,z)<16||(river.sample(x,z)?.edge??1e4)<26||[...sites,...slots].some(s=>hypot(x-s[0],z-s[1])<150))continue;
+  slots.push(Object.assign(place(x,z,'false',9,yaw),{slot:true}))}}
+const all=[...sites,...slots.slice(1)];
+all.forEach((s,i)=>{s.id=i;s.def=designs[s.type];s.c=cos(s.yaw);s.s=sin(s.yaw);s.radius=s.type==='supply'?26:s.type==='main'?16:17;s.clear=s.slot?11:max(14,s.flat+1);s.live=i<sites.length});
+// Buildings that stand in the current round. Everything below only sees these.
+let live=all.filter(s=>s.live),placed='';
+function arrange(ids){const key=ids.join();if(key===placed)return false;placed=key;for(const s of slots)s.live=ids.includes(s.id);live=all.filter(s=>s.live);return true}
+const site=id=>all[id];
+// Every levelled clearing near a point, used or not: terrain and forest are shaped around all of them.
+const pads=new Map(),PAD=64;
+for(const s of all){const m=s.flat+32,q=v=>Math.floor(v/PAD);for(let a=q(s[0]-m);a<=q(s[0]+m);a++)for(let b=q(s[1]-m);b<=q(s[1]+m);b++){const k=a+','+b;if(!pads.has(k))pads.set(k,[]);pads.get(k).push(s)}}
+const padsAt=(x,z)=>pads.get(Math.floor(x/PAD)+','+Math.floor(z/PAD))||[];
 const toWorld=(s,x,z)=>[s[0]+x*s.c+z*s.s,s[1]-x*s.s+z*s.c],toLocal=(s,x,z)=>{x-=s[0];z-=s[1];return [x*s.c-z*s.s,x*s.s+z*s.c]};
-const near=(x,z,pad=0)=>sites.filter(s=>hypot(x-s[0],z-s[1])<s.radius+pad);
-const doors=[];for(const s of sites)s.doors=s.def.doors.map(d=>{const [x,z]=toWorld(s,d.x,d.z),o={...d,id:doors.length,site:s,lx:d.x,lz:d.z,x,z};doors.push(o);return o});
+const near=(x,z,pad=0)=>live.filter(s=>hypot(x-s[0],z-s[1])<s.radius+pad);
+const doors=[];for(const s of all)s.doors=s.def.doors.map(d=>{const [x,z]=toWorld(s,d.x,d.z),o={...d,id:doors.length,site:s,lx:d.x,lz:d.z,x,z};doors.push(o);return o});
 const doorBox=d=>d.axis==='x'?[d.lx,d.lz,d.w/2,.1]:[d.lx,d.lz,.1,d.w/2];
 const isOpen=(state,d)=>!!(state&&state[d.id]);
 // Is a circle at x,z inside a wall, closed door or (for people) furniture?
@@ -272,7 +291,7 @@ function blocked(x,z,r,state,level=0,props=true){
  return false}
 // Straight line between two points: do walls or closed doors separate them?
 function separated(ax,az,bx,bz,state,level=0){
- const list=new Set([...near(ax,az,2),...near(bx,bz,2),...sites.filter(s=>{const l=hypot(bx-ax,bz-az);if(l<30)return false;const t=clamp(((s[0]-ax)*(bx-ax)+(s[1]-az)*(bz-az))/(l*l),0,1);return hypot(ax+(bx-ax)*t-s[0],az+(bz-az)*t-s[1])<s.radius})]);
+ const list=new Set([...near(ax,az,2),...near(bx,bz,2),...live.filter(s=>{const l=hypot(bx-ax,bz-az);if(l<30)return false;const t=clamp(((s[0]-ax)*(bx-ax)+(s[1]-az)*(bz-az))/(l*l),0,1);return hypot(ax+(bx-ax)*t-s[0],az+(bz-az)*t-s[1])<s.radius})]);
  for(const s of list){const p=toLocal(s,ax,az),q=toLocal(s,bx,bz),u=q[0]-p[0],v=q[1]-p[1];
   const cross=(w,pad=0)=>{let lo=0,hi=1;for(const [o,d,c,e] of [[p[0],u,w[0],w[2]+pad],[p[1],v,w[1],w[3]+pad]]){if(abs(d)<1e-9){if(abs(o-c)>e)return false}else{const t1=(c-e-o)/d,t2=(c+e-o)/d;lo=max(lo,min(t1,t2));hi=min(hi,max(t1,t2));if(lo>hi)return false}}return true};
   if(s.def.walls.some(w=>(w[4]?level>w[4]-.3:level<4)&&cross(w)))return true;
@@ -300,7 +319,7 @@ function route(e,t,state){
   for(let i=0;i<4;i++){if(cuts(p,c[i],.5)||hypot(p[0]-c[i][0],p[1]-c[i][1])<.3)continue;for(const dir of [1,3]){let l=hypot(p[0]-c[i][0],p[1]-c[i][1]),k=i,n=0;while(cuts(c[k],q,.5)&&n<4){const m=(k+dir)%4;l+=hypot(c[k][0]-c[m][0],c[k][1]-c[m][1]);k=m;n++}l+=hypot(c[k][0]-q[0],c[k][1]-q[1]);if(!best||l<best.l)best={l,c:c[i]}}}
   if(!best)return null;const [x,z]=toWorld(s,...best.c);return {x,z}};
  const detour=goal=>{if(a.site){if(a.yard){const r=a.site.def.rooms[1];return around(goal,a.site,r)||goal}return goal}
-  let first=null;for(const s of sites){if(!s.def.cover||s.type==='main')continue;const l=hypot(goal.x-e.x,goal.z-e.z)||1,k=clamp(((s[0]-e.x)*(goal.x-e.x)+(s[1]-e.z)*(goal.z-e.z))/(l*l),0,1);if(hypot(e.x+(goal.x-e.x)*k-s[0],e.z+(goal.z-e.z)*k-s[1])>s.radius+3)continue;const w=around(goal,s,s.def.rooms[0]);if(w&&(!first||hypot(s[0]-e.x,s[1]-e.z)<first.d))first={w,d:hypot(s[0]-e.x,s[1]-e.z)}}return first?first.w:goal};
+  let first=null;for(const s of live){if(!s.def.cover||s.type==='main')continue;const l=hypot(goal.x-e.x,goal.z-e.z)||1,k=clamp(((s[0]-e.x)*(goal.x-e.x)+(s[1]-e.z)*(goal.z-e.z))/(l*l),0,1);if(hypot(e.x+(goal.x-e.x)*k-s[0],e.z+(goal.z-e.z)*k-s[1])>s.radius+3)continue;const w=around(goal,s,s.def.rooms[0]);if(w&&(!first||hypot(s[0]-e.x,s[1]-e.z)<first.d))first={w,d:hypot(s[0]-e.x,s[1]-e.z)}}return first?first.w:goal};
  const through=(d,side)=>{const s=d.site,[lx,lz]=toLocal(s,e.x,e.z),alongX=d.axis==='x',lat=alongX?lx-d.lx:lz-d.lz,n=alongX?lz-d.lz:lx-d.lx,at=(u,v)=>{const [x,z]=toWorld(s,alongX?d.lx+u:d.lx+v,alongX?d.lz+v:d.lz+u);return {x,z}};
   if(isOpen(state,d)&&abs(lat)<max(.22,d.w/2-.8)&&n*side>-.3&&n*side<2.4)return at(lat*.5,-side*1.6);
   const wait=at(0,side*1.6);if(!isOpen(state,d)&&hypot(wait.x-e.x,wait.z-e.z)<.6)return {x:e.x,z:e.z};return detour(wait)};
@@ -324,5 +343,5 @@ function doorModel(T,d,material){
  if(d.axis==='z')g.rotation.y=PI/2;
  g.position.set(d.lx,d.y+.01,d.lz);const outer=new T.Group();outer.rotation.y=d.site.yaw;outer.position.set(d.site[0],d.site.y,d.site[1]);outer.add(g);
  return {g:outer,set(t){for(const [p,s] of leaves)p.rotation.y=-s*d.swing*d.open*t}}}
-root.TaigaCabins={sites,doors,designs,label,build,doorModel,blocked,separated,resolve,floorAt,roomAt,sheltered,spots,route,step,doorDistance,toWorld,toLocal,near};if(typeof module!=='undefined')module.exports=root.TaigaCabins;
+root.TaigaCabins={sites,slots,all,site,arrange,padsAt,doors,designs,label,build,doorModel,blocked,separated,resolve,floorAt,roomAt,sheltered,spots,route,step,doorDistance,toWorld,toLocal,near};if(typeof module!=='undefined')module.exports=root.TaigaCabins;
 })(typeof window!=='undefined'?window:globalThis);

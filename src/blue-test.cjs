@@ -9,7 +9,7 @@ const field=(seed)=>{const s=make(seed);Object.assign(s.p,{x:600,z:-100});s.w.en
 {const seen=new Set();for(let seed=1;seed<=200;seed++){const {w,p,act}=make(seed),keys=w.items.filter(i=>i.type==='key860');assert.equal(keys.length,1);const k=keys[0],room=cabins.roomAt(k.x,k.z,k.level);
   assert(w.keySite>0);seen.add(w.keySite);if(sites[w.keySite].type!=='ruined')assert.equal(room.site.id,w.keySite);assert(w.items.every(i=>i===k||Math.hypot(i.x-k.x,i.z-k.z,i.level-k.level)>.3),'free spot');
   Object.assign(p,{x:k.x,z:k.z,level:k.level});assert(act('interact'));assert(p.bag.includes(k));}
- assert.equal(seen.size,10);
+ assert.equal(seen.size,9);
  const {w,run}=make();const k=w.items.find(i=>i.type==='key860');w.items=w.items.filter(i=>i!==k);delete w.keySite;delete w.portals;run(1);assert.deepEqual(w.items.filter(i=>i.type==='key860'),[k]);
  console.log('PASS key: one per round, every cabin possible, added to older saves');}
 

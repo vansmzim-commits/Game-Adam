@@ -18,7 +18,7 @@ function create({cabins,dist,clamp,rng,note,inBeam,litLighter,blast}){
  // One key per round on the last, always free, spot of a cabin. Rounds saved before the key existed get theirs here too.
  function ensureKey(w){
   if(w.keySite)return;
-  const list=cabins.sites.slice(1),site=list[scramble(w.seed^0x860b1e)%list.length];
+  const list=cabins.sites.slice(1).filter(s=>s.type!=='false'),site=list[scramble(w.seed^0x860b1e)%list.length];
   w.keySite=site.id;w.items.push({id:KEY,type:KEY,...cabins.spots(site).at(-1)});
  }
  function open(w,p){
