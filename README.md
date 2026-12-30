@@ -1,9 +1,11 @@
-# TAIGA ADAM · Survival 09
+# TAIGA ADAM · Survival 10
 
 Original first-person low-poly survival horror set in a snowy dark-fantasy boreal forest, 3 × 3 km. Rounded hills, full-body player, fog, concealed sun and dynamic day/night shadows.
 
 ## Play
 https://vansmzim-commits.github.io/Game-Adam/
+
+[3D character gallery](https://vansmzim-commits.github.io/Game-Adam/bestiary.html) — original animated creature models shared with the game.
 
 - WASD 5 m/s, Shift 11 m/s, Space jump, mouse look, F flashlight, M map, R return to tower (solo only), Esc release mouse.
 - E pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, P co-op.
@@ -19,6 +21,7 @@ python src/world.py
 python src/forest.py
 cat src/test.cjs src/move.js src/check | node
 node src/survival-test.cjs
+node src/creatures-test.cjs
 cp dist/* .
 ```
 
@@ -29,3 +32,5 @@ Release verification: core gameplay and movement tests passed; remote co-op rema
 Survival 09 hotfix: closed the sky fragment shader and guarded pointer capture.
 
 Rebuilt and retested.
+
+Survival 10: redesigned Gema, Bara, Retak and the winter scout; added interactive 3D character gallery.

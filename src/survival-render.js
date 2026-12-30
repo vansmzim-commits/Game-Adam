@@ -6,24 +6,13 @@ const iconMat=new T.MeshBasicMaterial({color:0xe6b96d}),hazardMat=new T.MeshBasi
 const itemShapes={fuse:new T.CylinderGeometry(.13,.13,.6,7),cable:new T.TorusGeometry(.27,.08,5,10),large:new T.BoxGeometry(.6,.4,.35),small:new T.CylinderGeometry(.1,.1,.35,7),bandage:new T.CylinderGeometry(.18,.18,.24,8),medkit:new T.BoxGeometry(.55,.35,.35),defib:new T.BoxGeometry(.65,.48,.4),lighter:new T.BoxGeometry(.15,.3,.10),wood:new T.CylinderGeometry(.14,.17,.82,6),charcoal:new T.CylinderGeometry(.13,.17,.65,5),uv:new T.CylinderGeometry(.12,.12,.6,7),decoy:new T.BoxGeometry(.35,.4,.34)};
 function itemModel(i){let g=new T.Group(),m=new T.Mesh(itemShapes[i.type],itemsMat[i.type]);m.position.y=.3;if(['fuse','wood','charcoal','uv'].includes(i.type))m.rotation.z=Math.PI/2;g.add(m);let diamond=new T.Mesh(new T.OctahedronGeometry(.11),iconMat);diamond.position.y=.85;g.add(diamond);S.add(g);return g;}
 const stoneMat=mat(0x353c46),darkMat=mat(0x202a36),eyeMat=new T.MeshBasicMaterial({color:0xa1e1e2}),violetMat=new T.MeshBasicMaterial({color:0xc190ff}),emberMat=new T.MeshBasicMaterial({color:0xff9860});
-function enemyModel(id){let g=new T.Group(),limbs=[],limb=(x,y,z,sz=1)=>{let joint=node(g,x,y,z);part(joint,cyl(.12,.24,1.45*sz),darkMat,0,-.7*sz,0,sz,1,sz);part(joint,round,stoneMat,0,-1.35*sz,-.13,.22*sz,.18*sz,.36*sz);limbs.push(joint);return joint};
- if(id===0){ // Gema: shell-backed hexapod with a resonating hollow thorax
-  part(g,round,stoneMat,0,2.6,0,1.05,.86,1.4);part(g,new T.TorusGeometry(.65,.2,6,12),darkMat,0,2.7,-.95);part(g,round,eyeMat,0,2.8,-1.08,.24,.24,.09);
-  for(let side of [-1,1])for(let k=0;k<3;k++){let l=limb(side*.83,2.3,-.8+k*.8,1.45);l.rotation.z=side*.27}
- }else if(id===1){ // Bara: broad crawling beast, glowing cracks instead of eyes
-  part(g,round,darkMat,0,1.65,.1,.82,.72,1.5);part(g,round,stoneMat,0,1.53,-1.0,.55,.46,.6);
-  for(let i=0;i<5;i++)part(g,round,emberMat,0,2.12-i*.04,-.7+i*.31,.13,.1,.30);
-  for(let side of [-1,1])for(let k=0;k<2;k++)limb(side*.58,1.53,-.67+k*1.4,1);
- }else{ // Retak: upright, forked carapace and long segmented limbs
-  part(g,round,darkMat,0,2.2,0,.5,1,.42);part(g,round,stoneMat,0,3.02,-.05,.71,.5,.42);part(g,round,violetMat,0,2.93,-.45,.12,.17,.06);
-  for(let side of [-1,1]){limb(side*.25,1.85,0,1.22);let l=limb(side*.57,2.8,0,1.35);l.rotation.z=side*.38;part(g,cyl(.02,.16,.62),stoneMat,side*.38,3.48,0).rotation.z=side*-.4}
- }S.add(g);return {g,limbs};}
-session.enemies.forEach(e=>enemyMeshes.push(enemyModel(e.id)));
+const creatureFactory=TaigaCreatures.create(T);
+session.enemies.forEach(e=>{let model=creatureFactory.models[e.id]();S.add(model.g);enemyMeshes.push(model)});
 const evacMesh=new T.Group(),carMat=mat(0x40565b),windowMat=mat(0x799aaa);
 part(evacMesh,block,carMat,0,.8,0,2.5,1.2,4.5);part(evacMesh,block,windowMat,0,1.7,.40,2.15,.8,2.25);for(let side of [-1,1])for(let zz of [-1.4,1.4])part(evacMesh,cyl(.47,.47,.35),boot,side*1.25,.48,zz).rotation.z=Math.PI/2;
 for(let side of [-1,1])part(evacMesh,block,eyeMat,side*.84,.9,-2.28,.45,.26,.05);S.add(evacMesh);evacMesh.visible=false;
 const gen=new T.Group();part(gen,block,mat(0x3c534e),0,.52,0,1.6,1.03,.8);part(gen,block,eyeMat,0,.74,-.42,.5,.25,.025);gen.position.set(3,h(3,0),0);S.add(gen);
-const npc=new T.Group();part(npc,round,mat(0x9d7863),0,1.7,0,.17,.22,.16);part(npc,block,mat(0x5e6c55),0,1.15,0,.48,.65,.3);for(let side of [-1,1]){part(npc,cyl(.1,.13,.7),pants,side*.13,.5,0);part(npc,cyl(.08,.10,.64),coat,side*.33,1.05,0)}S.add(npc);
+const npcModel=creatureFactory.scout(),npc=npcModel.g;S.add(npc);
 for(const e of session.hazards){const g=new T.Group();part(g,new T.TorusGeometry(.6,.055,5,10),hazardMat,0,.05,0).rotation.x=-Math.PI/2;part(g,block,hazardMat,0,.08,0,1.3,.04,.09);g.position.set(e.x,h(e.x,e.z),e.z);S.add(g)}
 let signalBeacon=new T.Mesh(new T.OctahedronGeometry(.5),eyeMat);signalBeacon.position.set(0,34,0);S.add(signalBeacon);
 let toneContext=null,toneTimer=0;function beep(freq=280,vol=.04,duration=.11){try{toneContext??=new (window.AudioContext||window.webkitAudioContext)();if(toneContext.state==='suspended')toneContext.resume();let osc=toneContext.createOscillator(),gain=toneContext.createGain();osc.type='triangle';osc.frequency.value=freq;gain.gain.setValueAtTime(vol,toneContext.currentTime);gain.gain.exponentialRampToValueAtTime(.001,toneContext.currentTime+duration);osc.connect(gain);gain.connect(toneContext.destination);osc.start();osc.stop(toneContext.currentTime+duration)}catch{}}
@@ -50,9 +39,9 @@ function renderHUD(){
 }
 function syncModels(){
  const visible=new Set();for(const item of session.items){if(core.dist(item,{x,z})>100)continue;visible.add(item.id);let m=entities.get(item.id);if(!m){m=itemModel(item);entities.set(item.id,m)}m.visible=true;m.position.set(item.x,h(item.x,item.z),item.z)}for(const [id,m] of entities){if(!visible.has(id))m.visible=false}
- for(const e of session.enemies){const m=enemyMeshes[e.id];m.g.visible=core.dist(e,{x,z})<180;m.g.position.set(e.x,h(e.x,e.z),e.z);m.g.rotation.y=e.angle;for(let i=0;i<m.limbs.length;i++)m.limbs[i].rotation.x=Math.sin(session.elapsed*4+i*Math.PI)*.24}
+ for(const e of session.enemies){const m=enemyMeshes[e.id];m.g.visible=core.dist(e,{x,z})<180;m.g.position.set(e.x,h(e.x,e.z),e.z);m.g.rotation.y=e.angle;m.animate(session.elapsed,e.mode==='patrol'?1.6:5,e.mode)}
  evacMesh.visible=session.phase==='evac'||session.phase==='won';evacMesh.position.set(session.evac.x,h(session.evac.x,session.evac.z),session.evac.z);
- npc.visible=core.dist(session.npc,{x,z})<100;npc.position.set(session.npc.x,h(session.npc.x,session.npc.z),session.npc.z);
+ npc.visible=core.dist(session.npc,{x,z})<100;npc.position.set(session.npc.x,h(session.npc.x,session.npc.z),session.npc.z);npc.rotation.y=Math.atan2(npc.position.x-x,npc.position.z-z);npcModel.animate(session.elapsed,0,session.npc.trust>0?'friendly':'idle');
  signalBeacon.visible=session.phase==='signal'||session.phase==='evac';signalBeacon.scale.setScalar(1+Math.sin(session.elapsed*5)*.2);
  function effects(list,store,type){const seen=new Set();for(let f of list){const key=f.x.toFixed(1)+':'+f.z.toFixed(1);seen.add(key);let m=store.get(key);if(!m){m=new T.Group();let color=type==='fire'?emberMat:eyeMat;part(m,new T.ConeGeometry(.52,1.2,6),color,0,.5,0);let l=new T.PointLight(type==='fire'?0xff8a3a:0xa9dfff,20,12);l.position.y=.7;m.add(l);S.add(m);store.set(key,m)}m.position.set(f.x,h(f.x,f.z),f.z);m.visible=true;m.scale.y=1+Math.sin(session.elapsed*11)*.12;}for(let [key,m] of store)if(!seen.has(key)){S.remove(m);store.delete(key)}}
  effects(session.fire,fires,'fire');effects(session.decoys,decoyMeshes,'decoy');
