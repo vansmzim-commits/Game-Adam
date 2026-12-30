@@ -22,6 +22,7 @@ python src/forest.py
 cat src/test.cjs src/move.js src/check | node
 node src/survival-test.cjs
 node src/cabins-test.cjs
+node src/blue-test.cjs
 node src/creatures-test.cjs
 node src/wendigo-audio-test.cjs
 node src/props-test.cjs
@@ -77,4 +78,14 @@ Original TAIGA model and character adaptation based on [SCP-191](https://scp-wik
 
 
 ### Global Event (Survival 16.4)
-Operator O → GLOBAL EVENT starts one room-wide event, duration 15–600 seconds and intensity 1–3. Blizzard, Blackout, Blood Moon, Radio Interference, Extreme Cold, Heat Wave, ThunderStorm and DayBreak. The host synchronizes timers, effects and anomalies to every player in the current room; start another event or end the current one to restore ordinary play. DayBreak hides the normal vital and stamina HUD, changes the sky and sun to red, spawns original distorted humanoid anomalies, and makes Wendigo friendly. Players inside an unobstructed 18 m radius of Wendigo are protected against anomaly attacks. If Wendigo was previously slain, a temporary protector appears only for the event. Independently generated original DayBreak ambience is included, not the protected song. 
+Operator O → GLOBAL EVENT starts one room-wide event, duration 15–600 seconds and intensity 1–3. Blizzard, Blackout, Blood Moon, Radio Interference, Extreme Cold, Heat Wave, ThunderStorm and DayBreak. The host synchronizes timers, effects and anomalies to every player in the current room; start another event or end the current one to restore ordinary play. DayBreak hides the normal vital and stamina HUD, changes the sky and sun to red, spawns original distorted humanoid anomalies, and makes Wendigo friendly. Players inside an unobstructed 18 m radius of Wendigo are protected against anomaly attacks. If Wendigo was previously slain, a temporary protector appears only for the event. Independently generated original DayBreak ambience is included, not the protected song.
+
+
+### SCP-860: Blue Key (Survival 16.5)
+One blue key lies in a randomly chosen cabin each round; it is not marked on the map. Select it and press Q to open a portal in front of you for 30 seconds; the key is not used up. Walking through leads to the same map under a blue sky, without friends, NPCs, Wendigo, mission parts or Global Events. Every player gets a world of their own (`player.blue`, rules in `src/blue-world.js`), so two players who use the same portal still do not meet there.
+
+- **Way back**: the portal stays open where you arrived, shown by a pillar of light and a ring on the map. Falling there also ends the visit: alone you wake at the tower as usual, with friends you drop back, down, to where they can help you. Everything left in the blue world returns to the same spot in the normal world, so mission parts cannot be lost.
+- **Guardian**: after 20 quiet seconds a creature circles the player and comes closer the longer they stay; running, the radio and body heat speed that up. Flashlight, UV, fire, lighter, dynamite, decoys and hiding work against it.
+- The way back, the Guardian's numbers, the reusable key and the 30 seconds are TAIGA choices.
+
+Based on [SCP-860](https://scp-wiki.wikidot.com/scp-860) and its [exploration logs](https://scp-wiki.wikidot.com/document-860-iii-and-iv) by Enma Ai (SCP-860 with help from Photosynthetic), from the SCP Wiki, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The TAIGA key, portal, Guardian model and related adaptation are original work, also released under CC BY-SA 3.0.
