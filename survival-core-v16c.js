@@ -79,7 +79,7 @@ function action(w,id,key,arg,sites){
  if(key==='hide'){if(p.hidden||nearCover(p)){p.hidden=!p.hidden;note(p,p.hidden?'Bersembunyi. Diam untuk menurunkan panas.':'Keluar dari persembunyian.');return true}note(p,'Masuk ke dalam kabin yang masih utuh untuk bersembunyi.');return false}
  if(key==='drop'){drop(w,p);return true}
  if(key==='dialog'){if(dist(p,w.npc)>5)return false;w.npc.trust=clamp(w.npc.trust+(arg==='help'?1:-1),-3,3);p.trust=w.npc.trust;note(p,w.npc.trust>0?'NPC membantu: komponen sering ada di dekat kabin.': 'NPC menjauh, tidak mempercayaimu.');return true}
- if(key==='sleep'){if(!nearTower(p))return false;if(w.enemies.some(e=>dist(e,p)<45)){note(p,'Tidak bisa tidur: ancaman dekat.');return false}p.health=100;p.cold=0;p.heat=0;p.injury=false;p.bleed=0;note(p,'Checkpoint tersimpan.');w.checkpoint={installed:{...w.installed}};return true}
+ if(key==='sleep'){if(!nearTower(p))return false;if(w.enemies.some(e=>dist(e,p)<45)){note(p,'Tidak bisa tidur: ancaman dekat.');return false}p.health=100;p.cold=0;p.heat=0;p.injury=false;p.bleed=0;note(p,'Pulih setelah istirahat.');w.checkpoint={installed:{...w.installed}};return true}
  if(key==='install'){if(!nearTower(p)){note(p,'Kembali ke tower untuk memasang komponen.');return false}let n=0;for(let i of [...p.bag,...(p.hand?[p.hand]:[])])if(NEED[i.type]&&w.installed[i.type]<NEED[i.type]){w.installed[i.type]++;remove(p,i);n++}
   if(n){note(p,n+' komponen terpasang.');if(Object.keys(NEED).every(k=>w.installed[k]===NEED[k])){w.phase='signal';w.signal=0;note(p,w.enemies.length?'Sinyal menyala! Jauhkan Wendigo dengan pemikat audio atau cahaya.':'Sinyal menyala! Tunggu bantuan datang.');}}else note(p,'Tidak ada komponen yang perlu dipasang.');return !!n}
  if(key==='interact'){

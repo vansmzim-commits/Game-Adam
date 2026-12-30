@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Taiga • Adam</title>
 <style>*{touch-action:none;user-select:none}body{margin:0;overflow:hidden;color:white;background:#142739;font:14px system-ui}header,footer,button,#pad{position:fixed}header{left:5%;top:5%;text-shadow:0 2px 7px #112538}b{font-size:21px;letter-spacing:5px}small{display:block;letter-spacing:2px;margin-top:5px}button,#pad{border:1px solid #ffffff66;background:#102536aa;color:white;border-radius:30px;padding:12px 17px;cursor:pointer}button{right:4%;top:5%}#pad{bottom:6%;left:5%;width:106px;height:106px;padding:0;border-radius:50%;background:#11273344}i{position:absolute;inset:32px;background:#fffc;border-radius:100%}footer{bottom:6%;right:4%;padding:10px 15px;background:#0a2034b0;border-radius:14px;text-align:right;max-width:48%}@media(pointer:fine){#pad{display:none}}header,footer{pointer-events:none}#menu{position:fixed;inset:0;z-index:2;background:linear-gradient(120deg,#081b33f5,#17455fba);display:grid;place-content:center;text-align:center;padding:20px}#menu[hidden]{display:none}h1{letter-spacing:.22em;font-size:clamp(42px,9vw,100px);margin:8px 0}p{line-height:1.8;color:#d9efff}#menu button{position:static;background:#ffc278;color:#132a40;font-weight:bold;font-size:16px;margin:16px auto;padding:15px 44px}#zone{max-width:51vw}#aim{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:white;box-shadow:0 0 4px #112233;pointer-events:none}</style>
 <header><b>TAIGA</b><small id=zone>HUTAN UTARA</small></header><button id=reset>Peta</button><div id=pad><i></i></div><footer>Geser layar untuk melihat<br>Gunakan tuas atau WASD</footer>
-<div id=aim hidden></div><section id=menu><small>ADAM &nbsp; / &nbsp; SURVIVAL 16</small><h1>TAIGA</h1><small>BOREAL FOREST &nbsp; / &nbsp; 9 KM²</small><p>WASD · 5 blok/detik · Shift · 11 blok/detik<br>Spasi · Lompat · F Senter<br>Gerakkan mouse untuk melihat · M untuk peta<br>Esc untuk melepas mouse · R dua kali untuk kembali ke tower tanpa barang</p><button id=start>Masuk hutan</button><button id=coop>Main bersama · akun</button><small><a href="bestiary.html">Galeri karakter 3D</a> · <a href="props.html">Galeri perlengkapan 3D</a> · <a href="trees.html">Galeri pohon 3D</a></small><small><a href="latihan.html">Buka dataran uji</a></small><small id=scpNotice>This Game Contains S.C.P Property.</small><style>#menu #scpNotice{position:absolute;left:20px;bottom:16px;margin:0;font-size:12px;letter-spacing:1px;text-align:left;pointer-events:none}@media(max-width:680px){#menu #scpNotice{bottom:64px}}</style></section><div id=touch><button id=sprint>Lari</button><button id=hop>Lompat</button></div>
+<div id=aim hidden></div><section id=menu><small>ADAM &nbsp; / &nbsp; SURVIVAL 16</small><h1>TAIGA</h1><small>BOREAL FOREST &nbsp; / &nbsp; 9 KM²</small><p>WASD · 5 blok/detik · Shift · 11 blok/detik<br>Spasi · Lompat · F Senter<br>Gerakkan mouse untuk melihat · M untuk peta<br>Esc untuk melepas mouse · R dua kali untuk kembali ke tower tanpa barang</p><button id=continue hidden>Lanjutkan</button><button id=start>Masuk hutan</button><small id=saveInfo></small><button id=coop>Main bersama · akun</button><small><a href="bestiary.html">Galeri karakter 3D</a> · <a href="props.html">Galeri perlengkapan 3D</a> · <a href="trees.html">Galeri pohon 3D</a></small><small><a href="latihan.html">Buka dataran uji</a></small><small id=scpNotice>This Game Contains S.C.P Property.</small><style>#menu #scpNotice{position:absolute;left:20px;bottom:16px;margin:0;font-size:12px;letter-spacing:1px;text-align:left;pointer-events:none}@media(max-width:680px){#menu #scpNotice{bottom:64px}}</style></section><div id=touch><button id=sprint>Lari</button><button id=hop>Lompat</button></div>
 <section id=energy>STAMINA <meter max=100 value=100></meter><span id=pct></span></section>
 <div id=settings><label>Sensitivitas <output id=rate></output> <input type=range min=10 max=120 value=50 id=sense></label></div>
 <style>#settings,#energy,#touch{position:fixed;z-index:1;background:#091e31cc;border-radius:14px;padding:8px 12px;font-size:12px}#settings{right:3%;top:15%}#energy{left:4%;top:15%}meter{width:85px;margin:0 7px}input{vertical-align:middle;width:90px}#touch{bottom:6%;right:3%;display:none}#touch button{position:static}@media(pointer:coarse){#touch{display:block}footer{bottom:24%}}@media(max-width:650px){#settings{top:22%}#energy{top:15%}}#menu{overflow:auto;touch-action:pan-y}</style>
@@ -204,7 +204,7 @@ let toneContext=null,toneTimer=0,rumbleTimer=0;function beep(freq=280,vol=.04,du
 function lp(){return session.players[localId]||session.players.host}
 function syncLocal(){let p=lp();p.x=x;p.z=z;p.level=watchY;p.yaw=yaw;p.pitch=pitch;p.flashlight=flashOn;p.run=running;p.moving=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||dx||dz)}
 function movementScale(){if(!gameStarted)return 1;const p=lp();return p.status!=='alive'||p.hidden?0:((p.hand||p.bag.some(i=>i.type==='defib')) ? .72 : 1)*(p.injury?.68:1)*(p.shock?.48:1)}
-function gameplayAction(key,arg){if(!gameStarted||roundFinished)return;gameAudio.ready();if(key==='flashlight'){flashOn=!flashOn;syncLocal();update();return}syncLocal();let done=false;if(isHost){done=core.action(session,localId,key,arg,sites)}else sendAction(key,arg);beep(350,.06,.025);uiTimer=0;renderHUD();return done}
+function gameplayAction(key,arg){if(!gameStarted||roundFinished)return;gameAudio.ready();if(key==='flashlight'){flashOn=!flashOn;syncLocal();update();return}syncLocal();let done=false;if(isHost){done=core.action(session,localId,key,arg,sites);if(done&&key==='sleep')checkpoint()}else sendAction(key,arg);beep(350,.06,.025);uiTimer=0;renderHUD();return done}
 // R asks twice; the core drops everything carried, then the local copy of the position follows.
 function returnToTower(){if(!gameplayAction('return'))return;x=z=yaw=0;pitch=-.08;fly=null;air=0;watchY=0;stamina=100;tired=false;running=false;update()}
 function selectedName(p){return core.LABEL[core.getItem(p)?.type]||'Kosong'}
@@ -449,6 +449,54 @@ can.onpointerdown=e=>{if(document.pointerLockElement)return;if(!topView)lock();t
 function stick(e){let b=pad.getBoundingClientRect(),u=e.clientX-b.left-b.width/2,v=e.clientY-b.top-b.height/2,f=Math.max(32,Math.hypot(u,v));dx=u/f;dz=v/f;pad.firstChild.style.transform='translate('+32*dx+'px,'+32*dz+'px)'}
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick(e)};pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))stick(e)};pad.onlostpointercapture=()=>{dx=dz=0;pad.firstChild.style.transform=''};
 
+// Solo progress lives in this browser only. Accounts and rooms (online.js) never touch it.
+const SAVE_KEY='taigaSolo',SAVE_VERSION=1;
+// A save only fits the map it was made on: moved cabins would leave items and players inside walls.
+const saveMap=JSON.stringify([sites.map(s=>[s[0],s[1],s.type]),TaigaCabins.doors.map(d=>d.id)]).split('').reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7);
+// Only a round that started as solo may replace the saved one, so hosting friends never erases it.
+let soloRun=false,saveFailed=false;
+function readSave(){
+ try{
+  const s=JSON.parse(localStorage.getItem(SAVE_KEY)),w=s?.world,p=w?.players?.host;
+  if(s?.v!==SAVE_VERSION||s.map!==saveMap||!p||!['search','signal','evac'].includes(w.phase))return null;
+  if(![p.x,p.z,p.health,w.elapsed,w.seed].every(Number.isFinite)||![w.items,p.bag,w.enemies].every(Array.isArray))return null;
+  return s;
+ }catch{return null}
+}
+function saveProgress(){
+ if(!gameStarted||!soloRun||!isHost||Object.keys(session.players).length>1)return false;
+ try{
+  if(['won','lost'].includes(session.phase)){localStorage.removeItem(SAVE_KEY);return false}
+  syncLocal();
+  localStorage.setItem(SAVE_KEY,JSON.stringify({v:SAVE_VERSION,map:saveMap,world:session,stamina,tired,worldTime}));
+  saveFailed=false;return true;
+ }catch{if(!saveFailed){saveFailed=true;lp().notice='Browser ini tidak mengizinkan penyimpanan. Progres hilang saat halaman ditutup.'}return false}
+}
+function checkpoint(){if(saveProgress())lp().notice='Pulih. Checkpoint tersimpan di browser ini.'}
+function loadProgress(s){
+ const old=session.players,fresh=core.game(sites,s.world.seed);
+ session={...fresh,...s.world,players:{host:{...fresh.players.host,...s.world.players.host,name:old.host.name,moving:false,run:false}}};
+ // Friends who already joined from the menu come along; the round then counts as co-op and is not saved.
+ for(const id of Object.keys(old))if(peers.has(id))core.addPlayer(session,id).name=old[id].name;
+ const p=session.players.host;x=p.x;z=p.z;watchY=p.level||0;yaw=p.yaw||0;pitch=p.pitch||0;flashOn=!!p.flashlight;
+ stamina=Number.isFinite(s.stamina)?s.stamina:100;tired=!!s.tired;worldTime=Number.isFinite(s.worldTime)?s.worldTime:0;air=0;fly=null;
+}
+const enterForest=get('start').onclick;let askNew=false;
+function showSave(){
+ const s=readSave(),w=s?.world;get('continue').hidden=!s;get('start').textContent=s?'Mulai baru':'Masuk hutan';askNew=false;
+ get('saveInfo').textContent=s?'Progres tersimpan: '+Object.values(w.installed).reduce((a,b)=>a+b,0)+'/7 komponen terpasang · '+Math.max(1,Math.round(w.elapsed/60))+' menit bermain':'Progres solo tersimpan otomatis di browser ini';
+}
+get('continue').onclick=()=>{const s=isHost&&readSave();if(s){loadProgress(s);soloRun=true}enterForest()};
+get('start').onclick=()=>{
+ const saved=isHost&&readSave(),shared=!isHost||room||pending||peers.size;
+ if(saved&&!shared&&!askNew){askNew=true;get('start').textContent='Tekan lagi · progres lama dihapus';return}
+ soloRun=!saved||!shared;enterForest();saveProgress();
+};
+const retryRound=get('retry').onclick;get('retry').onclick=()=>{if(!room&&!pending&&!peers.size)soloRun=true;retryRound();saveProgress()};
+setInterval(saveProgress,5000);
+addEventListener('pagehide',saveProgress);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveProgress()});
+showSave();
 let last=performance.now();function loop(t){requestAnimationFrame(loop);let dt=Math.max(0,Math.min(.2,(t-last)/1000));last=t;if(!gameStarted)return;if(roundFinished){if(isHost&&!["won","lost"].includes(session.phase))survivalTick(dt);else if(isHost)netBroadcast(dt);return}if(topView||netOpen||dialogOpen){running=false;keys={};dx=dz=0;survivalTick(dt);update();return};
 let [a,b]=move(dt,dx+(keys.KeyD||0)-(keys.KeyA||0),dz+(keys.KeyS||0)-(keys.KeyW||0),keys.ShiftLeft||keys.ShiftRight,movementScale())
 

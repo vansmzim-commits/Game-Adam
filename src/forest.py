@@ -2,7 +2,7 @@ from pathlib import Path
 r=lambda f:Path(f).read_text()
 s=r('dist/latihan.html')
 head=s.split('<script>')[0].replace('UJI MEDAN 05','SURVIVAL 16').replace('DATARAN KOSONG &nbsp; / &nbsp; 100 HEKTARE','<a href="latihan.html">Buka dataran uji</a>').replace('Mulai jelajah','Masuk hutan').replace('1.000 × 1.000 METER','BOREAL FOREST &nbsp; / &nbsp; 9 KM²').replace('Ke menara','Peta').replace('Spasi · Lompat','Spasi · Lompat · F Senter').replace('R untuk kembali ke tengah','R dua kali untuk kembali ke tower tanpa barang')
-head=head.replace('<button id=start>Masuk hutan</button>','<button id=start>Masuk hutan</button><button id=coop>Main bersama · akun</button><small><a href="bestiary.html">Galeri karakter 3D</a> · <a href="props.html">Galeri perlengkapan 3D</a> · <a href="trees.html">Galeri pohon 3D</a></small>')+r('src/survival-ui.html')
+head=head.replace('<button id=start>Masuk hutan</button>','<button id=continue hidden>Lanjutkan</button><button id=start>Masuk hutan</button><small id=saveInfo></small><button id=coop>Main bersama · akun</button><small><a href="bestiary.html">Galeri karakter 3D</a> · <a href="props.html">Galeri perlengkapan 3D</a> · <a href="trees.html">Galeri pohon 3D</a></small>')+r('src/survival-ui.html')
 # Notice in the bottom-left corner of the main menu.
 notice='<small id=scpNotice>This Game Contains S.C.P Property.</small><style>#menu #scpNotice{position:absolute;left:20px;bottom:16px;margin:0;font-size:12px;letter-spacing:1px;text-align:left;pointer-events:none}@media(max-width:680px){#menu #scpNotice{bottom:64px}}</style></section><div id=touch>'
 assert head.count('</section><div id=touch>')==1
@@ -18,7 +18,7 @@ ctrl=ctrl.replace('if(!menu.hidden)return','if(!menu.hidden||netOpen||dialogOpen
 i=ctrl.index("if(e.code==='KeyR'");j=ctrl.index('}',i)+1
 ctrl=ctrl[:i]+"if(e.code==='KeyR'&&isHost&&Object.keys(session.players).length===1)returnToTower()"+ctrl[j:]
 loop=s[s.index('let last=performance'):s.index('x=Math.max(-500')].replace('if(topView)return','if(!gameStarted)return;if(roundFinished){if(isHost&&!["won","lost"].includes(session.phase))survivalTick(dt);else if(isHost)netBroadcast(dt);return}if(topView||netOpen||dialogOpen){running=false;keys={};dx=dz=0;survivalTick(dt);update();return}').replace('keys.ShiftLeft||keys.ShiftRight)','keys.ShiftLeft||keys.ShiftRight,movementScale())')
-Path('dist/index.html').write_text(head+r('src/move.js')+r('src/ctrl.js')+r('dist/play.js')+r('src/player.js')+r('src/survival-render.js')+r('src/network.js')+r('src/online.js')+ctrl+loop+"""
+Path('dist/index.html').write_text(head+r('src/move.js')+r('src/ctrl.js')+r('dist/play.js')+r('src/player.js')+r('src/survival-render.js')+r('src/network.js')+r('src/online.js')+ctrl+r('src/save.js')+loop+"""
 const prevX=x,prevZ=z;let n=Math.max(1,Math.ceil(hypot(a,b)/.32));for(let i=0;i<n;i++){if(a&&clearAt(x+a/n,z))x+=a/n;if(b&&clearAt(x,z+b/n))z+=b/n}
 animatePlayer(dt,Math.hypot(x-prevX,z-prevZ));updateAtmosphere(dt,x,h(x,z),z);
 for(let i=1;i<particles.length;i+=3){particles[i]-=dt*1.3;if(particles[i]<-16)particles[i]+=32}snow.attributes.position.needsUpdate=true
