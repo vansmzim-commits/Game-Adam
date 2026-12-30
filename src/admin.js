@@ -50,7 +50,8 @@ get('reset').after(adminButton,rise);
 for(const b of rise.children){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);riseHeld=Number(b.dataset.rise)};b.onlostpointercapture=()=>riseHeld=0}
 {
  const places=get('adPlace'),items=get('adItem'),option=(value,text)=>{const o=document.createElement('option');o.value=value;o.textContent=text;return o};
- const count={};for(const s of sites){const t=TaigaCabins.label[s.type]||s.type;count[t]=(count[t]||0)+1;places.append(option(s[0]+','+s[1],s.type==='main'?'Tower':t+(count[t]>1?' '+count[t]:'')))}
+ const count={};for(const s of sites){if(s.type==='false')continue;const t=TaigaCabins.label[s.type]||s.type;count[t]=(count[t]||0)+1;places.append(option(s[0]+','+s[1],s.type==='main'?'Tower':t+(count[t]>1?' '+count[t]:'')))}
+ for(const [kind,text] of Object.entries({living:'SCP-002',doorway:'SCP-1983',taco:'SCP-3943 · Taco',chocolate:'SCP-643 · Coklat',sheriff:'SCP-352',mimic:'SCP-953'}))places.append(option('false:'+kind,'False Cabin terdekat · '+text));
  places.append(option('evac','Kendaraan evakuasi'),option('wendigo','Dekat Wendigo (20 m)'));
  for(const [type,text] of Object.entries(core.LABEL))items.append(option(type,text));
  for(const [type,text] of Object.entries(TaigaBeasts.TITLE))get("adScp").append(option(type,text));
@@ -91,6 +92,7 @@ get('adPlaceGo').onclick=()=>{
  const v=get('adPlace').value,e=session.enemies[0];
  if(v==='evac'){if(session.phase==='evac')admin('place',{x:session.evac.x+3,z:session.evac.z})}
  else if(v==='wendigo'){if(e)admin('place',{x:e.x+(e.x>0?-20:20),z:e.z})}
+ else if(v.startsWith('false:')){const p=lp(),s=(session.falseCabins||[]).filter(f=>f.kind===v.slice(6)).map(f=>TaigaCabins.site(f.id)).sort((a,b)=>hypot(a[0]-p.x,a[1]-p.z)-hypot(b[0]-p.x,b[1]-p.z))[0];if(s){const [a,b]=TaigaCabins.toWorld(s,-.75,8);admin('place',{x:a,z:b})}}
  else{const [u,w]=v.split(',').map(Number);admin('place',{x:u,z:w})}
 };
 get('adItemGive').onclick=()=>admin('item',{type:get('adItem').value});

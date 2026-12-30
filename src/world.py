@@ -246,25 +246,40 @@ cut('function h(x,z){','function path(',"""function h(x,z){
  const river=TaigaRiver.sample(x,z);let y=TaigaRiver.carve(river,raw(x,z));
  if(baseDist<37)y*=T.MathUtils.smoothstep(baseDist,25,37);
  if(z<=0&&z>=-110)y*=min(1,max(0,(abs(x)-5)/18));
- for(const s of sites){if(!s.id)continue;const f=min(1,max(0,(hypot(x-s[0],z-s[1])-s.flat)/16));if(f<1){y=y*f+s.y*(1-f);break}}
+ for(const s of TaigaCabins.padsAt(x,z)){if(!s.id)continue;const f=min(1,max(0,(hypot(x-s[0],z-s[1])-s.flat)/16));if(f<1){y=y*f+s.y*(1-f);break}}
  return river&&river.edge<TaigaRiver.BANK?min(y,TaigaRiver.channel(river)):y}
-for(const s of sites)if(s.id){const river=TaigaRiver.sample(s[0],s[1]);s.y=s[0]===0?0:s.type==='lake'?river.y+TaigaRiver.BANK_HEIGHT:TaigaRiver.carve(river,raw(s[0],s[1]))}
+for(const s of TaigaCabins.all)if(s.id){const river=TaigaRiver.sample(s[0],s[1]);s.y=s[0]===0?0:s.type==='lake'?river.y+TaigaRiver.BANK_HEIGHT:TaigaRiver.carve(river,raw(s[0],s[1]))}
 const riverEdge=(x,z)=>TaigaRiver.sample(x,z)?.edge??1e4;
 """)
+# Trails lead only to the cabins on the map, never to a false one.
+swap('for(let [a,b] of sites.slice(1)){let t=','for(let [a,b] of trails){let t=')
+swap('let trees=[],walls=[];','let trees=[],walls=[];const trails=sites.slice(1).filter(s=>s.type!=="false");')
 # Pebbles and gravel show through beside the water.
 swap('+(q-.5)*.10>.48,choices','+(q-.5)*.10-(riverEdge(x,z)<3?.4:0)>.48,choices')
-swap('sites.some(([a,b])=>hypot(x-a,z-b)<14+space)','sites.some(s=>hypot(x-s[0],z-s[1])<max(14,s.flat+1)+space)||riverEdge(x,z)<3+space*.5')
-swap('if(path(u,v)<3.3||sites.some(([a,b])=>hypot(a-u,b-v)<6))continue','if(path(u,v)<3.3||TaigaCabins.near(u,v,-2).length||riverEdge(u,v)<1)continue')
+swap('sites.some(([a,b])=>hypot(x-a,z-b)<14+space)','TaigaCabins.padsAt(x,z).some(s=>hypot(x-s[0],z-s[1])<s.clear+space)||riverEdge(x,z)<3+space*.5')
+swap('if(path(u,v)<3.3||sites.some(([a,b])=>hypot(a-u,b-v)<6))continue','if(path(u,v)<3.3||TaigaCabins.padsAt(u,v).some(s=>hypot(u-s[0],v-s[1])<s.radius-2)||riverEdge(u,v)<1)continue')
 cut('for(let [x,z] of sites.slice(1)){let y=h(x,z);walls','const watch=TaigaWatchtower',"""// Cabin parts are recorded in local space; compose them with the site transform and batch as instances.
 const partMatrix=new T.Matrix4(),siteMatrix=new T.Matrix4(),siteTurn=new T.Quaternion(),UP=new V(0,1,0),pa=new V(),pb=new V();
-function cabinPart(site,kind,p){
- if(kind==='light'){const [c,power,range,x,y,z]=p;pa.set(x,y,z).applyMatrix4(siteMatrix);const l=new T.PointLight(c,power,range);l.position.copy(pa);l.visible=false;S.add(l);cabinLights.push(l);return}
+function partAt(kind,p){
  if(kind==='rod'){const [,a,b,r]=p;pa.set(...a);pb.set(...b).sub(pa);o.position.copy(pa).addScaledVector(pb,.5);const l=pb.length();o.quaternion.setFromUnitVectors(UP,pb.normalize());o.scale.set(r,l,r)}
  else{const [,x,y,z,w,q,l,rx,ry,rz]=p;o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(w,q,l)}
- o.updateMatrix();partMatrix.multiplyMatrices(siteMatrix,o.matrix);
+ o.updateMatrix();return o.matrix;
+}
+function cabinLight([c,power,range,x,y,z]){const l=new T.PointLight(c,power,range);l.position.set(x,y,z);l.visible=false;S.add(l);cabinLights.push(l);return l}
+function cabinPart(site,kind,p){
+ if(kind==='light'){cabinLight(p).position.applyMatrix4(siteMatrix);return}
+ partMatrix.multiplyMatrices(siteMatrix,partAt(kind,p));
  const key=(kind==='rod'?'pole':kind)+'_'+Math.floor(site[0]/100)+'_'+Math.floor(site[1]/100);(batches[key]??=[]).push([partMatrix.clone(),new T.Color(p[0])]);
 }
-for(const site of sites){siteTurn.setFromAxisAngle(UP,site.yaw);siteMatrix.compose(new V(site[0],site.y,site[1]),siteTurn,new V(1,1,1));TaigaCabins.build(site,(kind,p)=>cabinPart(site,kind,p))}
+// False cabins move between rounds, so each is one movable group; all copies share the same instance buffers.
+let falseMeshes=null;
+function falseCabinModel(){
+ if(!falseMeshes){const kinds={};for(const [kind,...p] of TaigaCabins.designs.false.parts)if(kind!=='light')(kinds[kind==='rod'?'pole':kind]??=[]).push([partAt(kind,p).clone(),new T.Color(p[0])]);
+  falseMeshes=Object.entries(kinds).map(([type,list])=>{const m=new T.InstancedMesh(geoCache[type],matCache[type],list.length);list.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,col)});m.computeBoundingSphere();m.castShadow=!['lit','glass'].includes(type);return m})}
+ const g=new T.Group();for(const a of falseMeshes){const m=new T.InstancedMesh(a.geometry,a.material,0);m.count=a.count;m.instanceMatrix=a.instanceMatrix;m.instanceColor=a.instanceColor;m.boundingSphere=a.boundingSphere;m.castShadow=a.castShadow;m.receiveShadow=a.castShadow;g.add(m)}
+ g.visible=false;S.add(g);return g;
+}
+for(const site of sites){if(site.type==='false')continue;siteTurn.setFromAxisAngle(UP,site.yaw);siteMatrix.compose(new V(site[0],site.y,site[1]),siteTurn,new V(1,1,1));TaigaCabins.build(site,(kind,p)=>cabinPart(site,kind,p))}
 """)
 swap("type=='lit'?new T.MeshBasicMaterial()","type=='lit'?new T.MeshBasicMaterial():type=='glass'?new T.MeshBasicMaterial({transparent:true,opacity:.42,depthWrite:false})")
 swap("type!=='lit'","type!=='lit'&&type!=='glass'")

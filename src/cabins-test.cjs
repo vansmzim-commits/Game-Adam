@@ -29,7 +29,7 @@ let w=core.game(sites,5),p=w.players.host,s=sites[1],d=s.doors[0];const inside=w
 [p.x,p.z]=cabins.toWorld(s,cabins.toLocal(s,inside.x,inside.z)[0],-5);p.level=0;assert(!core.reach(w,p)?.item,'no looting through walls');
 // The Wendigo waits outside a closed cabin, enters through an open door and can walk around buildings.
 for(const site of sites.slice(1).filter(s=>s.def.cover))for(const opened of [false,true]){w=core.game(sites,5);p=w.players.host;const e=w.enemies[0],m=site.def.rooms.at(-1);[p.x,p.z]=cabins.toWorld(site,(m.x0+m.x1)/2,(m.z0+m.z1)/2+.6);p.level=.45;p.radio=true;p.heat=90;[e.x,e.z]=cabins.toWorld(site,3,site.def.rooms[0].z0-9);e.callTimer=1e3;if(opened)for(const q of site.doors)w.doors[q.id]=1;
- if(site.type==='false')w.soloDay={stage:'escaped'}; // Its one-time door slam is over (event-test.cjs covers it), so the door stays as set here.
+ if(site.type==='false')w.falseCabins=[{id:site.id,kind:'taco'}]; // One without a slamming door (event-test.cjs covers those), so the door stays as set here.
  let hit=false;
  for(let i=0;i<900&&!hit;i++){p.heat=60;p.cold=0;core.tick(w,.05,sites);hit=p.health<100;if(!opened)assert(cabins.roomAt(e.x,e.z).depth<0,site.type+' stays out')}assert.equal(hit,opened,site.type+' open='+opened+' at '+cabins.toLocal(site,e.x,e.z).map(v=>v.toFixed(1)))}
 {const site=sites[1],e={},t={};[e.x,e.z]=cabins.toWorld(site,.3,-12);[t.x,t.z]=cabins.toWorld(site,0,12);for(let i=0;i<400&&Math.hypot(e.x-t.x,e.z-t.z)>.5;i++){const q=cabins.route(e,t,{}),l=Math.hypot(q.x-e.x,q.z-e.z)||1;cabins.step(e,(q.x-e.x)/l*Math.min(l,.4),(q.z-e.z)/l*Math.min(l,.4),{})}assert(Math.hypot(e.x-t.x,e.z-t.z)<.6,'walks around a cabin')}
@@ -49,4 +49,20 @@ for(const [name,def] of Object.entries(cabins.designs)){if(name==='main')continu
  const touch=(a,b)=>{const d=[0,1,2].map(i=>a.c[i]-b.c[i]);if(Math.hypot(...d)>a.r+b.r+.04)return false;for(const L of [...a.ax,...b.ax,...a.ax.flatMap(u=>b.ax.map(v=>cross(u,v)))]){const l=Math.hypot(...L);if(l<1e-6)continue;const R=o=>o.ax.reduce((n,u,i)=>n+Math.abs(dot(u,L))*o.s[i],0);if(Math.abs(dot(d,L))>R(a)+R(b)+.04*l)return false}return true};
  const queue=parts.filter(p=>p.low<.12),seen=new Set(queue);while(queue.length){const a=queue.pop();for(const b of parts)if(!seen.has(b)&&touch(a,b)){seen.add(b);queue.push(b)}}
  const loose=parts.filter(p=>!seen.has(p));if(loose.length)console.log(name,'FLOATING',loose.length,JSON.stringify(loose.slice(0,12).map(p=>[p.kind,...p.p])));assert.equal(loose.length,0,name+' has floating parts')}
+// False cabins: many per round, different every round, the same for one seed, never on the map's own cabins, trails or river.
+{const {slots,site}=cabins,layouts=new Set(),used=new Set(),P=q=>({x:q[0],z:q[1]});let far=0;assert.equal(slots.length,72);
+ for(const s of slots.slice(1)){assert(Math.hypot(...s)>=140);assert((river.sample(s[0],s[1])?.edge??1e4)>=26);for(const o of cabins.all)if(o!==s)assert(core.dist(P(s),P(o))>=150)}
+ for(let seed=1;seed<=100;seed++){const w=core.game(sites,seed),list=w.falseCabins;assert.deepEqual(core.game(sites,seed).falseCabins,list);assert.equal(new Set(list.map(f=>f.id)).size,28);layouts.add(list.map(f=>f.id).sort().join());
+  for(const [kind,n] of Object.entries(core.FALSE_KINDS))assert.equal(list.filter(f=>f.kind===kind).length,n,kind);
+  assert.deepEqual(slots.filter(s=>s.live).map(s=>s.id).sort(),list.map(f=>f.id).sort());assert(list.filter(f=>Math.hypot(...site(f.id))<500).length>=2,'some near the start');
+  for(const f of list){used.add(f.id);const s=site(f.id),loot=w.items.filter(i=>cabins.roomAt(i.x,i.z,i.level).site===s);assert.equal(loot.length,3);assert(!loot.some(i=>core.NEED[i.type]||i.type==='key860'),'no mission parts');
+   if(f.kind==='taco')assert(loot.some(i=>i.type==='taco3943'));if(f.kind==='chocolate')assert(loot.some(i=>i.type==='chocolate643'));if(f.kind==='sheriff')assert(w.beasts.some(e=>e.site===f.id),'guarded');
+   if(f.kind==='living')far=Math.max(far,Math.min(...list.filter(g=>g.kind==='doorway').map(g=>core.dist(P(site(g.id)),P(s)))))}}
+ assert.equal(layouts.size,100);assert(used.size>=70);assert(far<=core.EXIT_RANGE);
+ // Each place can be entered through its door.
+ cabins.arrange(slots.map(s=>s.id));for(const s of slots){const p={level:0},[x,z]=cabins.toWorld(s,-.75,7);Object.assign(p,{x,z});assert(!walk({...p},...cabins.toWorld(s,-.75,1.5),{}));assert(walk(p,...cabins.toWorld(s,-.75,1.5),{[s.doors[0].id]:1}),'enter '+s.id)}
+ // A save from before keeps its cabin, items and SCP, and gets the others without touching what lies around.
+ const w=JSON.parse(JSON.stringify(core.game(sites,8)));delete w.falseCabins;w.falseKind='doorway';w.elapsed=50;const n=w.items.length;Object.assign(w.players.host,P(slots[5]));core.tick(w,.1,sites);
+ assert.equal(w.falseCabins.length,28);assert.deepEqual(w.falseCabins[0],{id:7,kind:'doorway'});assert(!w.falseCabins.some(f=>f.id===slots[5].id));assert.equal(w.items.length,n+27*3);
+ console.log('PASS: 28 of 72 false cabins per round, exit within',Math.round(far),'m, old saves')}
 console.log('PASS: 11 cabins, doors, reachable indoor items, hiding, dock, branching river, Wendigo routing');

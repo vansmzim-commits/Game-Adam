@@ -20,8 +20,9 @@ function person(id){return {id,x:0,z:0,level:0,yaw:0,pitch:0,flashlight:false,he
 function wendigo(){return {id:0,name:'Wendigo',x:-105,z:-138,homeX:-105,homeZ:-138,angle:0,mode:'patrol',cooldown:0,interest:0,fear:0,fearX:0,fearZ:0,lastX:-105,lastZ:-138,callTimer:3,callLeft:0,ambushLeft:0,callId:0,attack:0,speed:0,prowl:PROWL.grace}}
 function game(sites,seed=Date.now()>>>0){
  const r=rng(seed),world={seed,players:{host:person('host')},items:[],installed:{fuse:0,cable:0,large:0},phase:'search',signal:0,evacTime:120,elapsed:0,fire:[],decoys:[],blasts:[],enemies:[],medCharges:6,defibCharge:3,doors:{},evac:{x:34,z:-18},checkpoint:null,grave:null,events:[],nextId:0};
- const cabinSites=sites.slice(1),pack=['fuse','fuse','fuse','cable','cable','cable','large'];
+ const cabinSites=sites.slice(1).filter(s=>s.type!=='false'),pack=['fuse','fuse','fuse','cable','cable','cable','large'];
  for(let i=cabinSites.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[cabinSites[i],cabinSites[j]]=[cabinSites[j],cabinSites[i]];}
+ arrange(world);
  const free=new Map(sites.map(s=>[s,cabins.spots(s)]));
  // Every item starts on a floor, table, bed or shelf inside a cabin.
  function spawn(type,site){const spot=free.get(site).shift(),item={id:'i'+world.nextId++,type,...spot,...(type==='lighter'?{fuel:300}:{})};world.items.push(item);return item}
@@ -102,6 +103,7 @@ function cyborgDialog(w,p,choice){
  note(p,msg);return true;
 }
 function action(w,id,key,arg,sites){
+ arrange(w);
  const p=w.players[id];if(!p||p.status!=='alive')return false;
  if(key==='select'){p.selected=clamp(Number(arg)||0,0,Math.max(0,p.bag.length-(p.hand?0:1)));return true}
  if(key==='radio'){if(p.radioJam>0){note(p,'Radio terganggu oleh SCP-191. Tunggu '+Math.ceil(p.radioJam)+' detik.');return false}p.radio=!p.radio;p.radioTime=0;note(p,p.radio?'Radio aktif. Terus bergerak.':'Radio mati.');return true}
@@ -147,13 +149,42 @@ function action(w,id,key,arg,sites){
 // TAIGA original event adaptations. Separate from the regular SCP roster.
 const SOLO_DAY_TIME=300;
 function hashSpecial(v){v=Math.imul(v^(v>>>16),0x45d9f3b);v=Math.imul(v^(v>>>16),0x45d9f3b);return (v^(v>>>16))>>>0}
-function falseSite(){return cabins.sites.find(s=>s.type==='false')}
+// False cabins: how many stand in a round and which SCP each one hides. They look alike from outside.
+// Mission parts never start in one, so a round can be finished without entering any.
+const FALSE_KINDS={living:6,doorway:6,taco:7,chocolate:5,sheriff:2,mimic:2},EXIT_RANGE=350,OLD_FALSE=7;
+const at=s=>({x:s[0],z:s[1]});
+function falseCabin(w,site){return site&&(w.falseCabins||[]).find(f=>f.id===site.id)}
+// Choose the cabins of a round once, from its seed, then show them to the collision and steering code.
+function arrange(w){
+ if(!w.falseCabins)placeFalse(w);
+ cabins.arrange(w.falseCabins.map(f=>f.id));
+}
+function placeFalse(w){
+ const r=rng(hashSpecial(w.seed^0xfa15e)),old=!!w.specialLoot||w.elapsed>0,list=[],players=Object.values(w.players);
+ // A round saved before 16.11 keeps its one cabin, and no new one may appear on top of a player or their things.
+ const busy=s=>old&&[...players,...w.items,...w.enemies].some(a=>dist(a,at(s))<16);
+ let pool=cabins.slots.filter(s=>!busy(s)&&!(old&&s.id===OLD_FALSE));
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+ const add=(s,kind,used)=>{pool=pool.filter(q=>q!==s);const f={id:s.id,kind};if(used)f.used=1;list.push(f);return s},left={...FALSE_KINDS};
+ // Every SCP-002 gets an SCP-1983 it can be escaped through nearby.
+ const exitFor=s=>{const near=pool.filter(q=>dist(at(q),at(s))<EXIT_RANGE).sort((a,b)=>dist(at(a),at(s))-dist(at(b),at(s)))[0];if(near&&left.doorway){add(near,'doorway');left.doorway--}return !!near};
+ if(old){const s=cabins.site(OLD_FALSE),kind=w.falseKind==='doorway'?'doorway':'living';add(s,kind,kind==='living'&&w.soloDay&&w.soloDay.stage!=='armed');left[kind]--;if(kind==='living')exitFor(s);for(const p of players)if(p.falseDoorUsed)p.falseDoors={[OLD_FALSE]:1}}
+ for(const s of [...pool]){if(!left.living)break;if(pool.includes(s)&&pool.some(q=>q!==s&&dist(at(q),at(s))<EXIT_RANGE)){add(s,'living');left.living--;exitFor(s)}}
+ // SCP-352 needs room: clear of the tower and of his colleague. Two food cabins stay close to the start.
+ for(const s of [...pool]){if(!left.sheriff)break;if(dist(at(s),{x:0,z:0})>400&&list.every(f=>f.kind!=='sheriff'||dist(at(cabins.site(f.id)),at(s))>400)){add(s,'sheriff');left.sheriff--}}
+ for(const kind of ['taco','chocolate']){const s=pool.find(s=>dist(at(s),{x:0,z:0})<450);if(s){add(s,kind);left[kind]--}}
+ for(const kind of ['doorway','taco','chocolate','mimic'])while(left[kind]-->0&&pool.length)add(pool[0],kind);
+ w.falseCabins=list;
+ const bait=['bandage','wood','small','decoy','uv','charcoal','lighter','dynamite','medkit'];
+ for(const f of list){if(old&&f.id===OLD_FALSE)continue;
+  const spots=cabins.spots(cabins.site(f.id)),first=f.kind==='taco'?['taco3943','taco3943']:f.kind==='chocolate'?['chocolate643']:[];
+  for(const type of [...first,...Array.from({length:3-first.length},()=>bait[Math.floor(r()*bait.length)])])w.items.push({id:'i'+w.nextId++,type,...spots.shift(),...(type==='lighter'?{fuel:300}:{})})}
+}
 function ensureSpecialLoot(w){
  if(w.specialLoot)return;w.specialLoot=true;
- const f=falseSite(),list=cabins.sites.filter(s=>['basic','basic2','lake','supply','armory'].includes(s.type)),r=rng(hashSpecial(w.seed^0x6433943));
+ const list=cabins.sites.filter(s=>['basic','basic2','lake','supply','armory'].includes(s.type)),r=rng(hashSpecial(w.seed^0x6433943));
  function put(type,site){const spots=cabins.spots(site),free=spots.filter(q=>!w.items.some(i=>dist(i,q)<.3&&Math.abs((i.level||0)-q.level)<.3));const q=free[0]||spots.at(-1);w.items.push({id:'i'+w.nextId++,type,...q});}
- put('taco3943',f);for(let n=0;n<3;n++){const i=Math.floor(r()*list.length);put('chocolate643',list.splice(i,1)[0]);}
- w.falseKind=hashSpecial(w.seed^0x1983002)%2?'living':'doorway';
+ for(let n=0;n<3;n++){const i=Math.floor(r()*list.length);put('chocolate643',list.splice(i,1)[0]);}
 }
 function specialFood(w,p,i){
  if(i.type==='chocolate643'){remove(p,i);Object.assign(p,{health:100,cold:0,heat:0,bleed:0,injury:false,shock:0,radioJam:0,shadowDark:0,shadowSlow:0,tacoSlow:0});note(p,'SCP-643: darah penuh dan seluruh efek negatif dihapus.');return true;}
@@ -166,20 +197,27 @@ function specialFood(w,p,i){
 function soloTrap(w){return w.soloDay?.stage==='active'}
 function siteInside(p,site){return cabins.roomAt(p.x,p.z,p.level||0).site?.id===site?.id}
 function slam(w,p,site){for(const d of site.doors)delete blue.doors(w,p)[d.id];w.slamId=(w.slamId||0)+1;}
-function dayExitSite(w,entry){const candidates=cabins.sites.filter(s=>['basic','basic2','lake'].includes(s.type)&&s.id!==entry.id).sort((a,b)=>Math.hypot(a[0]-entry[0],a[1]-entry[1])-Math.hypot(b[0]-entry[0],b[1]-entry[1]));return candidates[hashSpecial(w.seed^0x1983)%Math.min(3,candidates.length)]}
+// The nearest SCP-1983 cabin. Rounds are arranged so that one stands within EXIT_RANGE.
+function dayExitSite(w,entry){return w.falseCabins.filter(f=>f.kind==='doorway'&&f.id!==entry.id).map(f=>cabins.site(f.id)).sort((a,b)=>dist(at(a),at(entry))-dist(at(b),at(entry)))[0]}
+function markDoor(p,id){(p.falseDoors??={})[id]=1}
 function portalTick(w,p){
  if(p.status!=='alive'||p.blue)return;
- const f=falseSite(),state=w.soloDay;
- if(state?.stage==='active'){const exit=cabins.sites.find(s=>s.id===state.exit);if(siteInside(p,exit)){slam(w,p,exit);const saved=state.saved;finishEvent(w);Object.assign(w,saved);w.event=null;w.anomalies=[];w.eventCreatures=[];w.soloDay={stage:'escaped',entry:state.entry,exit:state.exit};slam(w,p,exit);note(p,'Pintu tertutup! Kamu kembali ke TAIGA asli. DayBreak berhasil dihindari.');}return;}
- if(state||eventActive(w)||!siteInside(p,f))return;
- if(w.falseKind==='living'&&Object.keys(w.players).length===1){slam(w,p,f);w.soloDay={stage:'armed',entry:f.id,exit:dayExitSite(w,f).id};note(p,'TOK! Pintu tertutup sendiri. Buka untuk keluar.');}
- else if(w.falseKind==='doorway'&&!p.falseDoorUsed&&!p.falseDoorArmed){slam(w,p,f);p.falseDoorArmed=f.id;note(p,'TOK! Pintu SCP-1983 terkunci. Buka pintunya.');}
+ const state=w.soloDay,site=cabins.roomAt(p.x,p.z,p.level||0).site;
+ if(state?.stage==='active'){const exit=cabins.site(state.exit);if(site===exit){
+  // Things put down during DayBreak come along, so mission parts are never lost.
+  slam(w,p,exit);const saved=state.saved,dropped=w.items;finishEvent(w);Object.assign(w,saved);w.items=[...w.items,...dropped];w.event=null;w.anomalies=[];w.eventCreatures=[];w.soloDay={stage:'escaped',entry:state.entry,exit:state.exit};markDoor(p,exit.id);slam(w,p,exit);note(p,'Pintu tertutup! Kamu kembali ke TAIGA asli. DayBreak berhasil dihindari.');}return;}
+ // Taken out of a locked cabin some other way (operator): it is ready to close again.
+ if(p.falseDoorArmed!==undefined&&site?.id!==p.falseDoorArmed)delete p.falseDoorArmed;
+ if(state?.stage==='armed'){if(site?.id!==state.entry)w.soloDay=null;return}
+ const f=falseCabin(w,site);if(!f||eventActive(w))return;
+ if(f.kind==='living'&&!f.used&&Object.keys(w.players).length===1){const exit=dayExitSite(w,site);if(!exit)return;slam(w,p,site);w.soloDay={stage:'armed',entry:site.id,exit:exit.id};note(p,'TOK! Pintu tertutup sendiri. Buka untuk keluar.');}
+ else if(f.kind==='doorway'&&!p.falseDoors?.[site.id]&&p.falseDoorArmed===undefined){slam(w,p,site);p.falseDoorArmed=site.id;note(p,'TOK! Pintu SCP-1983 terkunci. Buka pintunya.');}
 }
 function portalDoor(w,p,door){
- if(p.falseDoorArmed===door.site.id&&siteInside(p,door.site)){w.doors[door.id]=1;blue.enter(w,p,{x:door.x,z:door.z,level:door.level||p.level||0,yaw:p.yaw});blue.doors(w,p)[door.id]=1;p.falseDoorUsed=true;delete p.falseDoorArmed;return true;}
+ if(p.falseDoorArmed===door.site.id&&siteInside(p,door.site)){w.doors[door.id]=1;blue.enter(w,p,{x:door.x,z:door.z,level:door.level||p.level||0,yaw:p.yaw});blue.doors(w,p)[door.id]=1;markDoor(p,door.site.id);delete p.falseDoorArmed;return true;}
  const a=w.soloDay;if(!a||a.stage!=='armed'||door.site.id!==a.entry||!siteInside(p,door.site)||Object.keys(w.players).length!==1)return false;
  const saved={};for(const k of ['doors','items','fire','decoys','blasts','enemies','beasts','shots','portals'])saved[k]=JSON.parse(JSON.stringify(w[k]|| (k==='doors'?{}:[])));
- w.soloDay={...a,stage:'active',saved};w.doors={...w.doors,[door.id]:1};w.items=[];w.fire=[];w.decoys=[];w.blasts=[];w.portals=[];w.shots=[];w.beasts=[];
+ const cabin=falseCabin(w,door.site);if(cabin)cabin.used=1;w.soloDay={...a,stage:'active',saved};w.doors={...w.doors,[door.id]:1};w.items=[];w.fire=[];w.decoys=[];w.blasts=[];w.portals=[];w.shots=[];w.beasts=[];
  startEvent(w,'daybreak',SOLO_DAY_TIME,2);w.event.soloTrap=true;note(p,'DAYBREAK · T-MINUS 05:00. Temukan pintu SCP-1983 sebelum waktu habis.');return true;
 }
 function failSoloDay(w,p){p.transformed=true;p.health=0;p.status='dead';finishEvent(w);w.soloDay={stage:'failed'};w.phase='lost';note(p,'Waktu DayBreak habis. Kamu berubah menjadi gumpalan daging.');}
@@ -316,6 +354,7 @@ function stepDaybreak(w,dt,alive,e){
 }
 // Operator powers. The caller has already checked who is asking; places arrive as free standing spots.
 function admin(w,id,key,arg){
+ arrange(w);
  const p=w.players[id];if(!p||w.phase==='won'||w.phase==='lost')return false;
  if(['eventStart','eventStop'].includes(key)&&soloTrap(w)){note(p,'DayBreak solo hanya bisa diakhiri melalui SCP-1983.');return false}if(key==='eventStart')return startEvent(w,arg?.type,arg?.duration,arg?.intensity);if(key==='eventStop')return finishEvent(w);
  const t=w.players[arg?.id]||p,who=t===p?'Kamu':t.name||'Pemain';
@@ -346,7 +385,7 @@ function admin(w,id,key,arg){
  return false;
 }
 function tick(w,dt,sites){
- if(w.phase==='won'||w.phase==='lost')return;ensureCyborg(w);blue.ensureKey(w);ensureSpecialLoot(w);w.elapsed+=dt;let ev=eventActive(w);if(ev){ev.age=(ev.age||0)+dt;ev.left=Math.max(0,ev.left-dt);if(ev.left===0){if(ev.soloTrap&&soloTrap(w)){failSoloDay(w,Object.values(w.players)[0]);return}finishEvent(w);ev=null}}else if(w.event)finishEvent(w);
+ if(w.phase==='won'||w.phase==='lost')return;arrange(w);ensureCyborg(w);blue.ensureKey(w);ensureSpecialLoot(w);w.elapsed+=dt;let ev=eventActive(w);if(ev){ev.age=(ev.age||0)+dt;ev.left=Math.max(0,ev.left-dt);if(ev.left===0){if(ev.soloTrap&&soloTrap(w)){failSoloDay(w,Object.values(w.players)[0]);return}finishEvent(w);ev=null}}else if(w.event)finishEvent(w);
  w.blasts=w.blasts.filter(f=>(f.life-=dt)>0);w.fire=w.fire.filter(f=>(f.life-=dt)>0);w.decoys=w.decoys.filter(f=>(f.life-=dt)>0);
  const players=Object.values(w.players),alive=players.filter(p=>p.status==='alive');
  for(const p of players){
@@ -448,7 +487,7 @@ function tick(w,dt,sites){
   note(p,'Kamu tumbang dan terbangun di tower. '+lost+(cut?' Sinyal terputus, ulangi dari awal.':''));}
  if(w.grave&&players.some(p=>p.status==='alive'&&!p.blue&&dist(p,w.grave)<4))w.grave=null;
 }
-const api={game,person,addPlayer,action,admin,tick,slots,SLOT,LABEL,NEED,dist,nearTower,nearCover,reach,getItem,litLighter,interference,screenStatic,proximity,warningStrength,inBeam,senseRange,ensureCyborg,cyborgMood,cyborgNear,EVENTS,eventActive,eventFor,daySafe,DAY_SAFE,threats,sameWorld:blue.same,doorsFor:blue.doors,blueRealm:blue.realm,soloTrap,SOLO_DAY_TIME};
+const api={FALSE_KINDS,EXIT_RANGE,arrange,game,person,addPlayer,action,admin,tick,slots,SLOT,LABEL,NEED,dist,nearTower,nearCover,reach,getItem,litLighter,interference,screenStatic,proximity,warningStrength,inBeam,senseRange,ensureCyborg,cyborgMood,cyborgNear,EVENTS,eventActive,eventFor,daySafe,DAY_SAFE,threats,sameWorld:blue.same,doorsFor:blue.doors,blueRealm:blue.realm,soloTrap,SOLO_DAY_TIME};
 if(typeof module!=='undefined')module.exports=api;else root.TaigaCore=api;
 })(typeof window!=='undefined'?window:globalThis);
 

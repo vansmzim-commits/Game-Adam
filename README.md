@@ -128,3 +128,17 @@ Blackout: one MalO partner per room, with host-authoritative shared prey memory 
 DayBreak: the same duo becomes friendly. Both defend the selected player and share nearby anomaly targets. Wendigo holds the player-side, MalO intercepts from the flank; both can damage and eliminate an anomaly. Protective ranges: Wendigo 18 m, MalO 12 m, with line of sight. They stop chasing a fleeing threat outside the defensive area. All MalO/shared state is removed when the event ends. Existing solo False Cabin timer and escape remain unchanged. The flashlight correction of Survival 16.9 is retained.
 
 Regression: `node src/duo-test.cjs` covers source reporting in both directions, memory expiry, one partner per room, opposite-side movement, protection and coordinated attacks.
+
+### Survival 16.11 – Many False Cabins, new places every round
+
+28 False Cabins stand in every round, spread over 72 possible clearings and chosen from the round seed, so co-op players see the same ones and every new round differs. They are not on the map, get no trail and are not announced by the radio direction. Mission parts and the blue key never start in one.
+
+Each hides one SCP: SCP-002 (6), SCP-1983 (6), SCP-3943 tacos (7), an SCP-643 chocolate jar (5, on top of the three in ordinary cabins), SCP-352 standing guard (2 of the four sheriffs), or SCP-953 waiting by the door (2). All hold three items as bait.
+
+- SCP-002 stays solo only and each such cabin works once per round; only one DayBreak can run at a time. Its exit is now the nearest SCP-1983 False Cabin, always within 350 m, and the objective shows the distance. Things put down during that DayBreak are kept after the escape.
+- SCP-1983 leads each player to the blue world once per cabin.
+- The counts, the 350 m and the distance display are TAIGA choices (`FALSE_KINDS`, `EXIT_RANGE` in `src/survival-core.js`). The clearings are the `slots` in `src/cabins.js`; moving or renumbering them needs a new `SAVE_VERSION`.
+- Rounds saved before 16.11 keep working: the old cabin stays and the others are added.
+- The operator panel can teleport to the nearest False Cabin of each kind.
+
+This replaces the 50/50 choice of 16.8 and the SCP-1983 exit in ordinary cabins.

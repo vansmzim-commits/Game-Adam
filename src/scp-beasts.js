@@ -17,11 +17,12 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(v,a,b)=>Math.max(a,Math.min
 const limit=v=>clamp(v,-1440,1440);
 // Repeatable per round, and separate from the loot generator so item places stay as they were.
 function roll(w){w.beastRoll=(w.beastRoll||0)+1;const v=Math.sin(w.beastRoll*12.9898+(w.seed%9973)*.731)*43758.5453;return v-Math.floor(v)}
-function posts(){return cabins.sites.filter(s=>s.id&&dist({x:s[0],z:s[1]},TOWER)>150)}
-// The sheriff's post: open ground on the approach side of a cabin.
+function posts(){return cabins.sites.filter(s=>s.id&&s.type!=='false'&&dist({x:s[0],z:s[1]},TOWER)>150)}
+// The sheriff's post: open ground on the approach side of a cabin. False cabins marked for SCP-352 come first.
 function post(w,skip){
- const taken=(w.beasts||[]).filter(e=>e.type==='sheriff'),free=posts().filter(s=>s.id!==skip&&!taken.some(e=>e.site===s.id)),wide=free.filter(s=>taken.every(e=>dist({x:s[0],z:s[1]},{x:e.homeX,z:e.homeZ})>SPREAD));
- const list=wide.length?wide:free,s=list[Math.floor(roll(w)*list.length)],l=Math.hypot(s[0],s[1]),r=s.type==='supply'?34:20;
+ const taken=(w.beasts||[]).filter(e=>e.type==='sheriff'),open=list=>list.filter(s=>s.id!==skip&&!taken.some(e=>e.site===s.id)),spread=list=>list.filter(s=>taken.every(e=>dist({x:s[0],z:s[1]},{x:e.homeX,z:e.homeZ})>SPREAD+40));
+ const free=open(posts()),wide=spread(free),fake=spread(open((w.falseCabins||[]).filter(f=>f.kind==='sheriff').map(f=>cabins.site(f.id))));
+ const list=fake.length?fake:wide.length?wide:free,s=list[Math.floor(roll(w)*list.length)],l=Math.hypot(s[0],s[1]),r=s.type==='supply'?34:20;
  for(let k=0;k<12;k++){const a=Math.atan2(-s[0]/l,-s[1]/l)+(k%2?1:-1)*Math.ceil(k/2)*.5,x=s[0]+Math.sin(a)*r,z=s[1]+Math.cos(a)*r;if(!cabins.blocked(x,z,.7,{},0,true))return {x,z,site:s.id}}
  return {x:s[0],z:s[1]+r,site:s.id};
 }
@@ -127,6 +128,11 @@ function step(w,dt,alive,ctx){
  function mimic(e){
   e.speed=0;
   if(e.mode==='hidden'){
+   // Its false cabins: it already stands by the door when somebody comes close, once per cabin.
+   for(const f of w.falseCabins||[])if(f.kind==='mimic'&&!f.used){
+    const s=cabins.site(f.id),[x,z]=cabins.toWorld(s,2.6,7),p=alive.find(p=>prey(e,p)&&!busy(p,e)&&dist(p,{x,z})<65);
+    if(p&&dist(p,{x,z})>15){f.used=1;const friend=Object.values(w.players).find(q=>q.id!==p.id&&q.name);Object.assign(e,{x,z,mode:'disguise',stay:60,cooldown:3,fear:0,guise:friend?.id||null,victim:null});return}
+   }
    e.wait=Math.max(0,e.wait-dt);if(e.wait>0)return;
    const list=alive.filter(p=>prey(e,p)&&!busy(p,e));if(!list.length){e.wait=5;return}
    const p=list[Math.floor(roll(w)*list.length)];if(!disguise(w,e,p,MIMIC.near+(MIMIC.far-MIMIC.near)*roll(w),alive))e.wait=5;return;

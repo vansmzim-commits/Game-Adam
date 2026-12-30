@@ -1,7 +1,8 @@
 // Solo progress lives in this browser only. Accounts and rooms (online.js) never touch it.
 const SAVE_KEY='taigaSolo',SAVE_VERSION=1;
 // A save only fits the map it was made on: moved cabins would leave items and players inside walls.
-const saveMap=JSON.stringify([sites.map(s=>[s[0],s[1],s.type]),TaigaCabins.doors.map(d=>d.id)]).split('').reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7);
+// False cabins are left out: each save lists its own (world.falseCabins).
+const saveMap=JSON.stringify([sites.map(s=>[s[0],s[1],s.type]),sites.flatMap(s=>s.doors.map(d=>d.id))]).split('').reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7);
 // Only a round that started as solo may replace the saved one, so hosting friends never erases it.
 let soloRun=false,saveFailed=false;
 function readSave(){
@@ -24,13 +25,16 @@ function saveProgress(){
 function checkpoint(){if(saveProgress())lp().notice='Pulih. Checkpoint tersimpan di browser ini.'}
 function loadProgress(s){
  const old=session.players,fresh=core.game(sites,s.world.seed);
- session={...fresh,...s.world,keySite:s.world.keySite,players:{host:{...fresh.players.host,...s.world.players.host,name:old.host.name,moving:false,run:false}}};
+ session={...fresh,...s.world,keySite:s.world.keySite,falseCabins:s.world.falseCabins,specialLoot:s.world.specialLoot,players:{host:{...fresh.players.host,...s.world.players.host,name:old.host.name,moving:false,run:false}}};
  // Friends who already joined from the menu come along; the round then counts as co-op and is not saved.
  for(const id of Object.keys(old))if(peers.has(id))core.addPlayer(session,id).name=old[id].name;
  const p=session.players.host;
  // Operator powers do not outlive the page.
  if(p.flying)Object.assign(p,spotNear(p.x,p.z));delete p.god;delete p.flying;delete p.speed;
  x=p.x;z=p.z;watchY=p.level||0;yaw=p.yaw||0;pitch=p.pitch||0;flashOn=!!p.flashlight;
+ core.arrange(session);
+ // Clearings can move trees between versions; never resume inside one.
+ if(!clearAt(x,z)&&!clearAt(x+.4,z)&&!clearAt(x-.4,z)&&!clearAt(x,z+.4)&&!clearAt(x,z-.4)){const q=spotNear(x,z);x=p.x=q.x;z=p.z=q.z;watchY=p.level=q.level}
  stamina=Number.isFinite(s.stamina)?s.stamina:100;tired=!!s.tired;worldTime=Number.isFinite(s.worldTime)?s.worldTime:0;air=0;fly=null;
 }
 const enterForest=get('start').onclick;let askNew=false;

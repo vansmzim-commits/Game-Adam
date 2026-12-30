@@ -25,18 +25,18 @@ void main(){
 }
 `}));S.add(sky);
 let seed=193,rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),{sin,cos,hypot,abs,max,min,exp}=Math;
-const sites=TaigaCabins.sites;let trees=[],walls=[];
+const sites=TaigaCabins.sites;let trees=[],walls=[];const trails=sites.slice(1).filter(s=>s.type!=="false");
 function raw(x,z){return -12+ 6*sin(x*.021)*cos(z*.029)+3*cos((x+z)*.043)+1.2*sin(z*.095+x*.04)+9*exp(-(x*x+z*z)/3900)+T.MathUtils.smoothstep(hypot(x,z),100,220)*(18*sin(x*.004)*cos(z*.006)+14*cos((x+z)*.003)) + T.MathUtils.smoothstep(Math.pow(x**8+z**8,.125),1250,1570)*(50+18*sin(x*.008)+12*cos(z*.009))}
 function h(x,z){
  const baseDist=hypot(x,z);if(baseDist<25)return 0;
  const river=TaigaRiver.sample(x,z);let y=TaigaRiver.carve(river,raw(x,z));
  if(baseDist<37)y*=T.MathUtils.smoothstep(baseDist,25,37);
  if(z<=0&&z>=-110)y*=min(1,max(0,(abs(x)-5)/18));
- for(const s of sites){if(!s.id)continue;const f=min(1,max(0,(hypot(x-s[0],z-s[1])-s.flat)/16));if(f<1){y=y*f+s.y*(1-f);break}}
+ for(const s of TaigaCabins.padsAt(x,z)){if(!s.id)continue;const f=min(1,max(0,(hypot(x-s[0],z-s[1])-s.flat)/16));if(f<1){y=y*f+s.y*(1-f);break}}
  return river&&river.edge<TaigaRiver.BANK?min(y,TaigaRiver.channel(river)):y}
-for(const s of sites)if(s.id){const river=TaigaRiver.sample(s[0],s[1]);s.y=s[0]===0?0:s.type==='lake'?river.y+TaigaRiver.BANK_HEIGHT:TaigaRiver.carve(river,raw(s[0],s[1]))}
+for(const s of TaigaCabins.all)if(s.id){const river=TaigaRiver.sample(s[0],s[1]);s.y=s[0]===0?0:s.type==='lake'?river.y+TaigaRiver.BANK_HEIGHT:TaigaRiver.carve(river,raw(s[0],s[1]))}
 const riverEdge=(x,z)=>TaigaRiver.sample(x,z)?.edge??1e4;
-function path(x,z){let d=1e4;for(let [a,b] of sites.slice(1)){let t=max(0,min(1,(x*a+z*b)/(a*a+b*b)));d=min(d,hypot(x-a*t,z-b*t))}return d}
+function path(x,z){let d=1e4;for(let [a,b] of trails){let t=max(0,min(1,(x*a+z*b)/(a*a+b*b)));d=min(d,hypot(x-a*t,z-b*t))}return d}
 const terrainMaterial=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1});
 // Faceted snow/earth mosaic. Colour each triangle, rather than stretching a flat texture.
 const terrainChunks=[],earthColors=[0x66513e,0x79604a,0x584635,0x8a6d51],snowColors=[0xb7c7d2,0xd0d9db,0x9cabb6,0xc1cdd6];
@@ -97,7 +97,7 @@ for(const [x,z,t,h] of treeLandmarks)treePlace(x,z,t,h,true);
 for(let k=0;k<58500;k++){
  let x=rnd()*2980-1490,z=rnd()*2980-1490,b=rnd(),species=b<.015?'banyan':b<.08?'redwood':'pine';
  let space=species==='banyan'?11:species==='redwood'?7:3;
- if(path(x,z)<4+space*.46||hypot(x,z)<31+space||sites.some(s=>hypot(x-s[0],z-s[1])<max(14,s.flat+1)+space)||riverEdge(x,z)<3+space*.5||treeLandmarks.some(([a,b,t])=>hypot(x-a,z-b)<(t==='banyan'?14:t==='redwood'?10:6)))continue;
+ if(path(x,z)<4+space*.46||hypot(x,z)<31+space||TaigaCabins.padsAt(x,z).some(s=>hypot(x-s[0],z-s[1])<s.clear+space)||riverEdge(x,z)<3+space*.5||treeLandmarks.some(([a,b,t])=>hypot(x-a,z-b)<(t==='banyan'?14:t==='redwood'?10:6)))continue;
  treePlace(x,z,species);
 }
 function tallPine(x,z,preset=0){if(hypot(x,z)>31)treePlace(x,z,'pine',preset||28);}
@@ -105,14 +105,26 @@ const cabinLights=[];
 function box(...a){add('box',...a)}
 // Cabin parts are recorded in local space; compose them with the site transform and batch as instances.
 const partMatrix=new T.Matrix4(),siteMatrix=new T.Matrix4(),siteTurn=new T.Quaternion(),UP=new V(0,1,0),pa=new V(),pb=new V();
-function cabinPart(site,kind,p){
- if(kind==='light'){const [c,power,range,x,y,z]=p;pa.set(x,y,z).applyMatrix4(siteMatrix);const l=new T.PointLight(c,power,range);l.position.copy(pa);l.visible=false;S.add(l);cabinLights.push(l);return}
+function partAt(kind,p){
  if(kind==='rod'){const [,a,b,r]=p;pa.set(...a);pb.set(...b).sub(pa);o.position.copy(pa).addScaledVector(pb,.5);const l=pb.length();o.quaternion.setFromUnitVectors(UP,pb.normalize());o.scale.set(r,l,r)}
  else{const [,x,y,z,w,q,l,rx,ry,rz]=p;o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(w,q,l)}
- o.updateMatrix();partMatrix.multiplyMatrices(siteMatrix,o.matrix);
+ o.updateMatrix();return o.matrix;
+}
+function cabinLight([c,power,range,x,y,z]){const l=new T.PointLight(c,power,range);l.position.set(x,y,z);l.visible=false;S.add(l);cabinLights.push(l);return l}
+function cabinPart(site,kind,p){
+ if(kind==='light'){cabinLight(p).position.applyMatrix4(siteMatrix);return}
+ partMatrix.multiplyMatrices(siteMatrix,partAt(kind,p));
  const key=(kind==='rod'?'pole':kind)+'_'+Math.floor(site[0]/100)+'_'+Math.floor(site[1]/100);(batches[key]??=[]).push([partMatrix.clone(),new T.Color(p[0])]);
 }
-for(const site of sites){siteTurn.setFromAxisAngle(UP,site.yaw);siteMatrix.compose(new V(site[0],site.y,site[1]),siteTurn,new V(1,1,1));TaigaCabins.build(site,(kind,p)=>cabinPart(site,kind,p))}
+// False cabins move between rounds, so each is one movable group; all copies share the same instance buffers.
+let falseMeshes=null;
+function falseCabinModel(){
+ if(!falseMeshes){const kinds={};for(const [kind,...p] of TaigaCabins.designs.false.parts)if(kind!=='light')(kinds[kind==='rod'?'pole':kind]??=[]).push([partAt(kind,p).clone(),new T.Color(p[0])]);
+  falseMeshes=Object.entries(kinds).map(([type,list])=>{const m=new T.InstancedMesh(geoCache[type],matCache[type],list.length);list.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,col)});m.computeBoundingSphere();m.castShadow=!['lit','glass'].includes(type);return m})}
+ const g=new T.Group();for(const a of falseMeshes){const m=new T.InstancedMesh(a.geometry,a.material,0);m.count=a.count;m.instanceMatrix=a.instanceMatrix;m.instanceColor=a.instanceColor;m.boundingSphere=a.boundingSphere;m.castShadow=a.castShadow;m.receiveShadow=a.castShadow;g.add(m)}
+ g.visible=false;S.add(g);return g;
+}
+for(const site of sites){if(site.type==='false')continue;siteTurn.setFromAxisAngle(UP,site.yaw);siteMatrix.compose(new V(site[0],site.y,site[1]),siteTurn,new V(1,1,1));TaigaCabins.build(site,(kind,p)=>cabinPart(site,kind,p))}
 const watch=TaigaWatchtower,watchLayout=watch.layout;
 function rodBatch(col,a,b,radius){
  const aa=new V(...a),bb=new V(...b),delta=bb.clone().sub(aa),mid=aa.clone().add(bb).multiplyScalar(.5),key='pole_'+Math.floor(mid.x/100)+'_'+Math.floor(mid.z/100);
@@ -167,7 +179,7 @@ function boughs(){
 for(let i=0;i<5600;i++){
 let u=(rnd()-.5)*2980,v=(rnd()-.5)*2980
 if(i<44){u=(i%2?1:-1)*(3.6+2*rnd());v=-rnd()*100}
-if(path(u,v)<3.3||TaigaCabins.near(u,v,-2).length||riverEdge(u,v)<1)continue
+if(path(u,v)<3.3||TaigaCabins.padsAt(u,v).some(s=>hypot(u-s[0],v-s[1])<s.radius-2)||riverEdge(u,v)<1)continue
 let b=h(u,v),w=.2+rnd()*.74
 add('stone',i%2?0x536782:0x405569,u,b+.12*w,v,w,w*.78,w*.9,.25)
 if(groundSnow(u,v)>.48)add('stone',0xd5eaff,u,b+w*.44,v,w*.91,w*.53,w*.86,.2)
