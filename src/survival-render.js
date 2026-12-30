@@ -7,12 +7,12 @@ const itemShapes={fuse:new T.CylinderGeometry(.13,.13,.6,7),cable:new T.TorusGeo
 function itemModel(i){let g=new T.Group(),m=new T.Mesh(itemShapes[i.type],itemsMat[i.type]);m.position.y=.3;if(['fuse','wood','charcoal','uv'].includes(i.type))m.rotation.z=Math.PI/2;g.add(m);let diamond=new T.Mesh(new T.OctahedronGeometry(.11),iconMat);diamond.position.y=.85;g.add(diamond);S.add(g);return g;}
 const stoneMat=mat(0x353c46),darkMat=mat(0x202a36),eyeMat=new T.MeshBasicMaterial({color:0xa1e1e2}),violetMat=new T.MeshBasicMaterial({color:0xc190ff}),emberMat=new T.MeshBasicMaterial({color:0xff9860});
 const creatureFactory=TaigaCreatures.create(T);
-session.enemies.forEach(e=>{let model=creatureFactory.models[e.id]();S.add(model.g);enemyMeshes.push(model)});
+session.enemies.forEach(e=>{let model=creatureFactory.models[e.id]();model.g.visible=false;S.add(model.g);enemyMeshes.push(model)});
 const evacMesh=new T.Group(),carMat=mat(0x40565b),windowMat=mat(0x799aaa);
 part(evacMesh,block,carMat,0,.8,0,2.5,1.2,4.5);part(evacMesh,block,windowMat,0,1.7,.40,2.15,.8,2.25);for(let side of [-1,1])for(let zz of [-1.4,1.4])part(evacMesh,cyl(.47,.47,.35),boot,side*1.25,.48,zz).rotation.z=Math.PI/2;
 for(let side of [-1,1])part(evacMesh,block,eyeMat,side*.84,.9,-2.28,.45,.26,.05);S.add(evacMesh);evacMesh.visible=false;
 const gen=new T.Group();part(gen,block,mat(0x3c534e),0,.52,0,1.6,1.03,.8);part(gen,block,eyeMat,0,.74,-.42,.5,.25,.025);gen.position.set(3,h(3,0),0);S.add(gen);
-const npcModel=creatureFactory.scout(),npc=npcModel.g;S.add(npc);
+const npcModel=creatureFactory.scout(),npc=npcModel.g;npc.visible=false;S.add(npc);
 for(const e of session.hazards){const g=new T.Group();part(g,new T.TorusGeometry(.6,.055,5,10),hazardMat,0,.05,0).rotation.x=-Math.PI/2;part(g,block,hazardMat,0,.08,0,1.3,.04,.09);g.position.set(e.x,h(e.x,e.z),e.z);S.add(g)}
 let signalBeacon=new T.Mesh(new T.OctahedronGeometry(.5),eyeMat);signalBeacon.position.set(0,34,0);S.add(signalBeacon);
 let toneContext=null,toneTimer=0;function beep(freq=280,vol=.04,duration=.11){try{toneContext??=new (window.AudioContext||window.webkitAudioContext)();if(toneContext.state==='suspended')toneContext.resume();let osc=toneContext.createOscillator(),gain=toneContext.createGain();osc.type='triangle';osc.frequency.value=freq;gain.gain.setValueAtTime(vol,toneContext.currentTime);gain.gain.exponentialRampToValueAtTime(.001,toneContext.currentTime+duration);osc.connect(gain);gain.connect(toneContext.destination);osc.start();osc.stop(toneContext.currentTime+duration)}catch{}}
