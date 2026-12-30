@@ -13,40 +13,57 @@ function create(T){
  function shard(p,a,b,r,m){return rod(p,a,b,r,.012,m,4)}
  function line(p,a,b,r,m){return rod(p,a,b,r,r,m,4)}
  function claws(p,x,y,z,dir=1,m=bone){for(let i=-1;i<=1;i++)shard(p,[x+i*.085,y,z],[x+i*.13,y-.03,z-.23*dir],.055,m)}
- function gema(){
-  const g=new T.Group(),body=group(g,0,2.05,.05),legs=[];
-  mesh(body,round,stone,[0,.15,0],[.84,.62,1.52]);mesh(body,ico,blueStone,[0,.64,.18],[.79,.3,1.09]);
-  // hollow sound organ, encircled by fractured plates and thin teal resonator ridges
-  const organ=group(body,0,.02,-1.29);mesh(organ,new T.CylinderGeometry(.56,.4,.32,9,1,true),stone,[0,0,0],[1,1,1],[Math.PI/2,0,0]);mesh(organ,new T.TorusGeometry(.49,.085,4,10),bone,[0,0,-.20]);mesh(organ,new T.CircleGeometry(.43,10),mat(0x0d1a24),[0,0,-.16],[1,1,1],[0,Math.PI,0]);
-  for(let i=0;i<6;i++){let a=i*Math.PI/3;let a1=[Math.cos(a)*.12,Math.sin(a)*.12,-.23],b=[Math.cos(a)*.4,Math.sin(a)*.4,-.23];line(organ,a1,b,.025,aqua);shard(organ,[Math.cos(a)*.53,Math.sin(a)*.53,-.16],[Math.cos(a)*.68,Math.sin(a)*.68,-.37],.10,blueStone)}
-  for(let side of [-1,1]){
-   for(let i=0;i<5;i++){const z=-.96+i*.40;mesh(body,ico,i%2?blueStone:stone,[side*.65,.32,z],[.27,.40,.27],[0,side*.32,side*-.42]);rod(body,[side*.62,.17,z],[side*.90,-.10,z+.1],.11,.055,bone)}
-   for(let i=0;i<3;i++){let z=-1.02+i*.97,hip=group(g,side*.69,2.06,z),upper=group(hip),knee=group(upper,side*.63,-.62,.09),lower=group(knee);rod(upper,[0,0,0],[side*.63,-.62,.09],.16,.13,stone);mesh(upper,ico,blueStone,[side*.29,-.3,.05],[.19,.34,.20],[0,0,-side*.68]);mesh(knee,ico,bone,[0,0,0],[.18,.18,.18]);rod(lower,[0,0,0],[side*.37,-1.29,.12],.14,.065,stone);mesh(lower,ico,stone,[side*.34,-1.31,.04],[.17,.10,.28]);claws(lower,side*.34,-1.32,.03,1,bone);legs.push({hip,knee,side,phase:(i+(side>0?1:0))*Math.PI});}
-   shard(body,[side*.39,.6,.63],[side*.59,1.12,.90],.13,ice);
+ // RONGGA: a three-legged forest colossus with a resonating chest.
+ // A deliberately non-humanoid body and no loudspeaker-shaped head.
+ function rongga(){
+  const g=new T.Group(),body=group(g,0,6.15,0),legs=[],ribs=[];
+  const wood=mat(0x3e332b),dry=mat(0x6b5645),lichen=mat(0x425447),pale=mat(0x9c9e89),inner=mat(0x101c20);
+  const glow=mat(0x91b8a9,{emissive:0x396d63,emissiveIntensity:.65});
+  mesh(body,round,wood,[0,.22,.05],[1.7,1.8,1.36]);
+  mesh(body,ico,dry,[0,1.16,.28],[1.45,1.1,1.22],[.11,0,.2]);
+  mesh(body,ico,lichen,[0,1.84,.54],[1.11,.75,1.0],[0,0,-.13]);
+  // A dark, recessed resonant chamber sits within the torso, below the crown.
+  const cavity=group(body,0,.20,-1.23);
+  mesh(cavity,round,inner,[0,0,.025],[.91,1.24,.18]);
+  const rim=mesh(cavity,new T.TorusGeometry(.89,.135,5,11),wood,[0,0,-.07],[1.12,1.44,1]);
+  for(let i=0;i<7;i++){
+   let a=-1.70+i*.57;
+   const rib=group(cavity,Math.cos(a)*.56,Math.sin(a)*.82,-.21);
+   rod(rib,[0,0,0],[Math.cos(a)*.39,Math.sin(a)*.45,-.04],.10,.045,pale);
+   ribs.push(rib);
   }
-  for(let i=0;i<8;i++){let z=-1+i*.29;mesh(body,ico,i%3===0?ice:snow,[Math.sin(i*6)*.17,.72+Math.sin(i)*.08,z],[.24,.15,.27],[0,i*.8,0])}
-  return {g,animate(t,speed=0,mode='patrol'){let walk=Math.min(1,speed/2);body.position.y=2.05+Math.sin(t*5)*.04*walk;organ.scale.setScalar(1+(mode==='hunt'||mode==='tower'?Math.sin(t*12)*.035:0));for(let l of legs){let w=t*(mode==='patrol'?4:9)+l.phase;l.hip.rotation.x=Math.sin(w)*.31*walk;l.knee.rotation.x=Math.max(0,Math.sin(w))*-.41*walk;}}};
- }
- function bara(){
-  const g=new T.Group(),body=group(g,0,1.42,.32),legs=[];
-  mesh(body,round,charcoal,[0,0,0],[.91,.64,1.45]);mesh(body,ico,ash,[0,.36,-.5],[.98,.56,.84]);mesh(body,ico,charcoal,[0,.17,.79],[.67,.53,.73]);
-  // volcanic seams run between layered shoulder and spine plates.
-  for(let i=0;i<7;i++){let z=-1.05+i*.33;let a=[Math.sin(i*2)*.15,.56,z],b=[Math.sin(i*2+1)*.19,.62,z+.22];line(body,a,b,.035,ember);for(let side of [-1,1]){mesh(body,ico,ash,[side*(.57-i*.016),.31,z],[.34,.24,.35],[0,side*i*.13,side*.25]);line(body,[side*.89,.08,z],[side*.69,.20,z+.15],.024,ember)}}
-  const head=group(body,0,-.18,-1.28);mesh(head,ico,charcoal,[0,.04,-.17],[.66,.53,.56]);mesh(head,ico,ash,[0,.32,-.23],[.67,.24,.45]);mesh(head,ico,ash,[0,-.12,-.55],[.48,.24,.42]);let jaw=group(head,0,-.20,-.14);mesh(jaw,ico,charcoal,[0,-.06,-.30],[.48,.18,.42]);for(let side of [-1,1]){mesh(head,ico,ember,[side*.43,.07,-.49],[.10,.04,.10]);for(let k=0;k<4;k++){shard(head,[side*(.22+.035*k),-.14,-.28-k*.09],[side*(.22+.035*k),-.27,-.28-k*.09],.043,bone)}shard(head,[side*.45,.32,-.10],[side*.62,.66,.06],.13,ash);}
-  for(let side of [-1,1])for(let i=0;i<2;i++){let z=i?1.05:-.72,hip=group(g,side*.71,1.38,z),knee=group(hip,side*.36,-.48,i?.22:-.12);rod(hip,[0,0,0],[side*.36,-.48,i?.22:-.12],.32,.22,ash);mesh(hip,ico,charcoal,[side*.15,-.18,0],[.34,.34,.33]);rod(knee,[0,0,0],[side*-.08,-.78,-.10],.19,.16,charcoal);mesh(knee,ico,ash,[side*-.08,-.78,-.18],[.28,.13,.34]);claws(knee,side*-.08,-.82,-.26,1,charcoal);legs.push({hip,knee,phase:(i+(side>0?1:0))*Math.PI});}
-  for(let i=0;i<4;i++)shard(body,[0,.25,1.0+i*.12],[.12*Math.sin(i),.11,1.31+i*.22],.17-i*.025,ash);
-  return {g,animate(t,speed=0,mode='patrol'){let w=Math.min(1,speed/2);body.position.y=1.42+.07*Math.sin(t*5)*w;head.rotation.x=.06*Math.sin(t*3);jaw.rotation.x=mode==='hunt'?.14+Math.sin(t*7)*.11:.02;for(let l of legs){let q=t*(mode==='patrol'?4:8)+l.phase;l.hip.rotation.x=Math.sin(q)*.45*w;l.knee.rotation.x=Math.max(0,-Math.sin(q))*.22*w;}}};
- }
- function retak(){
-  const g=new T.Group(),torso=group(g,0,2.30,0),legs=[],arms=[];
-  mesh(torso,ico,bark,[0,.29,.04],[.47,.86,.37]);mesh(torso,ico,plate,[0,.61,-.13],[.52,.33,.26]);mesh(torso,ico,plate,[0,-.28,-.03],[.32,.35,.28]);
-  for(let s of [-1,1])for(let k=0;k<4;k++){let y=.05+k*.19;rod(torso,[s*.12,y,-.26],[s*.39,y+.09,-.09],.072,.045,plate);line(torso,[s*.10,y-.025,-.30],[s*.32,y+.01,-.16],.014,violet);}
-  const head=group(torso,0,.99,0);mesh(head,ico,bark,[0,.11,0],[.37,.48,.29]);mesh(head,ico,plate,[0,.12,-.26],[.27,.36,.14]);line(head,[0,-.15,-.39],[.08,.05,-.39],.019,violet);line(head,[.08,.05,-.39],[-.05,.22,-.39],.021,violet);
-  for(let s of [-1,1]){shard(head,[s*.22,.35,0],[s*.44,.91,.03],.13,plate);shard(head,[s*.39,.72,.02],[s*.67,.88,-.12],.075,ice);shard(head,[s*.25,.46,.09],[s*.14,1.01,.19],.085,bark);mesh(torso,ico,plate,[s*.51,.52,.02],[.27,.25,.32],[0,0,-s*.3]);
-   const hip=group(g,s*.23,1.77,.02),knee=group(hip,s*.08,-.78,.16),ankle=group(knee,s*.03,-.76,-.15);rod(hip,[0,0,0],[s*.08,-.78,.16],.16,.115,bark);mesh(hip,ico,plate,[s*.03,-.34,.08],[.17,.32,.17]);mesh(knee,ico,plate,[0,0,0],[.15,.19,.17]);rod(knee,[0,0,0],[s*.03,-.76,-.15],.105,.065,bark);mesh(ankle,ico,plate,[0,-.10,-.08],[.16,.11,.25]);claws(ankle,0,-.13,-.14,1,bark);legs.push({hip,knee,phase:s>0?Math.PI:0});
-   const shoulder=group(torso,s*.49,.52,0),elbow=group(shoulder,s*.24,-.78,.08);rod(shoulder,[0,0,0],[s*.24,-.78,.08],.14,.095,bark);mesh(shoulder,ico,plate,[s*.10,-.36,0],[.16,.37,.17]);rod(elbow,[0,0,0],[s*.11,-.75,-.15],.10,.075,bark);mesh(elbow,ico,plate,[s*.11,-.72,-.14],[.13,.21,.11]);for(let k=0;k<3;k++)shard(elbow,[s*.11+(k-1)*.07,-.82,-.14],[s*.14+(k-1)*.10,-1.18,-.23],.035,ice);arms.push({shoulder,elbow,phase:s>0?Math.PI:0,s});
+  mesh(cavity,ico,glow,[0,0,-.16],[.11,.54,.08]);
+  // Crown of irregular split roots: asymmetric, not a head or paired horns.
+  for(let i=0;i<7;i++){
+   let a=i*Math.PI*2/7,px=Math.cos(a),pz=Math.sin(a),top=2.9+.5*Math.sin(i*3.7);
+   rod(body,[px*.63,1.40,pz*.65],[px*1.1,top,pz*.86],.25,.13,wood,5);
+   shard(body,[px*1.1,top,pz*.86],[px*1.54,top+.58,pz*1.20],.13,dry);
+   shard(body,[px*.88,top-.52,pz*.76],[px*1.65,top-.12,pz*1.12],.085,lichen);
   }
-  return {g,animate(t,speed=0,mode='patrol'){let w=Math.min(1,speed/2);torso.rotation.z=Math.sin(t*3)*.035;head.rotation.y=Math.sin(t*1.5)*.12;for(let l of legs){let q=t*(mode==='patrol'?4:8)+l.phase;l.hip.rotation.x=Math.sin(q)*.43*w;l.knee.rotation.x=Math.max(0,-Math.sin(q))*.45*w;}for(let a of arms){let q=t*7+a.phase;a.shoulder.rotation.x=mode==='repelled'?-.65:Math.sin(q)*.36*w;a.shoulder.rotation.z=a.s*(mode==='repelled'?.45:.12);a.elbow.rotation.x=-.12-.2*w;}}};
+  // Three distinct supporting limbs: one forward, two rear.
+  for(let i=0;i<3;i++){
+   let a=-Math.PI/2+i*Math.PI*2/3,ux=Math.cos(a),uz=Math.sin(a);
+   const hip=group(g,ux*.98,5.98,uz*.98),knee=group(hip,ux*1.05,-2.55,uz*1.05);
+   const shin=group(knee,ux*.22,-.25,uz*.22);
+   rod(hip,[0,0,0],[ux*1.05,-2.55,uz*1.05],.46,.29,wood,6);
+   mesh(hip,ico,dry,[ux*.5,-1.12,uz*.5],[.49,.70,.45],[0,a,ux*.25]);
+   mesh(knee,ico,lichen,[0,0,0],[.46,.53,.44]);
+   rod(shin,[0,0,0],[-ux*.37,-2.88,-uz*.37],.30,.17,wood,5);
+   mesh(shin,ico,dry,[-ux*.37,-2.9,-uz*.37],[.39,.21,.44]);
+   for(let j=0;j<3;j++){let angle=a+(j-1)*.7;shard(shin,[-ux*.37,-2.91,-uz*.37],[-ux*.37+Math.cos(angle)*.74,-3.02,-uz*.37+Math.sin(angle)*.74],.13,dry)}
+   for(let j=0;j<3;j++)rod(hip,[ux*.28,-.65-j*.48,uz*.28],[ux*.68,-.94-j*.48,uz*.68],.12,.065,lichen);
+   legs.push({hip,knee,shin,phase:i*2.094,ux,uz});
+  }
+  // Hanging fibres and flakes of snow give the giant a weathered forest silhouette.
+  for(let i=0;i<12;i++){let a=i*2.399,px=Math.cos(a),pz=Math.sin(a);shard(body,[px*1.36,-.14,pz*1.13],[px*1.48,-1.00-.36*Math.sin(i*3),pz*1.25],.08,i%3===0?pale:wood);if(i%3===0)mesh(body,ico,pale,[px*.82,1.38+Math.sin(i)*.25,pz*.92],[.35,.17,.31],[0,a,.1]);}
+  return {g,animate(t,speed=0,mode='patrol'){
+   const activity=Math.min(1,speed/4),listen=mode==='hunt'||mode==='tower'||mode==='lured';
+   body.position.y=6.15+.12*Math.sin(t*3)*activity;body.rotation.z=.025*Math.sin(t*1.8);body.rotation.x=listen?.05*Math.sin(t*4):.018*Math.sin(t*2);
+   cavity.scale.set(1+(listen?.045:.015)*Math.sin(t*8),1+(listen?.035:.01)*Math.sin(t*8),1);
+   glow.emissiveIntensity=listen?1+.3*Math.sin(t*7):.35;
+   for(let i=0;i<ribs.length;i++)ribs[i].rotation.z=Math.sin(t*4+i)*.035;
+   for(const l of legs){let q=t*(listen?3.3:1.55)+l.phase;let stride=Math.sin(q)*.27*activity;l.hip.rotation.x=stride;l.hip.rotation.z=-stride*l.ux*.5;l.knee.rotation.x=-Math.max(0,Math.sin(q))*.24*activity;l.shin.rotation.z=.04*Math.cos(q)*activity;}
+  }};
  }
  function scout(){
   const g=new T.Group(),torso=group(g,0,1.0,0),legs=[],arms=[];
@@ -58,7 +75,7 @@ function create(T){
   let lantern=group(arms[1].elbow,0,-.39,-.04);mesh(lantern,new T.CylinderGeometry(.085,.085,.22,6),glass,[0,-.09,0]);mesh(lantern,new T.CylinderGeometry(.11,.11,.04,6),metal,[0,.04,0]);mesh(lantern,new T.CylinderGeometry(.11,.11,.04,6),metal,[0,-.22,0]);for(let i=0;i<6;i++){let a=i*Math.PI/3;line(lantern,[Math.cos(a)*.09,.04,Math.sin(a)*.09],[Math.cos(a)*.09,-.22,Math.sin(a)*.09],.012,metal)}let light=new T.PointLight(0xffb660,7,7,2);light.position.y=-.1;lantern.add(light);
   return {g,animate(t,speed=0,mode='idle'){torso.rotation.z=Math.sin(t*1.8)*.012;let trust=mode==='friendly';arms[0].shoulder.rotation.x=trust?-.40:-.08;arms[0].elbow.rotation.x=trust?-.52:-.14;arms[1].shoulder.rotation.x=-.16+Math.sin(t*1.8)*.025;arms[1].elbow.rotation.x=-.30;light.intensity=7+Math.sin(t*8)*.4;}};
  }
- return {gema,bara,retak,scout,models:[gema,bara,retak,scout]};
+ return {rongga,scout,models:[rongga,scout]};
 }
 root.TaigaCreatures={create};if(typeof module!=='undefined')module.exports={create};
 })(typeof window!=='undefined'?window:globalThis);

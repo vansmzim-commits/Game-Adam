@@ -2,6 +2,7 @@ const assert=require('node:assert/strict'), c=require('./survival-core.js');
 const sites=[[0,0],[0,-110],[94,-86],[-135,-104],[173,126],[-128,155],[19,-221],[-440,280],[520,-390]];
 let w=c.game(sites,123),p=w.players.host;const act=(key,arg)=>c.action(w,'host',key,arg,sites);
 const at=(i)=>{p.x=i.x;p.z=i.z};const tower=()=>{p.x=p.z=0};const supply=(type)=>{const i=w.items.find(i=>i.type===type);at(i);assert(act('interact'));return i};
+assert.equal(w.enemies.length,1);assert.equal(w.enemies[0].name,'Rongga');
 assert.equal(w.items.filter(i=>i.type==='fuse').length,3);
 for(let t of ['fuse','fuse','fuse','cable','cable'])supply(t);
 assert.equal(c.slots(p),4);assert.equal(p.hand.type,'cable');
@@ -17,3 +18,5 @@ p.cold=80;at(w.fire[0]);c.tick(w,1,sites);assert(p.cold<80);
 w=c.game(sites,32);p=w.players.host;let q=c.addPlayer(w,'friend');supply('defib');q.x=p.x;q.z=p.z;q.status='dead';assert(act('interact'));assert.equal(q.status,'alive');assert.equal(w.defibCharge,2);
 q.status='down';q.shock=8;assert(act('interact'));assert.equal(q.status,'alive');
 console.log('PASS: deterministic loot, inventory/hand, repair, signal + decoy, evacuation, bleeding, fire/warmth, co-op rescue');
+
+w=c.game(sites,41);p=w.players.host;p.x=-60;p.z=-110;p.radio=true;c.tick(w,.1,sites);assert.equal(w.enemies[0].mode,'hunt');p.radio=false;p.moving=false;c.tick(w,.1,sites);assert.equal(w.enemies[0].mode,'investigate');console.log('PASS: one audio hunter and sound memory');

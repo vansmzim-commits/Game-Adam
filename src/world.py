@@ -134,3 +134,31 @@ function updateAtmosphere(dt,x,y,z){
 }
 window.taigaWorldReady=true;''')
 Path('dist/world.js').write_text(s)
+# Survival 11: taller mature spruce stands, layered irregular canopy and exposed earth.
+start=s.index('for(let k=0;k<58500;k++)')
+end=s.index('const cabinLights=',start)
+s=s[:start]+'''function tallPine(x,z,preset=0){
+ const y=h(x,z),l=preset||16+rnd()*15,w=l*(.125+.055*rnd()),radius=.28+l*.009;
+ trees.push([x,z,l,radius]);
+ add('pole',0x4c382b,x,y+l*.35,z,radius,l*.72,radius);
+ const snowy=rnd()>.25;
+ for(let t=0;t<5;t++){
+  const a=w*(1-t*.16),b=l*(.275+.142*t),col=t%2?0x294b49:0x1c3734;
+  add('fir',col,x,y+b,z,a,l*.41,a);
+  if(snowy&&((t+Math.floor(rnd()*3))%3!==0))add('fir',t%2?0x91aeb9:0xb5c6cb,x,y+b+.038*l,z,a*.82,l*.32,a*.82);
+ }
+}
+for(let k=0;k<58500;k++){
+ let x=rnd()*2980-1490,z=rnd()*2980-1490;
+ if(path(x,z)<4||sites.some(([a,b])=>hypot(x-a,z-b)<14)||abs(x)<9&&z>0&&z<18)continue;
+ tallPine(x,z);
+}
+''' +s[end:]
+start=s.index('if(i%10===0&&i>=10){')
+end=s.index('\n }',start)
+s=s[:start]+'''if(i%10===0&&i>=10){let x=d*(5.2+rnd()*1.8),z=-i;tallPine(x,z,18+rnd()*8)}'''+s[end:]
+# Avoid a snow-only rock landscape: snow caps are only placed in snow patches.
+s=s.replace("add('stone',0xd5eaff,u,b+w*.44,v,w*.91,w*.53,w*.86,.2)","if(groundSnow(u,v)>.48)add('stone',0xd5eaff,u,b+w*.44,v,w*.91,w*.53,w*.86,.2)")
+# Longer trees provide a canopy; fog obscures the far forest but not the near terrain.
+s=s.replace('FogExp2(0x162235,.008)','FogExp2(0x162235,.009)')
+Path('dist/world.js').write_text(s)

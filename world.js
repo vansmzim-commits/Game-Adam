@@ -1,6 +1,6 @@
 const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(70,1,.07,4700),R=new T.WebGLRenderer({canvas:can,antialias:true}),V=T.Vector3;
 R.setPixelRatio(Math.min(devicePixelRatio,2));(onresize=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()})();
-S.background=new T.Color(0x162235);S.fog=new T.FogExp2(0x162235,.008);
+S.background=new T.Color(0x162235);S.fog=new T.FogExp2(0x162235,.009);
 S.add(new T.HemisphereLight(0x9ebdf8,0x212331,.72));let sun=new T.DirectionalLight(0xffd2a0,.74);sun.position.set(-60,48,-35);S.add(sun);
 let sky=new T.Mesh(new T.SphereGeometry(4200,64,48),new T.ShaderMaterial({uniforms:{sunDir:{value:new T.Vector3(-.52,.29,-1).normalize()},daylight:{value:.6},cloudTime:{value:0}},side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;
 uniform vec3 sunDir; uniform float daylight; uniform float cloudTime;
@@ -27,16 +27,22 @@ function raw(x,z){return -12+ 6*sin(x*.021)*cos(z*.029)+3*cos((x+z)*.043)+1.2*si
 function h(x,z){let y=raw(x,z);if(z<=0&&z>=-110)y*=Math.min(1,Math.max(0,(Math.abs(x)-5)/18));for(let [a,b] of sites){let f=min(1,max(0,(hypot(x-a,z-b)-14)/16));if(f<1)return y*f+(a===0?0:raw(a,b))*(1-f)}return y}
 function path(x,z){let d=1e4;for(let [a,b] of sites.slice(1)){let t=max(0,min(1,(x*a+z*b)/(a*a+b*b)));d=min(d,hypot(x-a*t,z-b*t))}return d}
 const terrainMaterial=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1});
-const terrainChunks=[];
+// Faceted snow/earth mosaic. Colour each triangle, rather than stretching a flat texture.
+const terrainChunks=[],earthColors=[0x66513e,0x79604a,0x584635,0x8a6d51],snowColors=[0xb7c7d2,0xd0d9db,0x9cabb6,0xc1cdd6];
+function groundHash(a,b){let n=Math.imul(Math.floor(a*13),374761393)+Math.imul(Math.floor(b*13),668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
+function groundSnow(x,z){let fields=.50+.21*sin(x*.047+z*.021)+.15*cos(z*.067-x*.019)+.13*sin((x+z)*.15)+.075*cos(x*.33-z*.28);let trail=exp(-(path(x,z)**2)/16);return fields-.38*trail;}
 for(let tx=-1600;tx<1600;tx+=100)for(let tz=-1600;tz<1600;tz+=100){
- const g=new T.PlaneGeometry(100,100,25,25).rotateX(-Math.PI/2),p=g.attributes.position,colors=[];
- for(let j=0;j<p.count;j++){
-  let x=tx+50+p.getX(j),z=tz+50+p.getZ(j);p.setY(j,h(x,z));
-  let trail=exp(-(path(x,z)**2)/8),pattern=.92+.045*sin(x*.17)*cos(z*.19)+.035*sin((x+z)*.39);
-  let c=new T.Color(0xb8c9dc).lerp(new T.Color(0x758da0),trail*.65).multiplyScalar(pattern);
-  colors.push(c.r,c.g,c.b);
+ const indexed=new T.PlaneGeometry(100,100,24,24).rotateX(-Math.PI/2),p=indexed.attributes.position;
+ for(let j=0;j<p.count;j++)p.setY(j,h(tx+50+p.getX(j),tz+50+p.getZ(j)));
+ const g=indexed.toNonIndexed(),v=g.attributes.position,colors=new Float32Array(v.count*3);
+ indexed.dispose();
+ for(let j=0;j<v.count;j+=3){
+  let x=tx+50+(v.getX(j)+v.getX(j+1)+v.getX(j+2))/3,z=tz+50+(v.getZ(j)+v.getZ(j+1)+v.getZ(j+2))/3;
+  const q=groundHash(x,z),snow=groundSnow(x,z)+(q-.5)*.10>.48,choices=snow?snowColors:earthColors,c=new T.Color(choices[Math.floor(q*choices.length)%choices.length]);
+  c.multiplyScalar(.91+.15*groundHash(z+17,x-24));
+  for(let k=0;k<3;k++){const i=(j+k)*3;colors[i]=c.r;colors[i+1]=c.g;colors[i+2]=c.b}
  }
- g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
+ g.setAttribute('color',new T.BufferAttribute(colors,3));g.computeVertexNormals();
  const mesh=new T.Mesh(g,terrainMaterial);mesh.position.set(tx+50,0,tz+50);mesh.receiveShadow=true;terrainChunks.push(mesh);S.add(mesh);
 }
 const horizons=[]
@@ -64,9 +70,21 @@ for(let layer=0;layer<2;layer++){
 
 let batches={},o=new T.Object3D;
 function add(type,col,x,y,z,w,l,d,angle=0){let arr=batches[type+'_'+Math.floor(x/100)+'_'+Math.floor(z/100)]??=[];o.position.set(x,y,z);o.rotation.set(0,type==="fir"?x*17+z*3:0,angle);o.scale.set(w,l,d);o.updateMatrix();arr.push([o.matrix.clone(),new T.Color(col)])}
-for(let k=0;k<58500;k++){let x=rnd()*2980-1490,z=rnd()*2980-1490;if(path(x,z)<4||sites.some(([a,b])=>hypot(x-a,z-b)<14)||abs(x)<9&&z>0&&z<18)continue;
-let y=h(x,z),l=6+rnd()*13,w=l*(.105+.06*rnd());trees.push([x,z,l]);add('pole',0x372d30,x,y+l*.21-1,z,.25,l*.44+2,.25);
-for(let t=0;t<4;t++){let a=w*(1-t*.19),b=l*(.38+.155*t);add('fir',t%2?0x165452:0x103d48,x,y+b,z,a,l*.36,a);add('fir',0xa7c4da,x,y+b+.047*l,z,a*.86,l*.34,a*.86)}
+function tallPine(x,z,preset=0){
+ const y=h(x,z),l=preset||16+rnd()*15,w=l*(.125+.055*rnd()),radius=.28+l*.009;
+ trees.push([x,z,l,radius]);
+ add('pole',0x4c382b,x,y+l*.35,z,radius,l*.72,radius);
+ const snowy=rnd()>.25;
+ for(let t=0;t<5;t++){
+  const a=w*(1-t*.16),b=l*(.275+.142*t),col=t%2?0x294b49:0x1c3734;
+  add('fir',col,x,y+b,z,a,l*.41,a);
+  if(snowy&&((t+Math.floor(rnd()*3))%3!==0))add('fir',t%2?0x91aeb9:0xb5c6cb,x,y+b+.038*l,z,a*.82,l*.32,a*.82);
+ }
+}
+for(let k=0;k<58500;k++){
+ let x=rnd()*2980-1490,z=rnd()*2980-1490;
+ if(path(x,z)<4||sites.some(([a,b])=>hypot(x-a,z-b)<14)||abs(x)<9&&z>0&&z<18)continue;
+ tallPine(x,z);
 }
 const cabinLights=[];
 function box(...a){add('box',...a)}
@@ -85,7 +103,7 @@ box(0x393c46,a,y+n*3,z,4,.4,4);box(0x393c46,a,y+n*3+2,z,.17,4,.17);add('lit',0xf
 for(let i=0;i<=100;i+=5){
  for(let d of [-1,1]){
  let a=d*2.9;box(0x47332a,a,.54,-i,.14,1.12,.14);add('lit',0xff9c39,a,1,-i,.15,.19,.15);box(0xf1fcff,a,1.15,-i,.19,.1,.19)
- if(i%10===0&&i>=10){let x=d*(4.8+rnd()),z=-i;trees.push([x,z,10]);add('pole',0x433237,x,2,z,.22,5,.22);for(let j=0;j<4;j++){let w=2.1-j*.35;add('fir',0x124551,x,3+j*1.65,z,w,3.8,w);add('fir',0xadbfd3,x,3.44+j*1.65,z,w*.88,3.35,w*.88)}}
+ if(i%10===0&&i>=10){let x=d*(5.2+rnd()*1.8),z=-i;tallPine(x,z,18+rnd()*8)}
  }
  if([25,55,100].includes(i)){
  let t=document.createElement('canvas');t.width=512;t.height=192;let b=t.getContext('2d');b.fillStyle='#103342';b.fillRect(0,0,512,192);b.strokeStyle='#ffb453';b.lineWidth=10;b.strokeRect(6,6,500,180);b.fillStyle='white';b.font='bold 78px sans-serif';b.textAlign='center';b.fillText(i+' m',256,95);b.font='bold 38px sans-serif';b.fillText(i==25?'JALAN  ·  5 dtk':i==55?'LARI  ·  5 dtk':'KABIN UTARA',256,151)
@@ -114,7 +132,7 @@ if(i<44){u=(i%2?1:-1)*(3.6+2*rnd());v=-rnd()*100}
 if(path(u,v)<3.3||sites.some(([a,b])=>hypot(a-u,b-v)<6))continue
 let b=h(u,v),w=.2+rnd()*.74
 add('stone',i%2?0x536782:0x405569,u,b+.12*w,v,w,w*.78,w*.9,.25)
-add('stone',0xd5eaff,u,b+w*.44,v,w*.91,w*.53,w*.86,.2)
+if(groundSnow(u,v)>.48)add('stone',0xd5eaff,u,b+w*.44,v,w*.91,w*.53,w*.86,.2)
 }
 let pine=boughs(),chunks=[];
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap

@@ -1,6 +1,6 @@
-# TAIGA ADAM · Survival 10
+# TAIGA ADAM · Survival 11
 
-Original first-person low-poly survival horror set in a snowy dark-fantasy boreal forest, 3 × 3 km. Rounded hills, full-body player, fog, concealed sun and dynamic day/night shadows.
+Original first-person low-poly survival horror set in a mixed snow-and-earth dark-fantasy boreal forest, 3 × 3 km. Rounded hills, full-body player, fog, concealed sun and dynamic day/night shadows.
 
 ## Play
 https://vansmzim-commits.github.io/Game-Adam/
@@ -9,8 +9,8 @@ https://vansmzim-commits.github.io/Game-Adam/
 
 - WASD 5 m/s, Shift 11 m/s, Space jump, mouse look, F flashlight, M map, R return to tower (solo only), Esc release mouse.
 - E pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, P co-op.
-- Collect 3 fuses, 3 cables and 1 large battery, repair the generator, lure Gema away for 30 seconds of signal, reach the rescue vehicle before departure.
-- Four inventory slots plus a hand item. Heavy gear slows movement. Cold, heat, injury, bleeding, fire, electric hazards and three original monsters influence survival.
+- Collect 3 fuses, 3 cables and 1 large battery, repair the generator, lure Rongga away for 30 seconds of signal, reach the rescue vehicle before departure.
+- Four inventory slots plus a hand item. Heavy gear slows movement. Cold, heat, injury, bleeding, fire, electric hazards and one original sound-hunting monster influence survival.
 - Co-op (experimental): up to 3 players over manually exchanged WebRTC invites/answers. The host runs the simulation. No matchmaking or TURN relay; connectivity depends on networks. Remote multiplayer has not been end-to-end validated.
 
 ## Development
@@ -34,3 +34,5 @@ Survival 09 hotfix: closed the sky fragment shader and guarded pointer capture.
 Rebuilt and retested.
 
 Survival 10: redesigned Gema, Bara, Retak and the winter scout; added interactive 3D character gallery.
+
+Survival 11: taller 16–31 m pines, faceted snow and brown earth mosaic, old enemy models removed from active builds. One original audio-hunting colossus, Rongga, replaces them. NPC retained.

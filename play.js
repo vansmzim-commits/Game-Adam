@@ -23,11 +23,11 @@ function update(){
  for(const m of terrainChunks)m.visible=Math.abs(m.position.x-x)<280&&Math.abs(m.position.z-z)<280;
  for(const light of cabinLights)light.visible=light.position.distanceTo(C.position)<42;
  for(let m of chunks){let b=m.boundingSphere;m.visible=b.center.distanceTo(C.position)-b.radius<245}
- zone.textContent='SURVIVAL 10  /  '+(running?'LARI  ·  11 m/s':(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||dx||dz)?'JALAN  ·  5 m/s':'DIAM')
+ zone.textContent='SURVIVAL 11  /  '+(running?'LARI  ·  11 m/s':(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||dx||dz)?'JALAN  ·  5 m/s':'DIAM')
  foot.innerHTML='Kabin utara · '+Math.round(hypot(x,z+110))+' m<br>F · Senter · R · Tengah'
  updateAtmosphere(0,x,y,z);R.render(S,C)
 }
 function clearAt(a,b){
  if(abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
- for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){for(const t of treeCells.get(cellKey(a+i*12,b+j*12))||[])if(abs(t[0]-a)<.53&&abs(t[1]-b)<.53)return false}return true
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){for(const t of treeCells.get(cellKey(a+i*12,b+j*12))||[])if(hypot(t[0]-a,t[1]-b)<(t[3]||.25)+.30)return false}return true
 }

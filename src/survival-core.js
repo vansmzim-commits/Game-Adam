@@ -13,7 +13,7 @@ function game(sites,seed=Date.now()>>>0){
  pack.forEach((type,i)=>{let [x,z]=cabins[i%Math.min(cabins.length,7)];spawn(type,x+5,z+5)});
  for(let [x,z] of cabins){for(let [n,type] of ['bandage','wood','small','decoy','lighter','uv','charcoal'].entries())spawn(type,x+6+(n%3)*1.3,z+4+Math.floor(n/3)*1.3);}
  spawn('medkit',5,3);spawn('defib',7,3);spawn('large',8,4);spawn('decoy',-7,3);spawn('lighter',-3,-3);spawn('wood',-4,-3);spawn('uv',-5,-3);
- let names=['Gema','Bara','Retak'];for(let i=0;i<3;i++)world.enemies.push({id:i,name:names[i],x:[-55,105,20][i],z:[-85,10,-115][i],homeX:[-55,105,20][i],homeZ:[-85,10,-115][i],angle:0,mode:'patrol',cooldown:0,interest:0});
+ world.enemies.push({id:0,name:'Rongga',x:-105,z:-138,homeX:-105,homeZ:-138,angle:0,mode:'patrol',cooldown:0,interest:0,lastX:-105,lastZ:-138});
  world.npc={x:14,z:13,trust:0};world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
 }
 function slots(p){return p.bag.reduce((n,i)=>n+(SLOT[i.type]||1),0)}
@@ -34,7 +34,7 @@ function action(w,id,key,arg,sites){
  if(key==='dialog'){if(dist(p,w.npc)>5)return false;w.npc.trust=clamp(w.npc.trust+(arg==='help'?1:-1),-3,3);p.trust=w.npc.trust;note(p,w.npc.trust>0?'NPC membantu: komponen sering ada di dekat kabin.': 'NPC menjauh, tidak mempercayaimu.');return true}
  if(key==='sleep'){if(!nearTower(p))return false;if(w.enemies.some(e=>dist(e,p)<45)){note(p,'Tidak bisa tidur: ancaman dekat.');return false}p.health=100;p.cold=0;p.heat=0;p.injury=false;p.bleed=0;note(p,'Checkpoint tersimpan.');w.checkpoint={installed:{...w.installed}};return true}
  if(key==='install'){if(!nearTower(p)){note(p,'Kembali ke tower untuk memasang komponen.');return false}let n=0;for(let i of [...p.bag,...(p.hand?[p.hand]:[])])if(NEED[i.type]&&w.installed[i.type]<NEED[i.type]){w.installed[i.type]++;remove(p,i);n++}
-  if(n){note(p,n+' komponen terpasang.');if(Object.keys(NEED).every(k=>w.installed[k]===NEED[k])){w.phase='signal';w.signal=0;note(p,'Sinyal menyala! Pancing Gema menjauh dengan pemikat audio.');}}else note(p,'Tidak ada komponen yang perlu dipasang.');return !!n}
+  if(n){note(p,n+' komponen terpasang.');if(Object.keys(NEED).every(k=>w.installed[k]===NEED[k])){w.phase='signal';w.signal=0;note(p,'Sinyal menyala! Pancing Rongga menjauh dengan pemikat audio.');}}else note(p,'Tidak ada komponen yang perlu dipasang.');return !!n}
  if(key==='interact'){
   if(w.phase==='evac'&&dist(p,w.evac)<5){p.status='escaped';note(p,'Berhasil dievakuasi!');return true}
   const down=Object.values(w.players).find(a=>a.id!==id&&['down','dead'].includes(a.status)&&dist(a,p)<3);
@@ -72,24 +72,26 @@ function tick(w,dt,sites){
   for(const e of w.hazards)if(dist(e,p)<1.2&&p.shock===0){p.shock=e.big?12:3;p.health-=e.big?8:2;if(e.big){p.status='down';p.downTime=0;note(p,'Tersengat kabel utama.');}}
   if(p.health<=0){p.health=0;p.status='down';p.downTime=0;}
  }
- for(const e of w.enemies){e.cooldown=Math.max(0,e.cooldown-dt);let nearest=null,score=-1;
-  for(const p of alive){let d=dist(e,p),v=-1;const radioNearby=players.some(a=>a.radio&&a.radioTime>8&&!a.moving);
-   if(e.id===0&&d<100)v=(p.radio||radioNearby?85:0)+(p.run?55:p.moving?28:0)+(p.hidden?-40:0)-d*.5;
-   if(e.id===1&&d<95)v=p.heat*.8+(w.fire.some(f=>dist(f,p)<9)?75:0)-(p.hidden?40:0)-d*.45;
-   if(e.id===2&&d<70)v=(p.run?95:p.moving?40:0)-(p.hidden?50:0)-d*.6;
-   if(v>score&&v>0){score=v;nearest=p}
+ for(const e of w.enemies){
+  e.cooldown=Math.max(0,e.cooldown-dt);e.interest=Math.max(0,e.interest-dt);
+  let nearest=null,score=0;
+  for(const p of alive){
+   if(p.status!=='alive')continue;let d=dist(e,p);
+   // Audio sensitivity: walking is quieter, sprint and radio carry far.
+   const audible=(p.radio?130:0)+(p.run?95:p.moving?47:0);
+   let v=audible-d*.63-(p.hidden&&!p.radio?60:0);
+   if(v>score&&d<220){score=v;nearest=p;}
   }
   let target=nearest,mode=nearest?'hunt':'patrol';
-  const decoy=e.id===0?w.decoys.filter(f=>dist(f,e)<200).sort((a,b)=>dist(a,e)-dist(b,e))[0]:null;
-  if(decoy){target=decoy;mode='lured'}
-  else if(e.id===0&&w.phase==='signal'){target={x:0,z:0};mode='tower'}
-  else if(e.id===1){const fire=w.fire.find(f=>dist(f,e)<110);if(fire){target=fire;mode='hunt'}}
-  if(!target)target={x:e.homeX+Math.sin(w.elapsed*.055+e.id)*32,z:e.homeZ+Math.cos(w.elapsed*.055+e.id)*32};
-  const repel=alive.find(p=>e.id===2&&p.uv&&dist(e,p)<22&&Math.cos(Math.atan2(-(e.x-p.x),-(e.z-p.z))-p.yaw)>.65);
-  if(repel){target={x:e.x+(e.x-repel.x),z:e.z+(e.z-repel.z)};mode='repelled'}
-  e.mode=mode;let a=target.x-e.x,b=target.z-e.z,d=Math.hypot(a,b),speed=mode==='patrol'?1.6:e.id===0?6.4:e.id===1?4.6:5.1;
+  if(nearest){e.interest=15;e.lastX=nearest.x;e.lastZ=nearest.z;}
+  const decoy=w.decoys.filter(f=>dist(f,e)<250).sort((a,b)=>dist(a,e)-dist(b,e))[0];
+  if(decoy){target=decoy;mode='lured';}
+  else if(w.phase==='signal'){target={x:0,z:0};mode='tower';}
+  else if(!target&&e.interest>0){target={x:e.lastX,z:e.lastZ};mode='investigate';}
+  if(!target)target={x:e.homeX+Math.sin(w.elapsed*.045)*45,z:e.homeZ+Math.cos(w.elapsed*.045)*45};
+  e.mode=mode;let a=target.x-e.x,b=target.z-e.z,d=Math.hypot(a,b),speed=mode==='patrol'?2.2:mode==='investigate'?3.5:7.1;
   if(d>.5){e.x=clamp(e.x+a/d*Math.min(d,dt*speed),-1490,1490);e.z=clamp(e.z+b/d*Math.min(d,dt*speed),-1490,1490);e.angle=Math.atan2(-a,-b)}
-  for(const p of alive)if(p.status==='alive'&&dist(e,p)<2.6&&e.cooldown===0&&!repel){p.health-=28;p.bleed=45;p.injury=true;e.cooldown=3;note(p,e.name+' menyerang!');if(p.health<=0){p.health=0;p.status='down';p.downTime=0;}}
+  for(const p of alive)if(p.status==='alive'&&dist(e,p)<3.4&&e.cooldown===0){p.health-=30;p.bleed=45;p.injury=true;e.cooldown=3;note(p,e.name+' menyerang!');if(p.health<=0){p.health=0;p.status='down';p.downTime=0;}}
  }
  if(w.phase==='signal'){let e=w.enemies[0];if(dist(e,{x:0,z:0})>30)w.signal+=dt;else w.signal=Math.max(0,w.signal-dt*.2);if(w.signal>=30){w.signal=30;w.phase='evac';for(const p of alive)note(p,'Bantuan tiba! Lari ke kendaraan evakuasi.');}}
  if(w.phase==='evac'){w.evacTime=Math.max(0,w.evacTime-dt);if(w.evacTime===0)for(const p of players)if(p.status!=='escaped')p.status='dead'}
