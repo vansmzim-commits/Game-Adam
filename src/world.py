@@ -101,6 +101,7 @@ void main(){
  col=mix(col,vec3(.04,.06,.09),smoothstep(.23,-.03,d.y)*.65);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
+}
 """
 s=s[:start]+shader+s[end:]
 s=s.replace('new T.Color(0xa7bfd3)','new T.Color(0x162235)').replace('0x101a2b,.008','0x162235,.008').replace('0x9ebdf8,0x212331,.52','0x9ebdf8,0x212331,.72').replace('0xa5c8ff,.65','0xffd2a0,.74')

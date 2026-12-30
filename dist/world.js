@@ -19,6 +19,7 @@ void main(){
  col=mix(col,vec3(.04,.06,.09),(1.-smoothstep(-.03,.23,d.y))*.65);
  col=mix(col*vec3(.20,.35,.64),col,daylight); gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
+}
 `}));S.add(sky);
 let seed=193,rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),{sin,cos,hypot,abs,max,min,exp}=Math;
 let sites=[[0,0],[0,-110],[94,-86],[-135,-104],[173,126],[-128,155],[19,-221],[-440,280],[520,-390],[-740,-610],[680,740],[100,-980],[-1120,390],[1180,-860],[-1000,1100],[1020,1100]],trees=[],walls=[];
