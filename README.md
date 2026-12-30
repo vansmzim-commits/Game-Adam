@@ -27,3 +27,5 @@ Three.js is bundled under its MIT license. This is a playable gameplay prototype
 Release verification: core gameplay and movement tests passed; remote co-op remains experimental.
 
 Survival 09 hotfix: closed the sky fragment shader and guarded pointer capture.
+
+Rebuilt and retested.
