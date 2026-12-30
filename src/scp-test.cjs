@@ -1,10 +1,22 @@
 const assert=require('node:assert/strict'),c=require('./survival-core.js'),b=require('./scp-beasts.js'),{sites,blocked}=require('./cabins.js');
 const quiet=(seed=5)=>{const w=c.game(sites,seed),p=w.players.host;w.enemies=[];w.beasts=[];Object.assign(p,{x:900,z:900,yaw:0});return {w,p}};
 const run=(w,sec,each)=>{for(let i=0;i<sec*10;i++){for(const p of Object.values(w.players))p.cold=0;c.tick(w,.1,sites);if(each&&each()===false)break}};
-const call=(w,type)=>{assert(c.admin(w,'host','summon',{type}));const e=w.beasts.find(e=>e.type===type);e.free=false;return e};
+const call=(w,type)=>{assert(c.admin(w,'host','summon',{type}));const e=w.beasts.findLast(e=>e.type===type);e.free=false;return e};
 // Setup: one of each, clear of walls and the tower, and loot stays where the seed puts it.
-for(let s=1;s<=60;s++){const w=c.game(sites,s);assert.deepEqual(w.beasts.map(e=>e.type),['sheriff','bigfoot','mimic','sleeper']);const e=w.beasts[0];assert(!blocked(e.x,e.z,.6,{},0,true));assert(Math.hypot(e.x,e.z)>120)}
-{const w=JSON.parse(JSON.stringify(c.game(sites,3)));delete w.beasts;c.tick(w,.1,sites);assert.equal(w.beasts.length,4,'old saves get them')}
+let gap=Infinity;for(let s=1;s<=60;s++){const w=c.game(sites,s);assert.deepEqual(w.beasts.map(e=>e.type),['sheriff','sheriff','sheriff','sheriff','bigfoot','mimic','sleeper']);assert.equal(new Set(w.beasts.map(e=>e.id)).size,7);
+ const all=w.beasts.slice(0,4);assert.equal(new Set(all.map(e=>e.site)).size,4,'four different cabins');for(const e of all){assert(!blocked(e.x,e.z,.6,{},0,true));assert(Math.hypot(e.x,e.z)>120);for(const o of all)if(o!==e)gap=Math.min(gap,c.dist(e,o))}}
+assert(gap>250,'spread out: '+gap);console.log('PASS four sheriffs per round, closest pair',Math.round(gap),'m')
+{const w=JSON.parse(JSON.stringify(c.game(sites,3)));delete w.beasts;c.tick(w,.1,sites);assert.equal(w.beasts.length,7,'old saves get them')}
+// A 16.6 save (one sheriff, no ids) is topped up once; a sheriff who was killed stays dead.
+{const old=()=>{const w=JSON.parse(JSON.stringify(c.game(sites,3)));delete w.beastCount;w.beasts=w.beasts.slice(3);for(const e of w.beasts)delete e.id;return w},count=w=>w.beasts.filter(e=>e.type==='sheriff').length;
+ let w=old();for(let i=0;i<5;i++)c.tick(w,.1,sites);assert.equal(count(w),4);assert.equal(new Set(w.beasts.map(e=>e.id)).size,7);assert.equal(new Set(w.beasts.filter(e=>e.site).map(e=>e.site)).size,4);
+ w=old();w.beasts.shift();c.tick(w,.1,sites);assert.equal(count(w),0)}
+// Summoning adds one to the four, dynamite kills only those nearby, a solo death moves only the near one to a free cabin.
+{const w=c.game(sites,5),p=w.players.host,n=()=>w.beasts.filter(e=>e.type==='sheriff').length;w.enemies=[];Object.assign(p,{x:900,z:900,yaw:0});
+ assert(c.admin(w,'host','summon',{type:'sheriff'}));assert.equal(n(),5);assert(c.admin(w,'host','summon',{type:'sheriff'}));assert.equal(n(),5);
+ const s=w.beasts.find(e=>e.type==='sheriff');b.blast(w,{x:s.x,z:s.z},10,60);assert.equal(n(),4);
+ const t=w.beasts.find(e=>e.type==='sheriff'&&!e.free);b.retreat(w,{x:t.x,z:t.z});const homes=w.beasts.filter(e=>e.type==='sheriff'&&!e.free).map(e=>e.site);assert.equal(new Set(homes).size,homes.length);assert(c.dist(t,w.beasts.find(e=>e===t))===0);
+ assert(c.admin(w,'host','slay',{type:'sheriff'}));assert.equal(n(),0)}
 // Sheriff: aims first, then shoots; walls, UV and a hidden player stop him; heat widens his sight.
 {let {w,p}=quiet(),e=call(w,'sheriff');run(w,2.1);assert.equal(p.health,100);assert.equal(e.mode,'aim');let shots=0;run(w,40,()=>{if(w.shots.length)shots=1;return p.health>78});assert(shots&&p.health<100);
  ({w,p}=quiet());e=call(w,'sheriff');p.uv=true;run(w,20);assert.equal(p.health,100,'UV spoils the shot');

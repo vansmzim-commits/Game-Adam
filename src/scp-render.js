@@ -20,19 +20,20 @@ function disguiseBody(name){
  return g;
 }
 function beastView(e){
- let v=beastViews.get(e.type);if(v)return v;
+ let v=beastViews.get(e.id);if(v)return v;
  v=e.type==='sheriff'?creatureFactory.sheriff():e.type==='bigfoot'?creatureFactory.bigfoot():e.type==='mimic'?creatureFactory.fox():curseFog();
- S.add(v.g);beastViews.set(e.type,v);return v;
+ S.add(v.g);beastViews.set(e.id,v);return v;
 }
 let guiseView=null,guiseName;
 function syncBeasts(){
  const list=session.beasts||[],me=lp(),hidden=!!me.blue||core.eventActive(session)?.type==='daybreak';beastTime=session.elapsed;
  if(beastSeed!==session.seed){beastSeed=session.seed;beastCalls.clear()}
+ for(const [id,v] of beastViews)if(!list.some(e=>e.id===id)){S.remove(v.g);beastViews.delete(id)}
  for(const v of beastViews.values())v.g.visible=false;if(guiseView)guiseView.visible=false;
  for(const e of list){
   const d=core.dist(e,{x,z});
-  if(!beastCalls.has(e.type))beastCalls.set(e.type,e.callId||0);
-  else if(beastCalls.get(e.type)!==e.callId){beastCalls.set(e.type,e.callId);if(!hidden&&d<120){if(e.type==='bigfoot')gameAudio.roar(d,78);else if(e.type==='mimic'&&e.mode==='hunt')gameAudio.roar(d,230)}}
+  if(!beastCalls.has(e.id))beastCalls.set(e.id,e.callId||0);
+  else if(beastCalls.get(e.id)!==e.callId){beastCalls.set(e.id,e.callId);if(!hidden&&d<120){if(e.type==='bigfoot')gameAudio.roar(d,78);else if(e.type==='mimic'&&e.mode==='hunt')gameAudio.scream(d)}}
   if(hidden||e.mode==='hidden'||d>260)continue;
   const floor=e.type==='sleeper'?walkHeight(e.x,e.z,e.level||0):h(e.x,e.z)+TaigaCabins.floorAt(e.x,e.z,h);
   if(e.type==='mimic'&&e.mode==='disguise'){
