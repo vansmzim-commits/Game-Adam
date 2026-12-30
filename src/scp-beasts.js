@@ -7,6 +7,8 @@ const NAME={sheriff:'SCP-352',bigfoot:'SCP-1000',mimic:'SCP-953',sleeper:'SCP-96
 const TITLE={sheriff:'SCP-352 · Sheriff tua',bigfoot:'SCP-1000 · Bigfoot',mimic:'SCP-953 · Peniru manusia',sleeper:'SCP-966 · Barang terkutuk'};
 // None of them hunts around the tower and the rescue vehicle, so repairs and the evacuation stay possible.
 const SAFE=55;
+// Several sheriffs share the map, each at a different cabin and well apart from the others.
+const SHERIFFS=4,SPREAD=250;
 const SHERIFF={range:60,aim:2.2,reload:4.5,damage:22,leash:45};
 const BIGFOOT={warn:30,warnTime:3.5,charge:9,speed:9.2,damage:35,rest:25,near:110,far:180};
 const MIMIC={trigger:4.5,hunt:9,speed:7.6,damage:25,near:40,far:60,rest:90};
@@ -18,25 +20,31 @@ function roll(w){w.beastRoll=(w.beastRoll||0)+1;const v=Math.sin(w.beastRoll*12.
 function posts(){return cabins.sites.filter(s=>s.id&&dist({x:s[0],z:s[1]},TOWER)>150)}
 // The sheriff's post: open ground on the approach side of a cabin.
 function post(w,skip){
- const list=posts().filter(s=>s.id!==skip),s=list[Math.floor(roll(w)*list.length)],l=Math.hypot(s[0],s[1]),r=s.type==='supply'?34:20;
+ const taken=(w.beasts||[]).filter(e=>e.type==='sheriff'),free=posts().filter(s=>s.id!==skip&&!taken.some(e=>e.site===s.id)),wide=free.filter(s=>taken.every(e=>dist({x:s[0],z:s[1]},{x:e.homeX,z:e.homeZ})>SPREAD));
+ const list=wide.length?wide:free,s=list[Math.floor(roll(w)*list.length)],l=Math.hypot(s[0],s[1]),r=s.type==='supply'?34:20;
  for(let k=0;k<12;k++){const a=Math.atan2(-s[0]/l,-s[1]/l)+(k%2?1:-1)*Math.ceil(k/2)*.5,x=s[0]+Math.sin(a)*r,z=s[1]+Math.cos(a)*r;if(!cabins.blocked(x,z,.7,{},0,true))return {x,z,site:s.id}}
  return {x:s[0],z:s[1]+r,site:s.id};
 }
 function make(w,type){
- const e={type,x:0,z:0,angle:0,mode:'patrol',speed:0,cooldown:0,fear:0,fearX:0,fearZ:0,attack:0,callId:0,victim:null};
+ const e={id:'e'+(w.beastCount=(w.beastCount||0)+1),type,x:0,z:0,angle:0,mode:'patrol',speed:0,cooldown:0,fear:0,fearX:0,fearZ:0,attack:0,callId:0,victim:null};
  if(type==='sheriff'){const p=post(w,-1);return Object.assign(e,{x:p.x,z:p.z,homeX:p.x,homeZ:p.z,site:p.site,aim:0})}
  if(type==='bigfoot'){const a=roll(w)*Math.PI*2,x=Math.sin(a)*430,z=Math.cos(a)*430;return Object.assign(e,{x,z,homeX:x,homeZ:z,warn:0,charge:0,roam:90})}
  if(type==='mimic')return Object.assign(e,{mode:'hidden',wait:150,hunt:0,stay:0,guise:null});
  return Object.assign(e,{mode:'hidden',wait:120,itemId:null,level:0,left:0,hold:0});
 }
-function spawn(w){w.beastRoll=0;w.beasts=Object.keys(NAME).map(t=>make(w,t));w.shots=[]}
+function spawn(w){w.beastRoll=0;w.beasts=[];for(const t of Object.keys(NAME))for(let i=0;i<(t==='sheriff'?SHERIFFS:1);i++)w.beasts.push(make(w,t));w.shots=[]}
+// Rounds saved in 16.6 had a single sheriff and no ids. One that is already dead stays dead.
+function upgrade(w){
+ if(w.beasts.some(e=>e.type==='sheriff'))for(let i=1;i<SHERIFFS;i++)w.beasts.push(make(w,'sheriff'));
+ for(const e of w.beasts)e.id??='e'+(w.beastCount=(w.beastCount||0)+1);
+}
 const hostile=e=>e.type==='sheriff'?e.aim>0||e.mode==='stalk':e.type==='bigfoot'?e.charge>0:e.type==='mimic'?e.mode==='hunt':false;
 const cursed=(w,item)=>(w.beasts||[]).find(e=>e.type==='sleeper'&&e.mode==='possess'&&e.itemId===item?.id)||null;
 const curseNear=(w,p)=>(p.blue?[]:w.beasts||[]).find(e=>e.type==='sleeper'&&e.mode==='possess'&&dist(e,p)<SLEEPER.aura&&Math.abs((e.level||0)-(p.level||0))<2&&!cabins.separated(p.x,p.z,e.x,e.z,w.doors,p.level||0))||null;
 
 // ctx: note, senseRange, inBeam, eventActive from the core.
 function step(w,dt,alive,ctx){
- if(!w.beasts)spawn(w);
+ if(!w.beasts)spawn(w);else if(w.beasts.some(e=>!e.id))upgrade(w);
  w.shots=(w.shots||[]).filter(s=>(s.life-=dt)>0);
  const ev=ctx.eventActive(w);
  // DayBreak has its own creatures; these wait it out.
@@ -66,7 +74,7 @@ function step(w,dt,alive,ctx){
  const kinds={sheriff,bigfoot,mimic,sleeper};
  for(const e of w.beasts){e.fear=Math.max(0,e.fear-dt);e.cooldown=Math.max(0,e.cooldown-dt);e.attack=Math.max(0,e.attack-dt);kinds[e.type](e)}
 
- // SCP-352: guards one cabin and shoots what it sees. Walls, distance, running and UV light spoil the shot.
+ // SCP-352: each one guards its own cabin and shoots what it sees. Walls, distance, running and UV light spoil the shot.
  function sheriff(e){
   const reach=p=>SHERIFF.range*keen(p),sees=(p,k=1)=>prey(e,p)&&dist(e,p)<reach(p)*k&&!apart(e,p);
   const glare=uvOn(e);if(glare){if(e.aim>0)ctx.note(glare,'Sinar UV menyilaukan SCP-352. Tembakannya batal.');e.aim=0;e.victim=null;e.cooldown=Math.max(e.cooldown,4)}
@@ -199,9 +207,10 @@ function summon(w,p,type){
  const e=make(w,type),x=clamp(p.x-Math.sin(p.yaw)*25,-1480,1480),z=clamp(p.z-Math.cos(p.yaw)*25,-1480,1480);e.free=true;
  if(type==='sleeper'){if(!possess(w,e,p,40))return false}
  else{Object.assign(e,{x,z,homeX:x,homeZ:z,cooldown:2});if(type==='mimic')Object.assign(e,{mode:'disguise',stay:60,guise:Object.values(w.players).find(q=>q.id!==p.id&&q.name)?.id||null})}
- w.beasts=w.beasts.filter(b=>b.type!==type).concat(e);return true;
+ // A summoned sheriff joins the ones at the cabins (replacing an earlier summoned one); the others exist once.
+ w.beasts=w.beasts.filter(b=>b.type!==type||type==='sheriff'&&!b.free).concat(e);return true;
 }
 function slay(w,type){const n=(w.beasts||[]).length;w.beasts=(w.beasts||[]).filter(e=>e.type!==type);return w.beasts.length<n}
-const api={NAME,TITLE,SAFE,SHERIFF,BIGFOOT,MIMIC,SLEEPER,spawn,step,hostile,cursed,curseNear,vanish,blast,retreat,summon,slay};
+const api={NAME,TITLE,SAFE,SHERIFFS,SHERIFF,BIGFOOT,MIMIC,SLEEPER,spawn,step,hostile,cursed,curseNear,vanish,blast,retreat,summon,slay};
 root.TaigaBeasts=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
