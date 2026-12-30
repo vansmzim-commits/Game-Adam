@@ -57,12 +57,12 @@ function create(T){
   // Hanging fibres and flakes of snow give the giant a weathered forest silhouette.
   for(let i=0;i<12;i++){let a=i*2.399,px=Math.cos(a),pz=Math.sin(a);shard(body,[px*1.36,-.14,pz*1.13],[px*1.48,-1.00-.36*Math.sin(i*3),pz*1.25],.08,i%3===0?pale:wood);if(i%3===0)mesh(body,ico,pale,[px*.82,1.38+Math.sin(i)*.25,pz*.92],[.35,.17,.31],[0,a,.1]);}
   return {g,animate(t,speed=0,mode='patrol'){
-   const activity=Math.min(1,speed/4),listen=mode==='hunt'||mode==='tower'||mode==='lured';
-   body.position.y=6.15+.12*Math.sin(t*3)*activity;body.rotation.z=.025*Math.sin(t*1.8);body.rotation.x=listen?.05*Math.sin(t*4):.018*Math.sin(t*2);
+   const activity=Math.min(1,speed/4),flee=mode==='flee',listen=mode==='hunt'||mode==='tower'||mode==='lured';
+   body.position.y=6.15+.12*Math.sin(t*3)*activity;body.rotation.z=.025*Math.sin(t*1.8);body.rotation.x=flee?-.15:listen?.05*Math.sin(t*4):.018*Math.sin(t*2);
    cavity.scale.set(1+(listen?.045:.015)*Math.sin(t*8),1+(listen?.035:.01)*Math.sin(t*8),1);
    glow.emissiveIntensity=listen?1+.3*Math.sin(t*7):.35;
    for(let i=0;i<ribs.length;i++)ribs[i].rotation.z=Math.sin(t*4+i)*.035;
-   for(const l of legs){let q=t*(listen?3.3:1.55)+l.phase;let stride=Math.sin(q)*.27*activity;l.hip.rotation.x=stride;l.hip.rotation.z=-stride*l.ux*.5;l.knee.rotation.x=-Math.max(0,Math.sin(q))*.24*activity;l.shin.rotation.z=.04*Math.cos(q)*activity;}
+   for(const l of legs){let q=t*(flee?5.3:listen?3.3:1.55)+l.phase;let stride=Math.sin(q)*.27*activity;l.hip.rotation.x=stride;l.hip.rotation.z=-stride*l.ux*.5;l.knee.rotation.x=-Math.max(0,Math.sin(q))*.24*activity;l.shin.rotation.z=.04*Math.cos(q)*activity;}
   }};
  }
  function scout(){

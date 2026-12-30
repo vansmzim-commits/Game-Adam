@@ -20,3 +20,10 @@ q.status='down';q.shock=8;assert(act('interact'));assert.equal(q.status,'alive')
 console.log('PASS: deterministic loot, inventory/hand, repair, signal + decoy, evacuation, bleeding, fire/warmth, co-op rescue');
 
 w=c.game(sites,41);p=w.players.host;p.x=-60;p.z=-110;p.radio=true;c.tick(w,.1,sites);assert.equal(w.enemies[0].mode,'hunt');p.radio=false;p.moving=false;c.tick(w,.1,sites);assert.equal(w.enemies[0].mode,'investigate');console.log('PASS: one audio hunter and sound memory');
+
+w=c.game(sites,123);p=w.players.host;const light=supply('lighter');assert.equal(light.fuel,300);assert(act('use'));assert.equal(c.litLighter(p).id,light.id);
+p.x=500;p.z=500;c.tick(w,10,sites);assert.equal(c.litLighter(p).fuel,290);assert(act('use'));c.tick(w,10,sites);assert.equal(light.fuel,290);
+assert(act('use'));light.fuel=.5;c.tick(w,1,sites);assert.equal(c.litLighter(p),null);assert.equal(light.fuel,0);assert(!act('use'));assert(act('drop'));assert.equal(w.items.find(i=>i.id===light.id).fuel,0);
+w=c.game(sites,123);p=w.players.host;const monster=w.enemies[0];p.x=monster.x+200;p.z=monster.z;assert.equal(c.interference(w,p),0);p.x=monster.x+70;const mid=c.interference(w,p);p.x=monster.x+10;assert(c.interference(w,p)>mid);p.x=monster.x;assert.equal(c.interference(w,p),1);
+supply('dynamite');p.x=0;p.z=0;p.yaw=0;monster.x=0;monster.z=-30;assert(act('use'));assert.equal(w.blasts.length,1);assert.equal(monster.fear,18);const d0=c.dist(monster,w.blasts[0]);c.tick(w,.5,sites);assert.equal(monster.mode,'flee');assert(c.dist(monster,w.blasts[0])>d0);p.x=monster.x;p.z=monster.z;const hp=p.health;c.tick(w,.2,sites);assert.equal(p.health,hp);for(let i=0;i<200;i++)c.tick(w,.1,sites);assert.equal(monster.fear,0);assert.notEqual(monster.mode,'flee');
+console.log('PASS: randomized-static proximity curve, portable lighter toggle/depletion, blast fear priority and recovery');

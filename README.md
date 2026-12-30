@@ -1,4 +1,4 @@
-# TAIGA ADAM · Survival 11
+# TAIGA ADAM · Survival 12
 
 Original first-person low-poly survival horror set in a mixed snow-and-earth dark-fantasy boreal forest, 3 × 3 km. Rounded hills, full-body player, fog, concealed sun and dynamic day/night shadows.
 
@@ -22,6 +22,7 @@ python src/forest.py
 cat src/test.cjs src/move.js src/check | node
 node src/survival-test.cjs
 node src/creatures-test.cjs
+node src/props-test.cjs
 cp dist/* .
 ```
 
@@ -36,3 +37,5 @@ Rebuilt and retested.
 Survival 10: redesigned Gema, Bara, Retak and the winter scout; added interactive 3D character gallery.
 
 Survival 11: taller 16–31 m pines, faceted snow and brown earth mosaic, old enemy models removed from active builds. One original audio-hunting colossus, Rongga, replaces them. NPC retained.
+
+Survival 12: prop meshes rebuilt from concept art, visible held equipment, continuous randomized radio static intensifies near Rongga, portable 300-second lighter, fictional Dynamite item scares Rongga for 18 seconds (150 m in-game radius). Q uses selected equipment; audio decoy still attracts Rongga.
