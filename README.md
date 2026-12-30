@@ -68,3 +68,7 @@ Players sign up with a unique player name and a password (no email, so a forgott
 - `src/firebase-config.js` holds the public web config; `null` switches accounts off.
 - `firebase-rules.json` must be pasted into Realtime Database → Rules in the Firebase console. The repository copy is the source of truth.
 - `dist/firebase-sdk.js` is `src/firebase-sdk.js` bundled from firebase 13.5.1 (Apache-2.0, see `firebase-LICENSE.txt`): `npx esbuild src/firebase-sdk.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=dist/firebase-sdk.js`, with the `firebase` npm package installed.
+
+
+### SCP-191: The Cyborg Child
+Original TAIGA model and character adaptation based on [SCP-191](https://scp-wiki.wikidot.com/scp-191) by DrClef and Sylocat, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The TAIGA SCP-191 model and related character adaptation are also released under CC BY-SA 3.0. The winter clothing, individual trust system and temporary radio interference are TAIGA-specific creative additions. Approach SCP-191 near the central tower at X -18, Z -13 and press N to communicate via text terminal. A small battery and respectful dialogue build trust; threats reduce it. Friendly SCP-191 reveals real mission-item coordinates; hostile SCP-191 temporarily interferes with your radio. No changes to cabins, river, doors or other NPC.

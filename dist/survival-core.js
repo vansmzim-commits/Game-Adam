@@ -10,7 +10,7 @@ const PROWL={grace:60,every:12,rest:45,near:50,far:100,speed:9};
 // Dynamite: lethal close to the blast, frightening further out.
 const BLAST={throw:22,kill:10,scare:150};
 function rng(seed){return()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
-function person(id){return {id,x:0,z:0,level:0,yaw:0,pitch:0,flashlight:false,health:100,cold:0,heat:0,bleed:0,injury:false,shock:0,status:'alive',bag:[],hand:null,selected:0,radio:false,radioTime:0,lighterId:null,uv:false,uvPower:100,hidden:false,run:false,moving:false,downTime:0,notice:'Cari tujuh komponen radio.',trust:0};}
+function person(id){return {id,x:0,z:0,level:0,yaw:0,pitch:0,flashlight:false,health:100,cold:0,heat:0,bleed:0,injury:false,shock:0,status:'alive',bag:[],hand:null,selected:0,radio:false,radioTime:0,lighterId:null,uv:false,uvPower:100,hidden:false,run:false,moving:false,downTime:0,notice:'Cari tujuh komponen radio.',trust:0,cyborgTrust:0,cyborgSeen:{},radioJam:0};}
 function wendigo(){return {id:0,name:'Wendigo',x:-105,z:-138,homeX:-105,homeZ:-138,angle:0,mode:'patrol',cooldown:0,interest:0,fear:0,fearX:0,fearZ:0,lastX:-105,lastZ:-138,callTimer:3,callLeft:0,ambushLeft:0,callId:0,attack:0,speed:0,prowl:PROWL.grace}}
 function game(sites,seed=Date.now()>>>0){
  const r=rng(seed),world={seed,players:{host:person('host')},items:[],installed:{fuse:0,cable:0,large:0},phase:'search',signal:0,evacTime:120,elapsed:0,fire:[],decoys:[],blasts:[],enemies:[],medCharges:6,defibCharge:3,doors:{},evac:{x:34,z:-18},checkpoint:null,grave:null,events:[],nextId:0};
@@ -23,7 +23,7 @@ function game(sites,seed=Date.now()>>>0){
  for(let site of cabinSites)for(let type of ['bandage','wood','small','decoy','lighter','uv','charcoal','dynamite'])spawn(type,site);
  for(let type of ['medkit','defib','large','decoy','lighter','wood','uv','dynamite'])spawn(type,sites[0]);
  world.enemies.push(wendigo());
- world.npc={x:14,z:13,trust:0};world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
+ world.npc={x:14,z:13,trust:0};world.cyborg={x:-18,z:-13};world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
 }
 function slots(p){return p.bag.reduce((n,i)=>n+(SLOT[i.type]||1),0)}
 function getItem(p){return p.bag[p.selected]||p.hand}
@@ -67,10 +67,29 @@ function useDoor(w,p,door){
  delete w.doors[door.id];note(p,door.kind==='gate'?'Gerbang ditutup.':'Pintu ditutup.');return true;
 }
 function addPlayer(w,id){w.players[id]=person(id);return w.players[id]}
+// Preserve old saves and keep the new NPC relationship individual in co-op.
+function ensureCyborg(w){return w.cyborg||(w.cyborg={x:-18,z:-13})}
+function cyborgMood(p){return (p.cyborgTrust||0)>=2?'friendly':(p.cyborgTrust||0)<=-2?'hostile':'neutral'}
+function cyborgNear(w,p){return p.status==='alive'&&Math.abs(p.level||0)<2&&dist(p,ensureCyborg(w))<5&&!apart(w,p,w.cyborg,p.level||0)}
+function cyborgHint(w,p){const i=w.items.filter(i=>NEED[i.type]&&w.installed[i.type]<NEED[i.type]).sort((a,b)=>dist(p,a)-dist(p,b))[0];if(!i)return 'Semua komponen yang terdeteksi sudah diambil atau dipasang.';return LABEL[i.type]+' terdeteksi · '+Math.round(dist(p,i))+' m · X '+Math.round(i.x)+' Z '+Math.round(i.z)+'.'}
+function cyborgDialog(w,p,choice){
+ if(!cyborgNear(w,p)||!['kind','battery','hint','rude','threat'].includes(choice))return false;
+ p.cyborgSeen=p.cyborgSeen||{};let delta=0,msg='';
+ if(choice==='kind'){delta=p.cyborgSeen.kind?0:1;p.cyborgSeen.kind=true;msg='[191] Terima kasih sudah bersikap sabar.'}
+ if(choice==='battery'){const battery=p.bag.find(i=>i.type==='small')||(p.hand?.type==='small'?p.hand:null);if(!battery){note(p,'[191] Tidak ada baterai kecil di inventori.');return false}remove(p,battery);delta=2;msg='[191] Daya diterima. Terima kasih.'}
+ if(choice==='rude'){delta=-1;msg='[191] Aku tidak menyukai perlakuan itu.'}
+ if(choice==='threat'){delta=-2;msg='[191] Ancaman terdeteksi. Jangan mendekat.'}
+ p.cyborgTrust=clamp((p.cyborgTrust||0)+delta,-3,3);
+ const mood=cyborgMood(p);
+ if(choice==='hint'){msg=mood==='friendly'?'[191] '+cyborgHint(w,p):mood==='hostile'?'[191] Akses ditolak.':'[191] Aku belum mempercayaimu.'}
+ if(mood==='hostile'&&delta<0){p.radio=false;p.radioJam=10;msg+=' Radio terganggu selama 10 detik.'}
+ if(mood==='friendly'&&choice!=='hint')msg+=' Aku dapat membantu mencari komponen.';
+ note(p,msg);return true;
+}
 function action(w,id,key,arg,sites){
  const p=w.players[id];if(!p||p.status!=='alive')return false;
  if(key==='select'){p.selected=clamp(Number(arg)||0,0,Math.max(0,p.bag.length-(p.hand?0:1)));return true}
- if(key==='radio'){p.radio=!p.radio;p.radioTime=0;note(p,p.radio?'Radio aktif. Terus bergerak.':'Radio mati.');return true}
+ if(key==='radio'){if(p.radioJam>0){note(p,'Radio terganggu oleh SCP-191. Tunggu '+Math.ceil(p.radioJam)+' detik.');return false}p.radio=!p.radio;p.radioTime=0;note(p,p.radio?'Radio aktif. Terus bergerak.':'Radio mati.');return true}
  if(key==='uv'){const i=p.bag.find(i=>i.type==='uv')||p.hand?.type==='uv'&&p.hand;if(!i){note(p,'Cari senter UV.');return false}p.uv=!p.uv;note(p,p.uv?'UV aktif.':'UV mati.');return true}
  if(key==='return'){
   if(Object.keys(w.players).length>1)return false;
@@ -79,7 +98,7 @@ function action(w,id,key,arg,sites){
   note(p,'Kembali ke tower. '+abandon(w,p));return true}
  if(key==='hide'){if(p.hidden||nearCover(p)){p.hidden=!p.hidden;note(p,p.hidden?'Bersembunyi. Diam untuk menurunkan panas.':'Keluar dari persembunyian.');return true}note(p,'Masuk ke dalam kabin yang masih utuh untuk bersembunyi.');return false}
  if(key==='drop'){drop(w,p);return true}
- if(key==='dialog'){if(dist(p,w.npc)>5)return false;w.npc.trust=clamp(w.npc.trust+(arg==='help'?1:-1),-3,3);p.trust=w.npc.trust;note(p,w.npc.trust>0?'NPC membantu: komponen sering ada di dekat kabin.': 'NPC menjauh, tidak mempercayaimu.');return true}
+ if(key==='dialog'){if(typeof arg==='string'&&arg.startsWith('cyborg:'))return cyborgDialog(w,p,arg.slice(7));if(dist(p,w.npc)>5)return false;w.npc.trust=clamp(w.npc.trust+(arg==='help'?1:-1),-3,3);p.trust=w.npc.trust;note(p,w.npc.trust>0?'NPC membantu: komponen sering ada di dekat kabin.': 'NPC menjauh, tidak mempercayaimu.');return true}
  if(key==='sleep'){if(!nearTower(p))return false;if(w.enemies.some(e=>dist(e,p)<45)){note(p,'Tidak bisa tidur: ancaman dekat.');return false}p.health=100;p.cold=0;p.heat=0;p.injury=false;p.bleed=0;note(p,'Pulih setelah istirahat.');w.checkpoint={installed:{...w.installed}};return true}
  if(key==='install'){if(!nearTower(p)){note(p,'Kembali ke tower untuk memasang komponen.');return false}let n=0;for(let i of [...p.bag,...(p.hand?[p.hand]:[])])if(NEED[i.type]&&w.installed[i.type]<NEED[i.type]){w.installed[i.type]++;remove(p,i);n++}
   if(n){note(p,n+' komponen terpasang.');if(Object.keys(NEED).every(k=>w.installed[k]===NEED[k])){w.phase='signal';w.signal=0;note(p,w.enemies.length?'Sinyal menyala! Jauhkan Wendigo dengan pemikat audio atau cahaya.':'Sinyal menyala! Tunggu bantuan datang.');}}else note(p,'Tidak ada komponen yang perlu dipasang.');return !!n}
@@ -134,10 +153,11 @@ function admin(w,id,key,arg){
  return false;
 }
 function tick(w,dt,sites){
- if(w.phase==='won'||w.phase==='lost')return;w.elapsed+=dt;
+ if(w.phase==='won'||w.phase==='lost')return;ensureCyborg(w);w.elapsed+=dt;
  w.blasts=w.blasts.filter(f=>(f.life-=dt)>0);w.fire=w.fire.filter(f=>(f.life-=dt)>0);w.decoys=w.decoys.filter(f=>(f.life-=dt)>0);
  const players=Object.values(w.players),alive=players.filter(p=>p.status==='alive');
  for(const p of players){
+  p.radioJam=Math.max(0,(p.radioJam||0)-dt);
   if(p.flying&&p.status!=='alive'){p.flying=false;p.level=0;p.warp=(p.warp||0)+1}
   if(p.status==='down'){p.downTime+=dt;if(p.shock>0){p.shock-=dt;if(p.shock<=0){p.status='alive';p.health=40}}else if(p.downTime>45)p.status='dead';continue}
   if(p.status!=='alive'){p.lighterId=null;continue;}
@@ -224,7 +244,8 @@ function tick(w,dt,sites){
   note(p,'Kamu tumbang dan terbangun di tower. '+lost+(cut?' Sinyal terputus, ulangi dari awal.':''));}
  if(w.grave&&players.some(p=>p.status==='alive'&&dist(p,w.grave)<4))w.grave=null;
 }
-const api={game,person,addPlayer,action,admin,tick,slots,SLOT,LABEL,NEED,dist,nearTower,nearCover,reach,getItem,litLighter,interference,screenStatic,proximity,warningStrength,inBeam};
+const api={game,person,addPlayer,action,admin,tick,slots,SLOT,LABEL,NEED,dist,nearTower,nearCover,reach,getItem,litLighter,interference,screenStatic,proximity,warningStrength,inBeam,ensureCyborg,cyborgMood,cyborgNear};
 if(typeof module!=='undefined')module.exports=api;else root.TaigaCore=api;
 })(typeof window!=='undefined'?window:globalThis);
+
 

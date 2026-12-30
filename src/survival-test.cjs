@@ -74,3 +74,13 @@ console.log('PASS: dynamite kills the Wendigo for the round and the rescue can s
  q.bag=[{id:'z',type:'fuse'}];c.admin(w,'q','leave');assert(!w.players.q);assert(w.items.some(i=>i.id==='z'),'kicked players leave their items');
  ad('kill',{id:'host'});run(1);assert.equal(p.status,'alive');assert.equal(p.health,60);assert.equal(w.phase,'search');}
 console.log('PASS: operator powers');
+
+
+{
+ const w=c.game(sites,321),p=w.players.host,q=c.addPlayer(w,'friend'),a=(str)=>c.action(w,'host','dialog','cyborg:'+str,sites);
+ assert.equal(c.cyborgMood(p),'neutral');assert(!a('kind'));Object.assign(p,{...w.cyborg,level:0});assert(c.cyborgNear(w,p));assert(a('kind'));assert.equal(p.cyborgTrust,1);assert(a('kind'));assert.equal(p.cyborgTrust,1);assert(!a('battery'));
+ const i=w.items.find(i=>i.type==='small');w.items=w.items.filter(v=>v!==i);p.bag.push(i);assert(a('battery'));assert(!p.bag.includes(i));assert.equal(c.cyborgMood(p),'friendly');assert(a('hint'));assert.match(p.notice,/X -?\d+ Z -?\d+/);assert.equal(c.cyborgMood(q),'neutral');
+ assert(a('threat'));assert(a('threat'));p.radio=true;assert(a('rude'));assert.equal(c.cyborgMood(p),'hostile');assert.equal(p.radio,false);assert.equal(p.radioJam,10);assert(!c.action(w,'host','radio',null,sites));c.tick(w,11,sites);assert.equal(p.radioJam,0);assert(c.action(w,'host','radio',null,sites));
+ assert(!a('invalid'));delete w.cyborg;assert(c.ensureCyborg(w));delete p.cyborgTrust;assert.equal(c.cyborgMood(p),'neutral');assert.equal(w.npc.x,14);
+ console.log('PASS SCP-191 range, migration, independent trust, inventory trade, genuine clue and timed radio disruption');
+}

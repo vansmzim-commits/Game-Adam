@@ -21,6 +21,7 @@ session.enemies.forEach(e=>{let model=creatureFactory.models[e.id]();model.g.vis
 const evacMesh=propFactory.model('evac');S.add(evacMesh);evacMesh.visible=false;
 const gen=propFactory.model('generator');gen.position.set(watchLayout.generatorX,.18+h(watchLayout.generatorX,watchLayout.generatorZ),watchLayout.generatorZ);S.add(gen);
 const npcModel=creatureFactory.scout(),npc=npcModel.g;npc.visible=false;S.add(npc);
+const cyborgModel=creatureFactory.cyborg(),cyborg=cyborgModel.g;cyborg.visible=false;S.add(cyborg);
 for(const e of session.hazards){const g=new T.Group();part(g,new T.TorusGeometry(.6,.055,5,10),hazardMat,0,.05,0).rotation.x=-Math.PI/2;part(g,block,hazardMat,0,.08,0,1.3,.04,.09);g.position.set(e.x,h(e.x,e.z),e.z);S.add(g)}
 let signalBeacon=new T.Mesh(new T.OctahedronGeometry(.5),eyeMat);signalBeacon.position.set(watchLayout.radioX,34.6,watchLayout.radioZ);S.add(signalBeacon);
 let toneContext=null,toneTimer=0,rumbleTimer=0;function beep(freq=280,vol=.04,duration=.11){try{toneContext??=new (window.AudioContext||window.webkitAudioContext)();if(toneContext.state==='suspended')toneContext.resume();let osc=toneContext.createOscillator(),gain=toneContext.createGain();osc.type='triangle';osc.frequency.value=freq;gain.gain.setValueAtTime(vol,toneContext.currentTime);gain.gain.exponentialRampToValueAtTime(.001,toneContext.currentTime+duration);osc.connect(gain);gain.connect(toneContext.destination);osc.start();osc.stop(toneContext.currentTime+duration)}catch{}}
@@ -42,10 +43,10 @@ function renderHUD(){
  let inv=get('inventory');inv.replaceChildren();let idx=0;for(let i=0;i<p.bag.length;i++){let item=p.bag[i],slot=document.createElement('div');slot.className='slot'+(i===p.selected?' active':'');slot.style.width=(72*core.SLOT[item.type]+(core.SLOT[item.type]-1)*5)+'px';slot.textContent=core.LABEL[item.type]+(item.type==='lighter'?' · '+Math.ceil((item.fuel??300)/3)+'%':'');let k=document.createElement('b');k.textContent=(i+1)+' · '+core.SLOT[item.type]+' slot';slot.prepend(k);inv.append(slot);idx+=core.SLOT[item.type]}while(idx<4){let slot=document.createElement('div');slot.className='slot';slot.textContent='—';inv.append(slot);idx++}if(p.hand){let slot=document.createElement('div');slot.className='slot hand'+(p.selected===p.bag.length?' active':'');slot.textContent='5 · Tangan: '+core.LABEL[p.hand.type]+(p.hand.type==='lighter'?' · '+Math.ceil((p.hand.fuel??300)/3)+'%':'');inv.append(slot)}
  const target=core.reach(session,p);let item=target?.item,hint='';let peer=Object.values(session.players).find(a=>a.id!==localId&&['dead','down'].includes(a.status)&&core.dist(a,p)<3);
  if(session.phase==='evac'&&core.dist(p,session.evac)<5)hint='E · Naik kendaraan';else if(peer)hint='E · Tolong '+(peer.name||'teman');else if(target?.door)hint='E · '+(target.open?'Tutup ':'Buka ')+(target.door.kind==='gate'?'gerbang':'pintu');else if(item)hint='E · Ambil '+core.LABEL[item.type];else if(core.nearTower(p))hint='T · Pasang komponen  |  B · Istirahat di watchtower';
- else if(core.dist(p,session.npc)<5)hint='N · Bicara';else if(core.nearCover(p))hint='H · Bersembunyi';get('hint').hidden=!hint;get('hint').textContent=hint;
+ else if(core.cyborgNear(session,p))hint='N · SCP-191 · Terminal dialog';else if(core.dist(p,session.npc)<5)hint='N · Bicara';else if(core.nearCover(p))hint='H · Bersembunyi';get('hint').hidden=!hint;get('hint').textContent=hint;
  if(p.notice!==noticeText){noticeText=p.notice;noticeUntil=performance.now()+5000}get('notice').textContent=performance.now()<noticeUntil?p.notice:'Q pakai · G taruh · X radio · U UV · H sembunyi · P co-op';
  let danger=Math.min(...session.enemies.map(e=>core.dist(e,p)));get('danger').style.opacity=danger<23?Math.max(0,1-danger/23)*.55:0;get('frost').style.opacity=Math.max(0,(p.cold-35)/65)*.75;
- get('radioInfo').hidden=!p.radio;
+ get('radioInfo').hidden=!p.radio&&!(p.radioJam>0);if(p.radioJam>0)get('radioInfo').textContent='GANGGUAN SCP-191 · '+Math.ceil(p.radioJam)+' s';
  if(p.radio){const strength=core.interference(session,p),nearest=sites.map(([x,z])=>({x,z})).sort((a,b)=>core.dist(a,p)-core.dist(b,p))[0],d=core.dist(nearest,p),heading=Math.atan2(nearest.x-p.x,-(nearest.z-p.z)),degrees=Math.round(((heading+p.yaw)*180/Math.PI+360)%360);get('radioInfo').textContent=strength>.12?'STATIC '+Math.round(strength*100)+'% · '+(strength>.65?'FREKUENSI RUSAK — BAHAYA':'Interferensi meningkat'):'Radio · arah kabin '+degrees+'°'+(p.radioTime>8&&!p.moving?' · ⚠ BERGERAK':'');}
  if(p.status==='escaped'||session.phase==='won'||session.phase==='lost'){get('retry').disabled=!['won','lost'].includes(session.phase);if(!roundFinished){roundFinished=true;gameAudio.radio(false,0,0);gameAudio.deer(0,0,0,0);updateInterference(0,0);heldRig.visible=false;document.exitPointerLock?.();get('endScreen').hidden=false;get('endTitle').textContent=p.status==='escaped'?'EVAKUASI BERHASIL':'RONDE SELESAI';get('endText').textContent=p.status==='escaped'?'Kamu berhasil keluar dari hutan.':'Kamu tertinggal di hutan.';get('retry').hidden=!isHost;if(!isHost)get('endText').textContent+=' Menunggu host memulai ronde baru.';if(p.status==='escaped')recordWin();}}
 }
@@ -60,6 +61,7 @@ function syncModels(){
  for(const e of session.enemies){const m=enemyMeshes[e.id];if(!m)continue;m.g.visible=core.dist(e,{x,z})<500;m.g.position.set(e.x,h(e.x,e.z)+TaigaCabins.floorAt(e.x,e.z,h),e.z);m.g.rotation.y=e.angle;m.animate(session.elapsed,e.speed||0,e.mode,e.attack||0)}
  evacMesh.visible=session.phase==='evac'||session.phase==='won';evacMesh.position.set(session.evac.x,h(session.evac.x,session.evac.z),session.evac.z);
  npc.visible=core.dist(session.npc,{x,z})<100;npc.position.set(session.npc.x,h(session.npc.x,session.npc.z),session.npc.z);npc.rotation.y=Math.atan2(npc.position.x-x,npc.position.z-z);npcModel.animate(session.elapsed,0,session.npc.trust>0?'friendly':'idle');
+ const c=core.ensureCyborg(session);cyborg.visible=core.dist(c,{x,z})<100;cyborg.position.set(c.x,h(c.x,c.z),c.z);cyborg.rotation.y=Math.atan2(c.x-x,c.z-z);cyborgModel.animate(session.elapsed,0,core.cyborgMood(lp()));
  signalBeacon.visible=session.phase==='signal'||session.phase==='evac';signalBeacon.scale.setScalar(1+Math.sin(session.elapsed*5)*.2);
  function effects(list,store,type){const seen=new Set();for(let f of list){const key=f.x.toFixed(1)+':'+f.z.toFixed(1);seen.add(key);let m=store.get(key);if(!m){m=new T.Group();let color=type==='fire'?emberMat:eyeMat;part(m,new T.ConeGeometry(.52,1.2,6),color,0,.5,0);let l=new T.PointLight(type==='fire'?0xff8a3a:0xa9dfff,20,12);l.position.y=.7;m.add(l);S.add(m);store.set(key,m)}m.position.set(f.x,h(f.x,f.z)+(f.level||0),f.z);m.visible=true;m.scale.y=1+Math.sin(session.elapsed*11)*.12;}for(let [key,m] of store)if(!seen.has(key)){S.remove(m);store.delete(key)}}
  effects(session.fire,fires,'fire');effects(session.decoys,decoyMeshes,'decoy');
@@ -84,7 +86,7 @@ function survivalTick(dt){
  let p=lp();syncLocal();if(isHost){core.tick(session,dt,sites);p=lp();x=p.x;z=p.z;watchY=p.level||0;if(p.status!=='alive')air=0}else netSendMotion(p,dt);
  if(p.status!=='alive'||p.hidden){keys={};dx=dz=0;fly=null;air=0;}
  if(p.uv){torch.color.set(0x9f68ff);torch.intensity=150;torch.distance=40;torch.visible=true}else{torch.color.set(0xd2e4ff);torch.intensity=160;torch.distance=62}
- const closeStatic=core.screenStatic(session,p),on=p.status==='alive'&&!roundFinished;
+ const closeStatic=Math.max(core.screenStatic(session,p),p.radioJam>0?.32:0),on=p.status==='alive'&&!roundFinished;
  const beast=session.enemies[0],beastDistance=core.proximity(session,p),dxBeast=beast?beast.x-p.x:0,dzBeast=beast?beast.z-p.z:0;
  const pan=beastDistance>0&&Number.isFinite(beastDistance)?(Math.cos(yaw)*dxBeast-Math.sin(yaw)*dzBeast)/beastDistance:0;
  gameAudio.radio(on&&(p.radio||closeStatic>.015),Math.max(p.radio?core.interference(session,p):0,closeStatic),dt);
@@ -100,5 +102,9 @@ function newRound(){if(!isHost)return;const old=session.players;session=core.gam
 get('retry').onclick=newRound;
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>gameplayAction(b.dataset.act);
 for(const b of document.querySelectorAll('[data-dialog]'))b.onclick=()=>{gameplayAction('dialog',b.dataset.dialog);dialogOpen=false;get('npcPanel').hidden=true;lock()};
-function openNPC(){if(core.dist(lp(),session.npc)<5){dialogOpen=true;document.exitPointerLock?.();get('npcPanel').hidden=false;keys={}}}
+get('npcClose').onclick=()=>{dialogOpen=false;get('npcPanel').hidden=true;lock()};
+get('npcTouch').onclick=openNPC;
+function openNPC(){if(!gameStarted||roundFinished||lp().status!=='alive')return;const p=lp(),c=core.ensureCyborg(session),isCyborg=core.cyborgNear(session,p)&&core.dist(p,c)<=core.dist(p,session.npc);if(!isCyborg&&core.dist(p,session.npc)>=5)return;dialogOpen=true;document.exitPointerLock?.();get('npcPanel').hidden=false;keys={};dx=dz=0;get('scoutDialog').hidden=isCyborg;get('cyborgDialog').hidden=!isCyborg;if(isCyborg){const mood=core.cyborgMood(p);get('cyborgStatus').textContent='SCP-191 · '+({friendly:'Membantu',hostile:'Bermusuhan',neutral:'Netral'}[mood]);get('cyborgText').textContent=({friendly:'[Terminal] Aku dapat membantu mencari komponen.',hostile:'[Terminal] Aku tidak percaya padamu.',neutral:'[Terminal] Siapa kamu? Aku berkomunikasi lewat terminal.'}[mood]);}}
+
+
 
