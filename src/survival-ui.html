@@ -26,10 +26,11 @@
 <div id="mission"><b>OPERASI PEMULIHAN</b><p id="objective"></p><p id="parts"></p></div>
 <div id="vitals"><div class="vrow health">HEALTH <progress id="hp" max="100" value="100"></progress></div><div class="vrow">DINGIN <progress id="temp" max="100" value="0"></progress></div><div class="vrow heat">PANAS <progress id="heat" max="100" value="0"></progress></div><div id="condition"></div></div>
 <div id="inventory"></div><div id="hint" hidden></div><div id="notice"></div><div id="radioInfo" hidden></div><div id="netStatus"></div><div id="frost"></div><div id="danger"></div>
-<div id="mobileActions"><button data-act="interact">E Ambil</button><button data-act="use">Q Pakai</button><button data-act="install">T Pasang</button><button data-act="radio">Radio</button><button data-act="drop">G</button></div>
+<div id="mobileActions"><button data-act="interact">E Ambil</button><button data-act="use">Q Pakai</button><button data-act="install">T Pasang</button><button data-act="radio">Radio</button><button data-act="drop">G</button><button data-act="flashlight">F Senter</button><button data-act="uv">U UV</button></div>
 </div>
 <section id="endScreen" hidden><h2 id="endTitle"></h2><p id="endText"></p><button id="retry">Ronde baru</button></section>
 <section id="npcPanel" hidden><h2>Penjelajah yang tersesat</h2><p>“Aku mengenal jalan ini. Apa kau akan menolongku?”</p><button data-dialog="help">Bantu dan bicara baik-baik</button><button data-dialog="ignore">Tolak</button></section>
 <section id="netPanel" hidden><h2>Co-op · koneksi teman</h2><p>Host membuat kode undangan, teman menempel kode dan membuat jawaban, lalu host menerima jawaban. Maksimal 3 pemain. Koneksi langsung WebRTC mungkin memerlukan jaringan yang sama; tidak ada relay server.</p><button id="makeOffer">Buat undangan</button><button id="makeAnswer">Jawab undangan</button><button id="acceptAnswer">Terima jawaban</button>
 <label>Kode masuk<textarea id="netInput" placeholder="Tempel kode dari teman"></textarea></label><label>Kode keluar<textarea readonly id="netOutput" placeholder="Salin kode ke teman"></textarea></label>
 <button id="copyCode">Salin kode</button><button id="closeNet">Kembali</button><p id="netMessage">Belum tersambung.</p></section>
+

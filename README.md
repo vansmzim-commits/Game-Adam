@@ -1,4 +1,4 @@
-# TAIGA ADAM · Survival 14
+# TAIGA ADAM · Survival 15
 
 Original first-person low-poly survival horror set in a mixed snow-and-earth dark-fantasy boreal forest, 3 × 3 km. Rounded hills, full-body player, fog, concealed sun and dynamic day/night shadows.
 
@@ -9,8 +9,8 @@ https://vansmzim-commits.github.io/Game-Adam/
 
 - WASD 5 m/s, Shift 11 m/s, Space jump, mouse look, F flashlight, M map, R return to tower (solo only), Esc release mouse.
 - E pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, P co-op.
-- Collect 3 fuses, 3 cables and 1 large battery, repair the generator, lure Ratap away for 30 seconds of signal, reach the rescue vehicle before departure.
-- Four inventory slots plus a hand item. Heavy gear slows movement. Cold, heat, injury, bleeding, fire, electric hazards and one original sound-hunting monster influence survival.
+- Collect 3 fuses, 3 cables and 1 large battery, repair the generator, lure Wendigo away for 30 seconds of signal, reach the rescue vehicle before departure.
+- Four inventory slots plus a hand item. Heavy gear slows movement. Cold, heat, injury, bleeding, fire, electric hazards and one Wendigo influence survival.
 - Co-op (experimental): up to 3 players over manually exchanged WebRTC invites/answers. The host runs the simulation. No matchmaking or TURN relay; connectivity depends on networks. Remote multiplayer has not been end-to-end validated.
 
 ## Development
@@ -22,6 +22,7 @@ python src/forest.py
 cat src/test.cjs src/move.js src/check | node
 node src/survival-test.cjs
 node src/creatures-test.cjs
+node src/wendigo-audio-test.cjs
 node src/props-test.cjs
 node src/forest-assets-test.cjs
 cp dist/* .
@@ -44,3 +45,8 @@ Survival 12: prop meshes rebuilt from concept art, visible held equipment, conti
 Survival 13: three original species models (old pine, giant redwood, spreading banyan), vertex-colored faceted bark, branching roots and aerial roots. Instanced near/far mesh detail, main watchtower with walkable stair and elevated floor, separate radio mast and generator beside the mast. [Tree and watchtower gallery](https://vansmzim-commits.github.io/Game-Adam/trees.html).
 
 Survival 14: original Ratap frequency stalker (replaces Rongga), proximity static screen/audio independent of radio, synthesized warning sound within 400 m, 500 m camera and black distance fog, thicker leaf clusters, and a climbable spiral staircase inside watchtower supports.
+
+
+Survival 15: Wendigo replaces Ratap in the active game and gallery. Original articulated 3.4 m low-poly model, thermal/noise stalking, deer-like directional synthetic contact calls, crouched sprint, attack and retreat animation. UV (40 m cone), white flashlight (15 m cone), campfires (12 m) and a portable lighter (4 m) repel it; former frequency-stalker interference is removed. Audio decoys and the rescue objective remain.
+
+Wendigo model and related character adaptation based on [SCP-323](https://scp-wiki.wikidot.com/scp-323) by Wilt, from the SCP Wiki, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The TAIGA Wendigo visual and character adaptation are also released under CC BY-SA 3.0. The gameplay abilities and scale are TAIGA-specific creative additions. No existing game assets or audio samples used.
