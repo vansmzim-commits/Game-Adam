@@ -62,7 +62,7 @@
 <button id="copyCode">Salin kode</button><p id="netMessage">Belum tersambung.</p></details><button id="closeNet">Kembali</button></section>
 
 <style>body{background:#102437}#menu{background:linear-gradient(90deg,#071927dc,#12334540),linear-gradient(0deg,#0d253c70,transparent);text-shadow:0 2px 15px #08243e}#menu a{color:white}#menu h1{letter-spacing:.14em}#menu button{box-shadow:0 3px 25px #121c3460}#map{position:fixed;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);width:min(70vw,65vh);border:3px solid #fff;border-radius:16px}#reset{z-index:2}#menu{z-index:5}#coord{white-space:pre}#coord,#energy,footer,#settings{border:1px solid #ffffff33}#energy{top:13%}#coord{top:19%!important}#settings{top:13%}#aim{pointer-events:none}#menu small{font-weight:bold}@media(max-width:680px){#settings{top:auto;bottom:2%}#touch,#pad{bottom:10%}#coord{top:20%!important}#menu p{font-size:12px}footer{bottom:29%}}@media(max-height:500px){#menu{display:block}#menu[hidden]{display:none}#menu h1{font-size:30px}#energy,#settings{top:21%}#coord{top:32%!important}}</style>
-<style>.board{width:210px;box-sizing:border-box;background:#0b1826d9;border:1px solid #ffffff33;border-radius:10px;padding:9px 12px;font:12px system-ui;color:#e7edf5;text-align:left;text-shadow:none;pointer-events:none}
+<style>.board{width:250px;box-sizing:border-box;background:#0b1826d9;border:1px solid #ffffff33;border-radius:10px;padding:9px 12px;font:12px system-ui;color:#e7edf5;text-align:left;text-shadow:none;pointer-events:none}
 .board h3{margin:0 0 5px;font-size:11px;letter-spacing:1px;color:#ffdba2}.board p{margin:2px 0;font-size:11px;line-height:1.4;color:#b9c8d4}
 .board ol{list-style:none;margin:0;padding:0}.board li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
 .board span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board em{flex:none;font-style:normal;color:#9fb6c6}
@@ -72,7 +72,7 @@
 #side{position:fixed;right:3%;top:4%;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 #menu:not([hidden])~#side{display:none}#side #reset,#side #radioInfo,#side #netStatus{position:static}#side #reset,#side #settings{pointer-events:auto}
 @media(min-width:681px){#side #settings{position:static}}
-@media(max-width:680px){.board{width:142px;padding:6px 8px;font-size:10px}.board h3,.board p{font-size:9px}.board h3{letter-spacing:0}#menu .board{right:10px;top:10px}#notice{top:47%}}
+@media(max-width:680px){.board{width:142px;padding:6px 8px;font-size:10px}.board h3,.board p{font-size:9px}.board h3{letter-spacing:0}.board li{display:block;padding:1px 0}.board span,.board em{display:block}#menu .board p{font-size:9px}#menu .board{right:10px;top:10px}#notice{top:47%}}
 </style>
 <canvas id=map width=600 height=600 hidden></canvas><canvas id=forest></canvas>
 <script src=three.js></script><script>const can=document.getElementById('forest');window.onerror=()=>{if(window.taigaWorldReady)return;document.getElementById("menu").hidden=false;document.querySelector("#menu p").textContent="Grafis 3D belum tersedia. Aktifkan akselerasi grafis di browser untuk masuk hutan.";document.getElementById('start').innerText='Buka dataran uji';document.getElementById('start').onclick=()=>location.href='latihan.html'}</script>
@@ -326,6 +326,8 @@ const OPERATOR_UID='wM0uQWGVKrSA0QXOsG5fAeCR9843';
 const RANKS=[[0,'Watcher'],[1,'Scout'],[3,'Hunter'],[7,'Forest Kid'],[15,'Forest Military'],[30,'Chosen Duty']];
 const boardLimit=()=>innerWidth<=680||innerHeight<=500?4:8;
 const rankOf=(uid,wins)=>uid===OPERATOR_UID?'Operator':Number.isFinite(wins)?RANKS.findLast(r=>wins>=r[0])[1]:'';
+// "Scout (1)": the rank with the number of rescues. The operator always shows -1; the real count stays on the server.
+const rankLabel=(uid,wins)=>{const rank=rankOf(uid,wins);return rank&&rank+' ('+(uid===OPERATOR_UID?-1:wins)+')'};
 // The host plays under the id "host"; everyone else in a code room plays under their account id.
 const uidOf=id=>id==='host'?(isHost?account?.uid:room?.hostUid):id;
 const isOperator=id=>uidOf(id)===OPERATOR_UID;
@@ -360,9 +362,8 @@ function showBoard(){
   const list=document.createElement('ol');
   for(const r of rows){
    const li=document.createElement('li'),name=document.createElement('span'),rank=document.createElement('em');
-   name.textContent=r.name;rank.textContent=rankOf(r.uid,r.wins);
+   name.textContent=r.name;rank.textContent=rankLabel(r.uid,r.wins);
    li.classList.toggle('me',r.uid===account.uid);li.classList.toggle('operator',r.uid===OPERATOR_UID);
-   if(Number.isFinite(r.wins))li.title=r.wins+' evakuasi berhasil';
    li.append(name,rank);list.append(li);
   }
   box.append(list);
@@ -404,7 +405,7 @@ async function recordWin(){
  try{
   await fb.update(at('/'),{['stats/'+b.uid]:{wins,at:fb.serverTimestamp()},['online/'+b.uid]:{name:b.name,wins}});
   try{localStorage.setItem(key,round)}catch{}
-  if(roundFinished)get('endText').textContent+=' Evakuasi ke-'+wins+(rank!==before?'. Rank naik: '+rank+'!':' · Rank '+rank+'.');
+  if(roundFinished)get('endText').textContent+=(rank!==before?' Rank naik: ':' Rank: ')+rankLabel(b.uid,wins)+'.';
  }catch(e){console.warn('Evakuasi tidak tercatat',e)}
 }
 // Accounts and room codes. Firebase stores the account and introduces the two browsers;
