@@ -2,8 +2,8 @@
 (function(root){
 const cabins=root.TaigaCabins||require('./cabins.js'),beasts=root.TaigaBeasts||require('./scp-beasts.js');
 const blueWorld=root.TaigaBlue||require('./blue-world.js');
-const SLOT={fuse:1,cable:1,large:1,small:1,bandage:1,medkit:2,defib:3,lighter:1,wood:1,charcoal:1,uv:1,decoy:1,dynamite:1,key860:1};
-const LABEL={fuse:'Sekring',cable:'Kabel',large:'Baterai besar',small:'Baterai kecil',bandage:'Perban',medkit:'Medkit',defib:'Defibrillator',lighter:'Korek',wood:'Kayu kering',charcoal:'Kayu bekas',uv:'Senter UV',decoy:'Pemikat audio',dynamite:'Dynamite',key860:'Kunci biru'};
+const SLOT={fuse:1,cable:1,large:1,small:1,bandage:1,medkit:2,defib:3,lighter:1,wood:1,charcoal:1,uv:1,decoy:1,dynamite:1,key860:1,taco3943:1,chocolate643:1};
+const LABEL={fuse:'Sekring',cable:'Kabel',large:'Baterai besar',small:'Baterai kecil',bandage:'Perban',medkit:'Medkit',defib:'Defibrillator',lighter:'Korek',wood:'Kayu kering',charcoal:'Kayu bekas',uv:'Senter UV',decoy:'Pemikat audio',dynamite:'Dynamite',key860:'Kunci biru',taco3943:'SCP-3943 · Taco',chocolate643:'SCP-643 · Coklat'};
 const RADIO_SITE={x:-8,z:8};
 const NEED={fuse:3,cable:3,large:1},dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // Wendigo territory: after a quiet start it keeps moving its patrol to a ring around a player, never straight onto one.
@@ -29,7 +29,7 @@ function game(sites,seed=Date.now()>>>0){
  for(let site of cabinSites)for(let type of ['bandage','wood','small','decoy','lighter','uv','charcoal','dynamite'])spawn(type,site);
  for(let type of ['medkit','defib','large','decoy','lighter','wood','uv','dynamite'])spawn(type,sites[0]);
  world.enemies.push(wendigo());
- beasts.spawn(world);world.npc={x:14,z:13,trust:0};ensureCyborg(world);blue.ensureKey(world);world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
+ beasts.spawn(world);world.npc={x:14,z:13,trust:0};ensureCyborg(world);blue.ensureKey(world);ensureSpecialLoot(world);world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
 }
 function slots(p){return p.bag.reduce((n,i)=>n+(SLOT[i.type]||1),0)}
 function getItem(p){return p.bag[p.selected]||p.hand}
@@ -70,7 +70,7 @@ function reach(w,p){
  return best;
 }
 function useDoor(w,p,door){
- const state=blue.doors(w,p);if(!state[door.id]){state[door.id]=1;note(p,door.kind==='gate'?'Gerbang dibuka.':'Pintu dibuka.');return true}
+ const state=blue.doors(w,p);if(!state[door.id]&&portalDoor(w,p,door))return true;if(!state[door.id]){state[door.id]=1;note(p,door.kind==='gate'?'Gerbang dibuka.':'Pintu dibuka.');return true}
  const bodies=[...Object.values(w.players).filter(a=>blue.same(a,p)&&a.status!=='escaped'&&Math.abs((a.level||0)-door.level)<2),...(door.level?[]:threats(w,p))];
  if(bodies.some(a=>cabins.doorDistance(door,a)<.45)){note(p,'Pintu terhalang.');return false}
  delete state[door.id];note(p,door.kind==='gate'?'Gerbang ditutup.':'Pintu ditutup.');return true;
@@ -107,6 +107,7 @@ function action(w,id,key,arg,sites){
  if(key==='radio'){if(p.radioJam>0){note(p,'Radio terganggu oleh SCP-191. Tunggu '+Math.ceil(p.radioJam)+' detik.');return false}p.radio=!p.radio;p.radioTime=0;note(p,p.radio?'Radio aktif. Terus bergerak.':'Radio mati.');return true}
  if(key==='uv'){const i=p.bag.find(i=>i.type==='uv')||p.hand?.type==='uv'&&p.hand;if(!i){note(p,'Cari senter UV.');return false}p.uv=!p.uv;note(p,p.uv?'UV aktif.':'UV mati.');return true}
  if(key==='return'){
+  if(soloTrap(w)||w.soloDay?.stage==='armed'){note(p,'Keluar melalui pintu anomali. Tidak bisa kembali dengan R.');return false}
   if(Object.keys(w.players).length>1)return false;
   if(!p.blue&&(w.beasts||[]).some(e=>beasts.hostile(e)&&dist(e,p)<70)){p.returnAsk=0;note(p,'Kamu sedang diburu. Tidak bisa kembali ke tower.');return false}
   if(proximity(w,p)<PROWL.near){p.returnAsk=0;note(p,(p.blue?'Penjaga hutan biru':'Wendigo')+' terlalu dekat. Tidak bisa kembali ke tower.');return false}
@@ -116,11 +117,11 @@ function action(w,id,key,arg,sites){
  if(key==='drop'){drop(w,p);return true}
  if(key==='vanish')return beasts.vanish(w,p,note);
  if(key==='dialog'){if(typeof arg==='string'&&arg.startsWith('cyborg:'))return cyborgDialog(w,p,arg.slice(7));if(p.blue||dist(p,w.npc)>5)return false;w.npc.trust=clamp(w.npc.trust+(arg==='help'?1:-1),-3,3);p.trust=w.npc.trust;note(p,w.npc.trust>0?'NPC membantu: komponen sering ada di dekat kabin.': 'NPC menjauh, tidak mempercayaimu.');return true}
- if(key==='sleep'){if(!nearTower(p))return false;if(w.enemies.some(e=>dist(e,p)<45)){note(p,'Tidak bisa tidur: ancaman dekat.');return false}p.health=100;p.cold=0;p.heat=0;p.injury=false;p.bleed=0;note(p,'Pulih setelah istirahat.');w.checkpoint={installed:{...w.installed}};return true}
- if(key==='install'){if(!nearTower(p)){note(p,'Kembali ke tower untuk memasang komponen.');return false}let n=0;for(let i of [...p.bag,...(p.hand?[p.hand]:[])])if(NEED[i.type]&&w.installed[i.type]<NEED[i.type]){w.installed[i.type]++;remove(p,i);n++}
+ if(key==='sleep'){if(!nearTower(p))return false;if(sleepAttack(w,p))return false;if(w.enemies.some(e=>dist(e,p)<45)){note(p,'Tidak bisa tidur: ancaman dekat.');return false}p.health=100;p.cold=0;p.heat=0;p.injury=false;p.bleed=0;note(p,'Pulih setelah istirahat.');w.checkpoint={installed:{...w.installed}};return true}
+ if(key==='install'){if(soloTrap(w)){note(p,'Cari SCP-1983 untuk keluar dari DayBreak.');return false}if(!nearTower(p)){note(p,'Kembali ke tower untuk memasang komponen.');return false}let n=0;for(let i of [...p.bag,...(p.hand?[p.hand]:[])])if(NEED[i.type]&&w.installed[i.type]<NEED[i.type]){w.installed[i.type]++;remove(p,i);n++}
   if(n){note(p,n+' komponen terpasang.');if(Object.keys(NEED).every(k=>w.installed[k]===NEED[k])){w.phase='signal';w.signal=0;note(p,w.enemies.length?'Sinyal menyala! Jauhkan Wendigo dengan pemikat audio atau cahaya.':'Sinyal menyala! Tunggu bantuan datang.');}}else note(p,'Tidak ada komponen yang perlu dipasang.');return !!n}
  if(key==='interact'){
-  if(!p.blue&&w.phase==='evac'&&dist(p,w.evac)<5){p.status='escaped';note(p,'Berhasil dievakuasi!');return true}
+  if(!soloTrap(w)&&!p.blue&&w.phase==='evac'&&dist(p,w.evac)<5){p.status='escaped';note(p,'Berhasil dievakuasi!');return true}
   const down=Object.values(w.players).find(a=>a.id!==id&&blue.same(a,p)&&['down','dead'].includes(a.status)&&dist(a,p)<3);
   if(down){if(down.shock>0){down.status='alive';down.shock=0;down.health=40;return true}let i=p.bag.find(i=>i.type===(down.status==='dead'?'defib':'bandage'))||((p.hand?.type===(down.status==='dead'?'defib':'bandage'))?p.hand:null);
    if(i&&down.status==='dead'&&w.defibCharge>0){w.defibCharge--;down.status='alive';down.health=45;down.bleed=0;down.injury=false;note(p,'Teman dihidupkan kembali.');return true}if(i&&down.status==='down'){remove(p,i);down.status='alive';down.health=35;down.bleed=0;down.injury=false;note(p,'Teman ditolong.');return true}note(p,'Butuh '+(down.status==='dead'?'defibrillator terisi.':'perban.'));return false}
@@ -129,7 +130,7 @@ function action(w,id,key,arg,sites){
  }
  if(key==='use'){
   const i=getItem(p);if(!i){note(p,'Pilih barang terlebih dahulu.');return false}
-  if(i.type===blue.KEY)return blue.open(w,p);
+  if(i.type==='taco3943'||i.type==='chocolate643')return specialFood(w,p,i);if(i.type===blue.KEY){if(soloTrap(w)||w.soloDay?.stage==='armed'){note(p,'Kunci biru tidak dapat memotong jalur SCP-1983.');return false}return blue.open(w,p);}
   if(i.type==='bandage'){p.bleed=0;remove(p,i);note(p,'Pendarahan berhenti.');return true}
   if(i.type==='medkit'&&w.medCharges>0){w.medCharges--;p.health=100;p.injury=false;p.bleed=0;if(!w.medCharges)remove(p,i);note(p,'Darah pulih.');return true}
   if(i.type==='large'&&w.defibCharge<3&&p.bag.some(a=>a.type==='defib')){w.defibCharge=3;remove(p,i);note(p,'Defibrillator terisi.');return true}
@@ -143,17 +144,75 @@ function action(w,id,key,arg,sites){
  }
  return false;
 }
+// TAIGA original event adaptations. Separate from the regular SCP roster.
+const SOLO_DAY_TIME=300;
+function hashSpecial(v){v=Math.imul(v^(v>>>16),0x45d9f3b);v=Math.imul(v^(v>>>16),0x45d9f3b);return (v^(v>>>16))>>>0}
+function falseSite(){return cabins.sites.find(s=>s.type==='false')}
+function ensureSpecialLoot(w){
+ if(w.specialLoot)return;w.specialLoot=true;
+ const f=falseSite(),list=cabins.sites.filter(s=>['basic','basic2','lake','supply','armory'].includes(s.type)),r=rng(hashSpecial(w.seed^0x6433943));
+ function put(type,site){const spots=cabins.spots(site),free=spots.filter(q=>!w.items.some(i=>dist(i,q)<.3&&Math.abs((i.level||0)-q.level)<.3));const q=free[0]||spots.at(-1);w.items.push({id:'i'+w.nextId++,type,...q});}
+ put('taco3943',f);for(let n=0;n<3;n++){const i=Math.floor(r()*list.length);put('chocolate643',list.splice(i,1)[0]);}
+ w.falseKind=hashSpecial(w.seed^0x1983002)%2?'living':'doorway';
+}
+function specialFood(w,p,i){
+ if(i.type==='chocolate643'){remove(p,i);Object.assign(p,{health:100,cold:0,heat:0,bleed:0,injury:false,shock:0,radioJam:0,shadowDark:0,shadowSlow:0,tacoSlow:0});note(p,'SCP-643: darah penuh dan seluruh efek negatif dihapus.');return true;}
+ if(i.type!=='taco3943')return false;remove(p,i);const r=hashSpecial((w.seed^Math.imul((w.foodRoll=(w.foodRoll||0)+1),0x9e3779b9))>>>0)>>>30;
+ if(r===0){p.tacoBoost=30;note(p,'SCP-3943: lari 35% lebih cepat selama 30 detik.')}
+ else if(r===1){p.tacoSlow=30;note(p,'SCP-3943: diare · gerakan melambat 30 detik.')}
+ else if(r===2){p.health=Math.min(100,p.health+40);note(p,'SCP-3943: +40 darah.')}
+ else note(p,'SCP-3943: tidak terjadi apa-apa.');return true;
+}
+function soloTrap(w){return w.soloDay?.stage==='active'}
+function siteInside(p,site){return cabins.roomAt(p.x,p.z,p.level||0).site?.id===site?.id}
+function slam(w,p,site){for(const d of site.doors)delete blue.doors(w,p)[d.id];w.slamId=(w.slamId||0)+1;}
+function dayExitSite(w,entry){const candidates=cabins.sites.filter(s=>['basic','basic2','lake'].includes(s.type)&&s.id!==entry.id).sort((a,b)=>Math.hypot(a[0]-entry[0],a[1]-entry[1])-Math.hypot(b[0]-entry[0],b[1]-entry[1]));return candidates[hashSpecial(w.seed^0x1983)%Math.min(3,candidates.length)]}
+function portalTick(w,p){
+ if(p.status!=='alive'||p.blue)return;
+ const f=falseSite(),state=w.soloDay;
+ if(state?.stage==='active'){const exit=cabins.sites.find(s=>s.id===state.exit);if(siteInside(p,exit)){slam(w,p,exit);const saved=state.saved;finishEvent(w);Object.assign(w,saved);w.event=null;w.anomalies=[];w.eventCreatures=[];w.soloDay={stage:'escaped',entry:state.entry,exit:state.exit};slam(w,p,exit);note(p,'Pintu tertutup! Kamu kembali ke TAIGA asli. DayBreak berhasil dihindari.');}return;}
+ if(state||eventActive(w)||!siteInside(p,f))return;
+ if(w.falseKind==='living'&&Object.keys(w.players).length===1){slam(w,p,f);w.soloDay={stage:'armed',entry:f.id,exit:dayExitSite(w,f).id};note(p,'TOK! Pintu tertutup sendiri. Buka untuk keluar.');}
+ else if(w.falseKind==='doorway'&&!p.falseDoorUsed&&!p.falseDoorArmed){slam(w,p,f);p.falseDoorArmed=f.id;note(p,'TOK! Pintu SCP-1983 terkunci. Buka pintunya.');}
+}
+function portalDoor(w,p,door){
+ if(p.falseDoorArmed===door.site.id&&siteInside(p,door.site)){w.doors[door.id]=1;blue.enter(w,p,{x:door.x,z:door.z,level:door.level||p.level||0,yaw:p.yaw});blue.doors(w,p)[door.id]=1;p.falseDoorUsed=true;delete p.falseDoorArmed;return true;}
+ const a=w.soloDay;if(!a||a.stage!=='armed'||door.site.id!==a.entry||!siteInside(p,door.site)||Object.keys(w.players).length!==1)return false;
+ const saved={};for(const k of ['doors','items','fire','decoys','blasts','enemies','beasts','shots','portals'])saved[k]=JSON.parse(JSON.stringify(w[k]|| (k==='doors'?{}:[])));
+ w.soloDay={...a,stage:'active',saved};w.doors={...w.doors,[door.id]:1};w.items=[];w.fire=[];w.decoys=[];w.blasts=[];w.portals=[];w.shots=[];w.beasts=[];
+ startEvent(w,'daybreak',SOLO_DAY_TIME,2);w.event.soloTrap=true;note(p,'DAYBREAK · T-MINUS 05:00. Temukan pintu SCP-1983 sebelum waktu habis.');return true;
+}
+function failSoloDay(w,p){p.transformed=true;p.health=0;p.status='dead';finishEvent(w);w.soloDay={stage:'failed'};w.phase='lost';note(p,'Waktu DayBreak habis. Kamu berubah menjadi gumpalan daging.');}
+function eventMonsters(w,dt,alive,ev){
+ if(ev?.type!=='blackout'){w.eventCreatures=[];return;}
+ const list=w.eventCreatures??=[];const valid=alive.filter(p=>!p.blue&&p.status==='alive');
+ for(const p of valid)for(const [n,kind] of ['shadow','headlights','malo'].entries()){
+  if(list.some(a=>a.kind===kind&&a.owner===p.id))continue;const r=rng(hashSpecial(w.seed+ev.id*777+n*31+p.id.length));
+  for(let i=0;i<24;i++){const angle=r()*Math.PI*2,d=kind==='headlights'?15+r()*25:22+r()*28,x=clamp(p.x+Math.cos(angle)*d,-1480,1480),z=clamp(p.z+Math.sin(angle)*d,-1480,1480);if(!cabins.blocked(x,z,.6,w.doors,0,true)){list.push({id:'b'+ev.id+p.id+kind,kind,owner:p.id,x,z,angle:0,speed:0,attack:0,mode:kind==='headlights'?'sit':'hunt'});break;}}
+ }
+ for(const a of list){a.attack=Math.max(0,(a.attack||0)-dt);if(a.kind==='sleeper'){a.life-=dt;continue}
+  const p=valid.find(q=>q.id===a.owner);if(!p){a.speed=0;continue}
+  const d=dist(a,p),flash=p.flashlight&&inBeam(p,a,20,.79)&&!apart(w,p,a);
+  if(a.kind==='headlights'&&a.mode==='sit'){a.speed=0;if(d<12&&!apart(w,p,a))a.mode='hunt';else continue;}
+  let q=p,speed=a.kind==='shadow'?3.7:a.kind==='headlights'?7.6:6.1;
+  if(a.kind==='shadow'&&flash){a.mode='flee';q={x:a.x+(a.x-p.x)/(d||1)*35,z:a.z+(a.z-p.z)/(d||1)*35};speed=6;}else a.mode='hunt';
+  const path=cabins.route(a,q,w.doors),dx=path.x-a.x,dz=path.z-a.z,l=Math.hypot(dx,dz);if(l>.4){const n=Math.min(l,dt*speed);cabins.step(a,dx/l*n,dz/l*n,w.doors,.32);a.x=clamp(a.x,-1490,1490);a.z=clamp(a.z,-1490,1490);a.angle=Math.atan2(-dx,-dz);a.speed=speed}else a.speed=0;
+  if(!p.god&&a.mode==='hunt'&&a.attack===0&&dist(a,p)<2.1&&!apart(w,a,p,p.level||0)&&(p.level||0)<3){a.attack=5;if(a.kind==='shadow'){p.shadowDark=p.shadowSlow=5;note(p,'Following Shadow: penglihatan gelap dan gerakan lambat.');}else{p.health=Math.max(0,p.health-(a.kind==='headlights'?18:22));note(p,a.kind==='malo'?'MalO menyerang!':'SCP-745 menyerang!');if(p.health===0){p.status='down';p.downTime=0}}}
+ }
+ w.eventCreatures=list.filter(a=>a.kind!=='sleeper'||a.life>0);
+}
+function sleepAttack(w,p){const ev=eventFor(w,p);if(ev?.type!=='blackout')return false;ev.sleeperHit??={};if(ev.sleeperHit[p.id])return false;ev.sleeperHit[p.id]=true;const list=w.eventCreatures??=[];list.push({id:'sleep'+ev.id+p.id,kind:'sleeper',owner:p.id,x:p.x-Math.sin(p.yaw)*1.7,z:p.z-Math.cos(p.yaw)*1.7,angle:p.yaw+Math.PI,level:p.level||0,mode:'hunt',attack:1,life:2.8,speed:0});if(!p.god){p.health=Math.max(0,p.health-22);if(!p.health){p.status='down';p.downTime=0}}note(p,'SCP-966 menyerang sekali saat kamu mencoba tidur!');return true;}
 // A single, host-authoritative event per room. The state travels with the normal session snapshot.
 const EVENTS={blizzard:'Blizzard',blackout:'Blackout',bloodmoon:'Blood Moon',radio:'Radio Interference',cold:'Extreme Cold',heat:'Heat Wave',storm:'ThunderStorm',daybreak:'DayBreak'};
 const DAY_SAFE=18;
 function eventActive(w){return w.event&&Object.hasOwn(EVENTS,w.event.type)&&w.event.left>0?w.event:null}
 function isDaybreak(w){return eventActive(w)?.type==='daybreak'}
 function daySafe(w,p){return !p.blue&&isDaybreak(w)&&w.enemies.some(e=>dist(e,p)<DAY_SAFE&&Math.abs(p.level||0)<4&&!apart(w,e,p,p.level||0))}
-function finishEvent(w){const prev=w.event;if(!prev)return false;if(prev.type==='daybreak'){w.anomalies=[];if(prev.tempWendigo)w.enemies=w.enemies.filter(e=>!e.eventOnly);for(const e of w.enemies){e.mode='patrol';e.interest=0;e.fear=0;e.callLeft=0;e.ambushLeft=0;e.cooldown=3;e.prowl=PROWL.rest;}}w.event=null;for(const p of Object.values(w.players))note(p,(EVENTS[prev.type]||'Global Event')+' berakhir.');return true}
+function finishEvent(w){const prev=w.event;if(!prev)return false;if(prev.type==='daybreak'){w.anomalies=[];if(prev.tempWendigo)w.enemies=w.enemies.filter(e=>!e.eventOnly);for(const e of w.enemies){e.mode='patrol';e.interest=0;e.fear=0;e.callLeft=0;e.ambushLeft=0;e.cooldown=3;e.prowl=PROWL.rest;}}w.event=null;w.eventCreatures=[];for(const p of Object.values(w.players))note(p,(EVENTS[prev.type]||'Global Event')+' berakhir.');return true}
 function startEvent(w,kind,duration,intensity){if(!Object.hasOwn(EVENTS,kind))return false;
  if(w.event)finishEvent(w);
  const n=Number(duration),m=Number(intensity);w.event={type:kind,left:clamp(Number.isFinite(n)?Math.round(n):120,15,600),intensity:clamp(Number.isFinite(m)?Math.round(m):2,1,3),id:(w.eventSerial=(w.eventSerial||0)+1),spawnIn:0,spawnCount:0,age:0};
- w.anomalies=[];
+ w.anomalies=[];w.eventCreatures=[];
  if(kind==='daybreak'&&!w.enemies.length){const p=Object.values(w.players).find(p=>p.status==='alive')||{x:0,z:0};const e=wendigo();let x=clamp(p.x+45,-1450,1450),z=clamp(p.z+20,-1450,1450);for(let k=0;k<12&&cabins.blocked(x,z,.8,w.doors,0,false);k++){x=clamp(x+5,-1450,1450);z=clamp(z+5,-1450,1450)}w.enemies=[Object.assign(e,{x,z,homeX:x,homeZ:z,eventOnly:true})];w.event.tempWendigo=true;}
  for(const p of Object.values(w.players))note(p,'GLOBAL EVENT: '+EVENTS[kind]+(kind==='daybreak'?' · Dekati Wendigo untuk perlindungan.':''));return true;
 }
@@ -168,7 +227,7 @@ function stepDaybreak(w,dt,alive,e){
    for(let i=0;i<18;i++){
     const p=alive[Math.floor(r()*alive.length)],angle=r()*Math.PI*2,range=24+r()*55,x=clamp(p.x+Math.cos(angle)*range,-1480,1480),z=clamp(p.z+Math.sin(angle)*range,-1480,1480),q={x,z};
     if(alive.some(a=>dist(a,q)<20)||w.enemies.some(a=>dist(a,q)<DAY_SAFE+5)||cabins.blocked(x,z,.65,w.doors,0,true))continue;
-    w.anomalies.push({id:'a'+e.id+'-'+e.spawnCount,x,z,angle:0,speed:0,attack:0});break;
+    w.anomalies.push({id:'a'+e.id+'-'+e.spawnCount,kind:['melting','scp939','twoface'][(e.spawnCount-1)%3],x,z,angle:0,speed:0,attack:0});break;
    }
   }
  }
@@ -178,7 +237,7 @@ function stepDaybreak(w,dt,alive,e){
   let q=target;
   if(guard){const d=dist(a,guard)||1;q={x:a.x+(a.x-guard.x)/d*26,z:a.z+(a.z-guard.z)/d*26};}
   if(!q){a.speed=0;continue}
-  const path=cabins.route(a,q,w.doors),dx=path.x-a.x,dz=path.z-a.z,d=Math.hypot(dx,dz),speed=3.6+.65*e.intensity;
+  const path=cabins.route(a,q,w.doors),dx=path.x-a.x,dz=path.z-a.z,d=Math.hypot(dx,dz),speed=(a.kind==='scp939'?5.1:a.kind==='twoface'?4.2:3.6)+.65*e.intensity;
   if(d>.4){a.angle=Math.atan2(-dx,-dz);const step=Math.min(d,dt*speed);cabins.step(a,dx/d*step,dz/d*step,w.doors,.38);a.x=clamp(a.x,-1490,1490);a.z=clamp(a.z,-1490,1490);a.speed=speed}else a.speed=0;
   if(!guard&&target&&target.status==='alive'&&!daySafe(w,target)&&!target.god&&(target.level||0)<3&&dist(a,target)<2.2&&!apart(w,a,target,target.level||0)&&a.attack===0){target.health=Math.max(0,target.health-(8+4*e.intensity));a.attack=2.2;note(target,'DayBreak: anomali mendekat!');if(!target.health){target.status='down';target.downTime=0}}
  }
@@ -186,7 +245,7 @@ function stepDaybreak(w,dt,alive,e){
 // Operator powers. The caller has already checked who is asking; places arrive as free standing spots.
 function admin(w,id,key,arg){
  const p=w.players[id];if(!p||w.phase==='won'||w.phase==='lost')return false;
- if(key==='eventStart')return startEvent(w,arg?.type,arg?.duration,arg?.intensity);if(key==='eventStop')return finishEvent(w);
+ if(['eventStart','eventStop'].includes(key)&&soloTrap(w)){note(p,'DayBreak solo hanya bisa diakhiri melalui SCP-1983.');return false}if(key==='eventStart')return startEvent(w,arg?.type,arg?.duration,arg?.intensity);if(key==='eventStop')return finishEvent(w);
  const t=w.players[arg?.id]||p,who=t===p?'Kamu':t.name||'Pemain';
  const warp=(a,to)=>{blue.leave(w,a);Object.assign(a,{x:clamp(to.x,-1490,1490),z:clamp(to.z,-1490,1490),level:to.level||0,hidden:false,warp:(a.warp||0)+1})};
  const heal=a=>{Object.assign(a,{health:100,cold:0,heat:0,bleed:0,injury:false,shock:0,downTime:0});if(a.status!=='alive'){a.status='alive';if(a.flying)a.flying=false}};
@@ -215,11 +274,11 @@ function admin(w,id,key,arg){
  return false;
 }
 function tick(w,dt,sites){
- if(w.phase==='won'||w.phase==='lost')return;ensureCyborg(w);blue.ensureKey(w);w.elapsed+=dt;let ev=eventActive(w);if(ev){ev.age=(ev.age||0)+dt;ev.left=Math.max(0,ev.left-dt);if(ev.left===0){finishEvent(w);ev=null}}else if(w.event)finishEvent(w);
+ if(w.phase==='won'||w.phase==='lost')return;ensureCyborg(w);blue.ensureKey(w);ensureSpecialLoot(w);w.elapsed+=dt;let ev=eventActive(w);if(ev){ev.age=(ev.age||0)+dt;ev.left=Math.max(0,ev.left-dt);if(ev.left===0){if(ev.soloTrap&&soloTrap(w)){failSoloDay(w,Object.values(w.players)[0]);return}finishEvent(w);ev=null}}else if(w.event)finishEvent(w);
  w.blasts=w.blasts.filter(f=>(f.life-=dt)>0);w.fire=w.fire.filter(f=>(f.life-=dt)>0);w.decoys=w.decoys.filter(f=>(f.life-=dt)>0);
  const players=Object.values(w.players),alive=players.filter(p=>p.status==='alive');
  for(const p of players){
-  p.radioJam=Math.max(0,(p.radioJam||0)-dt);
+  for(const k of ['radioJam','tacoBoost','tacoSlow','shadowDark','shadowSlow'])p[k]=Math.max(0,(p[k]||0)-dt);
   if(p.flying&&p.status!=='alive'){p.flying=false;p.level=0;p.warp=(p.warp||0)+1}
   if(p.status==='down'){p.downTime+=dt;if(p.shock>0){p.shock-=dt;if(p.shock<=0){p.status='alive';p.health=40}}else if(p.downTime>45)p.status='dead';continue}
   if(p.status!=='alive'){p.lighterId=null;continue;}
@@ -295,9 +354,10 @@ function tick(w,dt,sites){
   }
   for(const p of candidates)if(p.status==='alive'&&!p.god&&dist(e,p)<2.55&&e.cooldown===0&&e.fear<=0&&(!p.hidden||p.heat>70||p.radio)&&!apart(w,e,p)){p.health-=30;p.bleed=45;p.injury=true;e.cooldown=ev?.type==='bloodmoon'?Math.max(1,2.7-.35*ev.intensity):2.7;e.attack=.46;note(p,e.name+' menyerang!');if(p.health<=0){p.health=0;p.status='down';p.downTime=0;}}
  }
- if(ev?.type==='daybreak')stepDaybreak(w,dt,alive,ev);
+ if(ev?.type==='daybreak')stepDaybreak(w,dt,alive,ev);eventMonsters(w,dt,alive,ev);
  beasts.step(w,dt,alive,{note,senseRange,inBeam,eventActive});
- blue.tick(w,dt);
+ if(!soloTrap(w))blue.tick(w,dt);for(const p of players)portalTick(w,p);ev=eventActive(w);
+ if(soloTrap(w)){const p=players[0];if(p.status!=='alive'){p.health=0;p.status='dead';finishEvent(w);w.soloDay={stage:'failed'};w.phase='lost';note(p,'Kamu kalah di DayBreak.');}return;}
  if(w.phase==='signal'){let e=w.enemies[0];if(ev?.type==='daybreak'||!e||dist(e,RADIO_SITE)>30)w.signal+=dt;else w.signal=Math.max(0,w.signal-dt*.2);if(w.signal>=30){w.signal=30;w.phase='evac';for(const p of alive)note(p,'Bantuan tiba! Lari ke kendaraan evakuasi.');}}
  if(w.phase==='evac'){w.evacTime=Math.max(0,w.evacTime-dt);if(w.evacTime===0)for(const p of players)if(p.status!=='escaped')p.status='dead'}
  if(players.every(p=>['escaped','dead'].includes(p.status)))w.phase=players.some(p=>p.status==='escaped')?'won':'lost';
@@ -310,9 +370,10 @@ function tick(w,dt,sites){
   note(p,'Kamu tumbang dan terbangun di tower. '+lost+(cut?' Sinyal terputus, ulangi dari awal.':''));}
  if(w.grave&&players.some(p=>p.status==='alive'&&!p.blue&&dist(p,w.grave)<4))w.grave=null;
 }
-const api={game,person,addPlayer,action,admin,tick,slots,SLOT,LABEL,NEED,dist,nearTower,nearCover,reach,getItem,litLighter,interference,screenStatic,proximity,warningStrength,inBeam,senseRange,ensureCyborg,cyborgMood,cyborgNear,EVENTS,eventActive,eventFor,daySafe,DAY_SAFE,threats,sameWorld:blue.same,doorsFor:blue.doors,blueRealm:blue.realm};
+const api={game,person,addPlayer,action,admin,tick,slots,SLOT,LABEL,NEED,dist,nearTower,nearCover,reach,getItem,litLighter,interference,screenStatic,proximity,warningStrength,inBeam,senseRange,ensureCyborg,cyborgMood,cyborgNear,EVENTS,eventActive,eventFor,daySafe,DAY_SAFE,threats,sameWorld:blue.same,doorsFor:blue.doors,blueRealm:blue.realm,soloTrap,SOLO_DAY_TIME};
 if(typeof module!=='undefined')module.exports=api;else root.TaigaCore=api;
 })(typeof window!=='undefined'?window:globalThis);
+
 
 
 

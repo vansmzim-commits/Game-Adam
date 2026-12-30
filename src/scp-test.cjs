@@ -1,15 +1,15 @@
 const assert=require('node:assert/strict'),c=require('./survival-core.js'),b=require('./scp-beasts.js'),{sites,blocked}=require('./cabins.js');
 const quiet=(seed=5)=>{const w=c.game(sites,seed),p=w.players.host;w.enemies=[];w.beasts=[];Object.assign(p,{x:900,z:900,yaw:0});return {w,p}};
 const run=(w,sec,each)=>{for(let i=0;i<sec*10;i++){for(const p of Object.values(w.players))p.cold=0;c.tick(w,.1,sites);if(each&&each()===false)break}};
-const call=(w,type)=>{assert(c.admin(w,'host','summon',{type}));const e=w.beasts.findLast(e=>e.type===type);e.free=false;return e};
+const call=(w,type)=>{assert(c.admin(w,'host','summon',{type}));const e=w.beasts.findLast(e=>e.type===type);e.free=type==='sleeper';return e};
 // Setup: one of each, clear of walls and the tower, and loot stays where the seed puts it.
-let gap=Infinity;for(let s=1;s<=60;s++){const w=c.game(sites,s);assert.deepEqual(w.beasts.map(e=>e.type),['sheriff','sheriff','sheriff','sheriff','bigfoot','mimic','sleeper']);assert.equal(new Set(w.beasts.map(e=>e.id)).size,7);
+let gap=Infinity;for(let s=1;s<=60;s++){const w=c.game(sites,s);assert.deepEqual(w.beasts.map(e=>e.type),['sheriff','sheriff','sheriff','sheriff','bigfoot','mimic']);assert.equal(new Set(w.beasts.map(e=>e.id)).size,6);
  const all=w.beasts.slice(0,4);assert.equal(new Set(all.map(e=>e.site)).size,4,'four different cabins');for(const e of all){assert(!blocked(e.x,e.z,.6,{},0,true));assert(Math.hypot(e.x,e.z)>120);for(const o of all)if(o!==e)gap=Math.min(gap,c.dist(e,o))}}
 assert(gap>250,'spread out: '+gap);console.log('PASS four sheriffs per round, closest pair',Math.round(gap),'m')
-{const w=JSON.parse(JSON.stringify(c.game(sites,3)));delete w.beasts;c.tick(w,.1,sites);assert.equal(w.beasts.length,7,'old saves get them')}
+{const w=JSON.parse(JSON.stringify(c.game(sites,3)));delete w.beasts;c.tick(w,.1,sites);assert.equal(w.beasts.length,6,'old saves get them')}
 // A 16.6 save (one sheriff, no ids) is topped up once; a sheriff who was killed stays dead.
 {const old=()=>{const w=JSON.parse(JSON.stringify(c.game(sites,3)));delete w.beastCount;w.beasts=w.beasts.slice(3);for(const e of w.beasts)delete e.id;return w},count=w=>w.beasts.filter(e=>e.type==='sheriff').length;
- let w=old();for(let i=0;i<5;i++)c.tick(w,.1,sites);assert.equal(count(w),4);assert.equal(new Set(w.beasts.map(e=>e.id)).size,7);assert.equal(new Set(w.beasts.filter(e=>e.site).map(e=>e.site)).size,4);
+ let w=old();for(let i=0;i<5;i++)c.tick(w,.1,sites);assert.equal(count(w),4);assert.equal(new Set(w.beasts.map(e=>e.id)).size,6);assert.equal(new Set(w.beasts.filter(e=>e.site).map(e=>e.site)).size,4);
  w=old();w.beasts.shift();c.tick(w,.1,sites);assert.equal(count(w),0)}
 // Summoning adds one to the four, dynamite kills only those nearby, a solo death moves only the near one to a free cabin.
 {const w=c.game(sites,5),p=w.players.host,n=()=>w.beasts.filter(e=>e.type==='sheriff').length;w.enemies=[];Object.assign(p,{x:900,z:900,yaw:0});
@@ -60,3 +60,4 @@ function mission(seed,on){
 {const n=Number(process.argv[2]||12),sum=on=>{const r=Array.from({length:n},(_,i)=>mission(i+1,on)),met={};for(const m of r.flatMap(r=>r.met))met[m]=(met[m]||0)+1;return {won:r.filter(r=>r.won).length+'/'+n,minutes:+(r.reduce((a,r)=>a+r.t,0)/n/60).toFixed(1),deaths:+(r.reduce((a,r)=>a+r.deaths,0)/n).toFixed(2),met}};
  const before=sum(false),after=sum(true);console.log('without',JSON.stringify(before),'\nwith   ',JSON.stringify(after));assert.equal(after.won,n+'/'+n,'every round can still be finished')}
 console.log('PASS: rounds with every SCP can be finished');
+

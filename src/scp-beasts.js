@@ -32,7 +32,7 @@ function make(w,type){
  if(type==='mimic')return Object.assign(e,{mode:'hidden',wait:150,hunt:0,stay:0,guise:null});
  return Object.assign(e,{mode:'hidden',wait:120,itemId:null,level:0,left:0,hold:0});
 }
-function spawn(w){w.beastRoll=0;w.beasts=[];for(const t of Object.keys(NAME))for(let i=0;i<(t==='sheriff'?SHERIFFS:1);i++)w.beasts.push(make(w,t));w.shots=[]}
+function spawn(w){w.beastRoll=0;w.beasts=[];for(const t of Object.keys(NAME).filter(t=>t!=='sleeper'))for(let i=0;i<(t==='sheriff'?SHERIFFS:1);i++)w.beasts.push(make(w,t));w.shots=[]}
 // Rounds saved in 16.6 had a single sheriff and no ids. One that is already dead stays dead.
 function upgrade(w){
  if(w.beasts.some(e=>e.type==='sheriff'))for(let i=1;i<SHERIFFS;i++)w.beasts.push(make(w,'sheriff'));
@@ -44,7 +44,7 @@ const curseNear=(w,p)=>(p.blue?[]:w.beasts||[]).find(e=>e.type==='sleeper'&&e.mo
 
 // ctx: note, senseRange, inBeam, eventActive from the core.
 function step(w,dt,alive,ctx){
- if(!w.beasts)spawn(w);else if(w.beasts.some(e=>!e.id))upgrade(w);
+ if(!w.beasts)spawn(w);else if(w.beasts.some(e=>!e.id))upgrade(w);w.beasts=w.beasts.filter(e=>e.type!=='sleeper'||e.free);
  w.shots=(w.shots||[]).filter(s=>(s.life-=dt)>0);
  const ev=ctx.eventActive(w);
  // DayBreak has its own creatures; these wait it out.
@@ -214,3 +214,4 @@ function slay(w,type){const n=(w.beasts||[]).length;w.beasts=(w.beasts||[]).filt
 const api={NAME,TITLE,SAFE,SHERIFFS,SHERIFF,BIGFOOT,MIMIC,SLEEPER,spawn,step,hostile,cursed,curseNear,vanish,blast,retreat,summon,slay};
 root.TaigaBeasts=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
+

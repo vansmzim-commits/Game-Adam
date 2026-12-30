@@ -34,6 +34,8 @@ for(let k=0;k<8;k++){const u=k*Math.PI/4,o=b(a,k%2?navy:edge,Math.cos(u)*.085-.2
 cy(a,edge,-.105,0,0,.03,.03).rotation.z=Math.PI/2;rod(a,navy,[-.11,0,0],[.27,0,0],.019);b(a,edge,.17,-.045,0,.034,.075,.024);b(a,navy,.215,-.035,0,.028,.055,.024);b(a,edge,.255,-.05,0,.03,.085,.024);
 a.rotation.x=-Math.PI/2+.25;a.position.y=.06;break;}
 // A leaning stone doorway frame; the renderer adds the moving light inside it.
+case 'taco3943':{const shell=m(0xd8a341),green=m(0x526d32),meat=m(0x683c26);for(let j=0;j<12;j++){const a=Math.PI*j/11;const o=b(g,shell,0,.19-Math.sin(a)*.13,Math.cos(a)*.13,.48,.05,.055);o.rotation.x=a-Math.PI/2;}for(let j=0;j<14;j++){const x=(j%7-3)*.06;mesh(g,ico,j%3===0?green:j%3===1?meat:red,x,.17+.04*Math.sin(j),j<7?.04:-.04,.05,.06,.05);}break;}
+case 'chocolate643':{cy(g,m(0x8e6e52),0,.17,0,.12,.31);for(let j=0;j<7;j++){let o=b(g,m(0x503024),Math.sin(j*2.4)*.068,.11+j*.025,Math.cos(j*2.4)*.065,.082,.06,.07);o.rotation.y=j;}cy(g,m(0xa89779,.3),0,.34,0,.129,.055);b(g,off,0,.18,-.124,.145,.095,.008);b(g,m(0x5a3220),0,.18,-.13,.08,.042,.006);break;}
 case 'portal':{const rock=m(0x2a3f63),lit=m(0x4f8dff,.2,0x2f6dff);for(let k=0;k<18;k++){const u=k*Math.PI/9,r=1.18+(k%3)*.035,o=mesh(g,ico,k%3===1?lit:rock,Math.cos(u)*r,1.32+Math.sin(u)*r*1.08,0,.2+(k%2)*.05,.16,.15);o.rotation.set(k,u,k*.7)}
 mesh(g,new T.CircleGeometry(1.1,24),new T.MeshBasicMaterial({color:0x2f7dff,transparent:true,opacity:.62,side:T.DoubleSide,depthWrite:false}),0,1.32,0,1,1.08,1).name='veil';break;}
 case 'generator':b(g,olive,0,.45,0,1.35,.78,.72);for(let x of [-.78,.78])for(let z of [-.43,.43])rod(g,black,[x,0,z],[x,.98,z],.045);for(let y of [.05,.98]){for(let z of [-.43,.43])rod(g,black,[-.78,y,z],[.78,y,z],.045);for(let x of [-.78,.78])rod(g,black,[x,y,-.43],[x,y,.43],.045)}b(g,black,.32,.61,-.368,.49,.42,.07);b(g,screen,.28,.71,-.411,.26,.115,.025);for(let j=0;j<5;j++)b(g,black,-.32,.25+j*.10,-.38,.44,.035,.03);for(let j=0;j<3;j++)b(g,steel,.20+j*.11,.50,-.415,.06,.06,.025);handle(g,black,.5,.99,0);break;
@@ -41,7 +43,8 @@ case 'evac':b(g,olive,0,.82,0,2.1,.87,4.0);b(g,olive,0,1.45,.46,2.05,.65,2.5);b(
 }
 return g;
 }
-return {model(type){if(!cache[type])cache[type]=build(type);return cache[type].clone(true)},types:['fuse','cable','large','small','bandage','medkit','defib','lighter','wood','charcoal','uv','flashlight','radio','decoy','dynamite','key860','portal','generator','evac']};
+return {model(type){if(!cache[type])cache[type]=build(type);return cache[type].clone(true)},types:['fuse','cable','large','small','bandage','medkit','defib','lighter','wood','charcoal','uv','flashlight','radio','decoy','dynamite','key860','taco3943','chocolate643','portal','generator','evac']};
 }
 root.TaigaProps={create};if(typeof module!=='undefined')module.exports={create};
 })(typeof window!=='undefined'?window:globalThis);
+

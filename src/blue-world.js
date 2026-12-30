@@ -103,7 +103,8 @@ function create({cabins,dist,clamp,rng,note,inBeam,litLighter,blast}){
    if(here)leave(w,p,'Kamu kembali ke dunia asal.');else enter(w,p,gate);
   }
  }
- return {KEY,same,realm,doors,ensureKey,open,leave,explode,tick};
+ return {KEY,same,realm,doors,ensureKey,open,enter,leave,explode,tick};
 }
 const api={create};if(typeof module!=='undefined')module.exports=api;else root.TaigaBlue=api;
 })(typeof window!=='undefined'?window:globalThis);
+

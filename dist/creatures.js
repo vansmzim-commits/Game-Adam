@@ -258,10 +258,34 @@ function create(T){
    tail.forEach((s,i)=>{s.rotation.y=Math.sin(t*3-i*.6)*.16;s.rotation.x=i?-.10:.42});
   }};
  }
- return {guardian,wendigo,scout,cyborg,anomaly,sheriff,bigfoot,fox,models:[wendigo,scout,cyborg]};
+ // Distinct original event silhouettes, sharing a procedural articulated skeleton.
+ function eventBody(kind){
+  const g=new T.Group(),shadow=kind==='shadow',sleep=kind==='sleeper',malo=kind==='malo',lights=kind==='headlights',two=kind==='twoface';
+  const skin=mat(shadow?0x090910:sleep?0x96969a:malo?0x26252a:lights?0x484944:0x7f302d,shadow?{transparent:true,opacity:.58,depthWrite:false}:sleep?{transparent:true,opacity:.66,depthWrite:false}:{});
+  const dark=mat(shadow?0x050508:malo?0x17171a:0x382321,shadow?{transparent:true,opacity:.42,depthWrite:false}:{});
+  const pale=mat(malo?0xbab3a1:0xb08a7f),eye=mat(lights?0xffffc2:0xd9d1c9,{emissive:lights?0xffffaa:0x4a3535,emissiveIntensity:lights?5:1});
+  const body=group(g,0,1.14,0),head=group(body,0,.92,0),legs=[],arms=[];
+  mesh(body,round,skin,[0,.4,0],[.26,.53,.19]);mesh(body,ico,dark,[0,.02,0],[.25,.19,.17]);
+  for(let i=0;i<6;i++)mesh(body,ico,i%2?skin:dark,[0,.17+i*.105,-.14],[.22-i*.009,.055,.09]);
+  if(lights){for(let s of [-1,1]){mesh(head,round,dark,[s*.15,0,0],[.15,.19,.16]);mesh(head,round,eye,[s*.15,.015,-.12],[.115,.13,.065]);}}
+  else if(two){for(let s of [-1,1]){mesh(head,round,skin,[s*.13,.04,0],[.16,.23,.15]);for(let j of [-1,1])mesh(head,ico,dark,[s*.13+j*.053,.075,-.135],[.035,.036,.025]);mesh(head,ico,dark,[s*.13,-.06,-.14],[.067,.025,.02]);}}
+  else {mesh(head,round,malo?pale:skin,[0,0,0],[.16,.22,.15]);if(malo){rod(head,[0,-.03,-.06],[0,-.09,-.29],.11,.055,pale,6);for(let s of [-1,1]){shard(head,[s*.12,.1,0],[s*.18,.34,.04],.07,dark);mesh(head,ico,dark,[s*.065,.05,-.135],[.052,.048,.03]);}}else for(let s of [-1,1])mesh(head,ico,shadow?eye:dark,[s*.065,.025,-.13],[.026,.045,.018]);}
+  for(let s of [-1,1]){
+   const hip=group(g,s*.13,1.12,0),knee=group(hip,0,-.53,0),shoulder=group(body,s*.28,.72,0),elbow=group(shoulder,s*.03,-.52,0);
+   if(shadow){shard(hip,[0,0,0],[s*.12,-.9,0],.13,skin);}else {rod(hip,[0,0,0],[0,-.53,0],.11,.065,skin);rod(knee,[0,0,0],[0,-.49,0],.07,.04,dark);mesh(knee,ico,skin,[0,-.51,-.065],[.08,.05,.14]);}
+   rod(shoulder,[0,0,0],[s*.03,-.52,0],.09,.045,skin);rod(elbow,[0,0,0],[0,-.48,0],.05,.025,skin);for(let j=0;j<3;j++)shard(elbow,[(j-1)*.045,-.45,0],[(j-1)*.06,-.6,-.05],.022,dark);
+   legs.push({hip,knee,s});arms.push({shoulder,elbow,s});
+  }
+  g.scale.setScalar(lights?1.35:sleep?1.05:two?1.17:1);
+  return {g,animate(t,speed=0,mode='hunt',attack=0){const f=Math.min(1,speed/4),q=t*9,hit=attack>0?Math.sin(Math.min(1,attack)*Math.PI):0,sit=mode==='sit';body.position.y= sit?.58:1.14+(shadow?.25+Math.sin(t*2)*.12:Math.abs(Math.sin(q))*.035*f);body.rotation.x=sit?.25:-.17*f;head.rotation.y=Math.sin(t*1.8)*.16;for(const l of legs){l.hip.position.y=sit?.58:1.12+(shadow?.25:0);l.hip.rotation.x=sit?-1.25:Math.sin(q+l.s*Math.PI/2)*.64*f;l.knee.rotation.x=sit?1.4:Math.max(0,-Math.sin(q+l.s*Math.PI/2))*.55*f}for(const a of arms){a.shoulder.rotation.x=sit?-.3:Math.sin(q-a.s*Math.PI/2)*.65*f+hit*1.4;a.shoulder.rotation.z=a.s*.11;a.elbow.rotation.x=sit?-.8:hit*.45}}};
+ }
+ function bloodHunter(){const g=new T.Group(),body=group(g,0,1.22,0),legs=[],red=mat(0x9c2b27),shade=mat(0x55211e),ivory=mat(0xb9a08c);mesh(body,round,red,[0,.14,0],[.42,.53,1.16]);for(let j=0;j<9;j++)shard(body,[0,.48,-.83+j*.21],[0,.72,-.83+j*.21],.11,shade);const head=group(body,0,.15,-1.1);mesh(head,round,red,[0,0,-.25],[.28,.27,.53]);mesh(head,round,shade,[0,-.19,-.27],[.23,.10,.45]);for(let i=0;i<8;i++)for(let s of [-1,1])shard(head,[s*.16,-.13,-.05-i*.074],[s*.14,-.22,-.04-i*.074],.025,ivory);for(let s of [-1,1])for(let z of [-.8,.67]){const hip=group(g,s*.32,1.24,z),knee=group(hip,s*.05,-.64,.15);rod(hip,[0,0,0],[s*.05,-.64,.15],.17,.09,red);rod(knee,[0,0,0],[0,-.53,-.16],.095,.06,shade);mesh(knee,ico,red,[0,-.56,-.24],[.13,.07,.22]);legs.push({hip,knee,s,z})}g.scale.setScalar(1.35);return {g,animate(t,speed=0,mode,attack=0){const f=Math.min(1,speed/3);body.rotation.x=Math.sin(t*8)*.07*f;head.rotation.x=-.1+Math.sin(t*5)*.075+attack*.14;for(const l of legs){const q=Math.sin(t*9+(l.s>0?Math.PI:0)+(l.z>0?Math.PI:0));l.hip.rotation.x=q*.65*f;l.knee.rotation.x=Math.max(0,-q)*.85*f}}}}
+ function fleshLump(){const g=new T.Group(),red=mat(0x652a25),dark=mat(0x391a18);for(let i=0;i<17;i++){const a=i*2.4,r=.43*Math.sqrt(i/17);mesh(g,round,i%3?red:dark,[Math.sin(a)*r,.16+.11*Math.sin(i*4),Math.cos(a)*r],[.25,.22,.28],[i,0,a])}return {g,animate(){}}}
+ return {guardian,wendigo,scout,cyborg,anomaly,sheriff,bigfoot,fox,followingShadow:()=>eventBody("shadow"),headlights:()=>eventBody("headlights"),sleepKiller:()=>eventBody("sleeper"),malo:()=>eventBody("malo"),scp939:bloodHunter,twoface:()=>eventBody("twoface"),fleshLump,models:[wendigo,scout,cyborg]};
 }
 root.TaigaCreatures={create};if(typeof module!=='undefined')module.exports={create};
 })(typeof window!=='undefined'?window:globalThis);
+
 
 
 

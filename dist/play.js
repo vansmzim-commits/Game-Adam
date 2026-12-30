@@ -26,12 +26,13 @@ function update(){
  for(const m of terrainChunks)m.visible=Math.abs(m.position.x-x)<550&&Math.abs(m.position.z-z)<550;
  for(const light of cabinLights)light.visible=light.position.distanceTo(C.position)<42;
  for(let m of chunks){let b=m.boundingSphere,d=b.center.distanceTo(C.position)-b.radius;m.visible=d<500;if(m.userData.treeFull)m.geometry=d<105?m.userData.treeFull:m.userData.treeFar}
- zone.textContent='SURVIVAL 16  /  '+(lp().flying?'TERBANG':lp().speed?'SPEED  ·  '+lp().speed+' m/s':running?'LARI  ·  11 m/s':(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||dx||dz)?'JALAN  ·  5 m/s':'DIAM')
+ zone.textContent='SURVIVAL 16  /  '+(lp().flying?'TERBANG':lp().speed?'SPEED  ·  '+lp().speed+' m/s':running?'LARI  ·  '+(lp().tacoBoost>0?'14.85':'11')+' m/s':(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||dx||dz)?'JALAN  ·  5 m/s':'DIAM')
  foot.innerHTML=(watch.inStair(x,z)||watch.inDeck(x,z)?'WATCHTOWER · '+walkHeight(x,z,watchY).toFixed(1)+' m<br>':'')+'Kabin utara · '+Math.round(hypot(x,z+110))+' m<br>F · Senter · R 2× · Tower'
- updateAtmosphere(0,x,y,z);eventAtmosphere();R.render(S,C)
+ updateAtmosphere(0,x,y,z);eventAtmosphere();if(lp().transformed){lump.g.visible=true;lump.g.position.set(x,ground,z);C.position.set(x+1.9,ground+1.25,z+1.9);C.lookAt(x,ground+.18,z)}R.render(S,C)
 }
 function clearAt(a,b){
  const nextLevel=hypot(a,b)<20?watch.resolve(a,b,watchY):TaigaCabins.resolve(a,b,watchY,h);if(nextLevel===null||TaigaCabins.blocked(a,b,.3,core.doorsFor(session,lp()),watchY)||abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){for(const t of treeCells.get(cellKey(a+i*12,b+j*12))||[])if(hypot(t[0]-a,t[1]-b)<(t[3]||.25)+.30)return false}watchY=nextLevel;return true
 }
+
 

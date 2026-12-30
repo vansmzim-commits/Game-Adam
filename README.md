@@ -104,3 +104,14 @@ The detection distances grow with body heat by the same rule as the Wendigo's (a
 When SCP-953 drops its disguise it screams with a human voice. The clip was generated with [ElevenLabs Sound Effects](https://elevenlabs.io/sound-effects-terms) on a paid plan for use in this game. It is not covered by the CC BY-SA licence below, and its terms do not allow sharing it as a separate audio file.
 
 Character adaptations based on [SCP-352](https://scp-wiki.wikidot.com/scp-352) by Dr Gears, [SCP-953](https://scp-wiki.wikidot.com/scp-953) by DrClef, [SCP-966](https://scp-wiki.wikidot.com/scp-966) by Enma Ai and [SCP-1000](https://scp-wiki.wikidot.com/scp-1000) by thedeadlymoose, from the SCP Wiki, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The TAIGA models and character adaptations of these four are released under CC BY-SA 3.0 as well. They are original low-poly models with synthesized sounds; no images or samples from the wiki are used.
+
+
+### Survival 16.8 – False Cabin / event anomalies
+
+Solo only: the False Cabin selects SCP-002 or SCP-1983 deterministically by round seed (50/50). SCP-002 slams its door on entry; reopening begins a separate five-minute DayBreak encounter. A disguised cabin with a blue doorway is the SCP-1983 exit; entering it restores the original world and removes the countdown. Expiry is a losing transformation. Room-admin DayBreak retains its ordinary nonlethal expiry. SCP-1983 outside the trap connects to the existing blue realm. No new guests can enter a room during an armed/active solo trap.
+
+Blackout adds Following Shadow (light repels, 5-second dark/slow), SCP-745, MalO (SCP-1471-A), and SCP-966's one-time sleep attack. Normal SCP-966 automatic item possession spawn is removed; its old manually summoned admin version is retained. DayBreak adds the red SCP-939 hunter and original Two-Faced alongside Melting Human. Taco: four equally probable effects, run +35%, movement -40% (both 30s), +40 HP, or no effect. Chocolate jars: full health, clear negative status effects. These are TAIGA adaptations, not canonical article behavior. The two-faced creature is original and not SCP-3974.
+
+SCP source material: [SCP-002](https://scp-wiki.wikidot.com/scp-002), [SCP-1983](https://scp-wiki.wikidot.com/scp-1983), [SCP-280](https://scp-wiki.wikidot.com/scp-280), [SCP-745](https://scp-wiki.wikidot.com/scp-745), [SCP-966](https://scp-wiki.wikidot.com/scp-966), [SCP-1471](https://scp-wiki.wikidot.com/scp-1471), [SCP-939](https://scp-wiki.wikidot.com/scp-939), [SCP-3943](https://scp-wiki.wikidot.com/scp-3943), [SCP-643](https://scp-wiki.wikidot.com/scp-643). Original articles and their credited authors are linked; derivative material is licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). All models are made procedurally for TAIGA; no external models or protected song added.
+
+Test: `node src/event-test.cjs`.
