@@ -1,0 +1,32 @@
+</script><script>
+const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(70,1,.07,1300),R=new T.WebGLRenderer({antialias:true}),V=T.Vector3;
+document.body.append(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,1.45));(onresize=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()})();
+S.background=new T.Color(0xa7bfd3);S.fog=new T.FogExp2(0xa7bfd3,.006);
+S.add(new T.HemisphereLight(0xcbe4ff,0x636588,1.64));let sun=new T.DirectionalLight(0xffdfc2,1.85);sun.position.set(-60,48,-35);S.add(sun);
+let sky=new T.Mesh(new T.SphereGeometry(1050,36,32),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;void main(){vec3 d=normalize(p);float r=distance(d,normalize(vec3(-.52,.2,-1.)));vec3 col=mix(vec3(.39,.52,.65),vec3(.016,.054,.135),smoothstep(.0,.57,d.y));col+=vec3(1.,.55,.26)*(.48*exp(-4.*r)+1.5*(1.-smoothstep(.031,.033,r)));gl_FragColor=vec4(col,1.);
+#include <colorspace_fragment>
+}`}));S.add(sky);
+let seed=193,rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),{sin,cos,hypot,abs,max,min,exp}=Math;
+let sites=[[0,0],[94,-86],[-135,-104],[173,126],[-128,155],[19,-221]],trees=[],walls=[];
+function raw(x,z){return 6*sin(x*.021)*cos(z*.029)+3*cos((x+z)*.043)+1.2*sin(z*.095+x*.04)+9*exp(-(x*x+z*z)/3900)+max(0,max(abs(x),abs(z))-245)*(.41+.13*sin(x*.063)+.11*cos(z*.09))}
+function h(x,z){let y=raw(x,z);for(let [a,b] of sites){let f=min(1,max(0,(hypot(x-a,z-b)-14)/16));if(f<1)return y*f+raw(a,b)*(1-f)}return y}
+function path(x,z){let d=1e4;for(let [a,b] of sites.slice(1)){let t=max(0,min(1,(x*a+z*b)/(a*a+b*b)));d=min(d,hypot(x-a*t,z-b*t))}return d}
+let g=new T.PlaneGeometry(800,800,400,400).rotateX(-Math.PI/2),p=g.attributes.position,colors=[];
+for(let j=0;j<p.count;j++){let x=p.getX(j),z=p.getZ(j);p.setY(j,h(x,z));let c=new T.Color(0xc7def5).multiplyScalar(.86+.14*rnd()-.23*exp(-(path(x,z)**2)/7));colors.push(c.r,c.g,c.b)}
+g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();S.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,flatShading:true})));
+let batches={},o=new T.Object3D;
+function add(type,col,x,y,z,w,l,d,angle=0){let arr=batches[type]??=[];o.position.set(x,y,z);o.rotation.z=angle;o.scale.set(w,l,d);o.updateMatrix();arr.push([o.matrix.clone(),new T.Color(col)])}
+for(let k=0;k<7200;k++){let x=rnd()*650-325,z=rnd()*650-325;if(path(x,z)<4||sites.some(([a,b])=>hypot(x-a,z-b)<14)||abs(x)<9&&z>0&&z<33)continue;
+let y=h(x,z),l=6+rnd()*13,w=l*(.105+.06*rnd());trees.push([x,z]);add('pole',0x372d30,x,y+l*.21-1,z,.25,l*.44+2,.25);
+for(let t=0;t<4;t++){let a=w*(1-t*.19),b=l*(.38+.155*t);add('fir',t%2?0x19383d:0x102b32,x,y+b,z,a,l*.36,a);add('fir',0xa7c4da,x,y+b+.047*l,z,a*.86,l*.34,a*.86)}
+add('shade',0x234165,x,y+.06,z,w*1.4,.02,w*1.4)}
+function box(...a){add('box',...a)}
+for(let [x,z] of sites){let y=h(x,z);walls.push([x,z,4.2,3.3]);box(0x623e32,x,y+1.7,z,8,3.4,6);
+for(let j=0;j<12;j++)box(0x38282a,x,y+.25*j+.25,z,8.07,.04,6.06);
+for(let s of [-1,1]){box(0xf2faff,x+s*2.17,y+4.18,z,5.16,.38,7.4,-s*.42);box(0x563e39,x+s*1.92,y+3.56,z,4.65,1,6,-s*.42);
+for(let u of [-1,1])for(let v of [-1,1])for(let q of [-1,1]){add('lit',0xffbc57,x+2.45*s+u*.38,y+1.84+v*.31,z+q*3.06,.68,.54,.08);add('lit',0xffba50,x+s*4.06,y+1.84+v*.31,z+q*1.5+u*.38,.08,.54,.68)}}
+box(0x251e21,x,y+1.27,z+3.05,1.55,2.54,.12);box(0x40393c,x+2.6,y+4.88,z-1,.75,3,.8);
+let lamp=new T.PointLight(0xff962b,48,10);lamp.position.set(x,y+2.6,z+4);S.add(lamp);add('lit',0xffdd90,x,y+2.8,z+3.24,.46,.28,.4);
+if(x==0||x==94){let a=x-8,n=x?4:10;walls.push([a,z,2,2]);for(let j=0;j<n;j++){let c=j%2?0x9b3434:0xcdd4d9;for(let s of [-1,1]){for(let v of [-1,1]){box(c,a+s*1.5,y+j*3+1.5,z+v*1.5,.18,3,.18);box(c,a,y+j*3+1.5,z+v*1.5,.12,4.25,.12,s*.785)}box(c,a,y+j*3,z+s*1.5,3,.18,.18);box(c,a+s*1.5,y+j*3,z,.18,.18,3)}}
+box(0x393c46,a,y+n*3,z,4,.4,4);box(0x393c46,a,y+n*3+2,z,.17,4,.17);add('lit',0xff2711,a,y+n*3+4,z,.58,.7,.58)}}
+for(let type in batches){let data=batches[type],geo=type=='fir'?new T.ConeGeometry(1,1,7):type=='pole'||type=='shade'?new T.CylinderGeometry(1,1,1,7):new T.BoxGeometry(),m=new T.InstancedMesh(geo,type=='lit'?new T.MeshBasicMaterial():new T.MeshLambertMaterial({flatShading:true}),data.length);data.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,col)});S.add(m)}

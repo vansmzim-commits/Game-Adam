@@ -1,0 +1,10 @@
+for(let run of [false,true]){
+for(let diag of [0,1]){
+let d=0;for(let i=0;i<100;i++)d+=Math.hypot(...move(.01,diag,-1,run))
+if(Math.abs(d-(run?11:5))>1e-6)throw Error(d)
+askJump=true;d=0;for(let i=0;i<48;i++)d+=Math.hypot(...move(.01,diag,-1,run))
+if(Math.abs(d-(run?3:2))>1e-6)throw Error(d)
+}}
+stamina=100;for(let i=0;i<1000;i++)move(.01,0,-1,true)
+if(!tired)throw Error('energy');for(let i=0;i<720;i++)move(.01,0,-1,false)
+if(tired)throw Error('recover');console.log("OK movement, jumps, stamina")

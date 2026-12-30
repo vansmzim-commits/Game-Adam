@@ -1,0 +1,135 @@
+from pathlib import Path
+s=Path('src/world.base').read_text().split('\n',1)[1]
+s=s.replace('new T.WebGLRenderer({antialias:true})','new T.WebGLRenderer({canvas:can,antialias:true})').replace('document.body.append(R.domElement);','').replace('1.45','1.8').replace(',.006',',.008')
+s=s.replace('[[0,0],[94','[[0,0],[0,-110],[94').replace('function raw(x,z){return','function raw(x,z){return -12+').replace('-245','-465').replace('800,800,400,400','1100,1100,440,440')
+s=s.replace('let y=raw(x,z);','let y=raw(x,z);if(z<=0&&z>=-110)y*=Math.min(1,Math.max(0,(Math.abs(x)-5)/18));').replace('return y*f+raw(a,b)*(1-f)','return y*f+(a===0?0:raw(a,b))*(1-f)').replace('return y}\nfunction path','return y}\nfunction path')
+s=s.replace('7200','13300').replace('650-325','1040-520').replace('abs(x)<9&&z>0&&z<33','abs(x)<9&&z>0&&z<18').replace('trees.push([x,z])','trees.push([x,z,l])').replace("add('shade',0x234165,x,y+.06,z,w*1.4,.02,w*1.4)","")
+s=s.replace('of sites){let y=h(x,z);walls','of sites){if(!x&&!z)z=8;let y=h(x,z);walls').replace('if(x==0||x==94)','if(z==8||x==94)').replace('new T.PointLight(0xff962b,48,10)','new T.PointLight(0xff962b,32,9)').replace('S.add(lamp);','if(!x)S.add(lamp);')
+s=s.replace("let arr=batches[type]??=[]","let arr=batches[type+'_'+Math.floor(x/70)+'_'+Math.floor(z/70)]??=[]").replace('for(let type in batches){let data=batches[type]',"for(let key in batches){let type=key.split('_')[0],data=batches[key]").replace('S.add(m)}','m.computeBoundingSphere();chunks.push(m);S.add(m)}')
+s=s.replace('for(let key in batches)',Path('src/details').read_text()+'\nlet chunks=[];for(let key in batches)')
+Path('dist/world.js').write_text(s)
+s=s.replace('max(0,max(abs(x),abs(z))-465)*(.41+.13*sin(x*.063)+.11*cos(z*.09))','T.MathUtils.smoothstep(Math.pow(x**8+z**8,.125),402,545)*(35+10*sin(x*.025)+9*cos(z*.028))')
+s=s.replace('flatShading:true','flatShading:false').replace('S.add(sky);','S.add(sky);').replace('1050,36,32','1210,64,48')
+s=s.replace('let batches=',Path('src/ridge.js').read_text()+'\nlet batches=')
+s=s.replace('0x9cb3c8','0xb6c7da').replace('0xa7bfd3,.008','0xb6c6d7,.006')
+s=s.replace('0xcbe4ff,0x636588,1.64','0xc4d8f7,0x726461,1.45').replace('0xffdfc2,1.85','0xffdeb7,2.15')
+s=s.replace('let g=new T.PlaneGeometry','let g=new T.PlaneGeometry')
+s=s.replace('1.2));(onresize','2));(onresize').replace('1.8));(onresize','2));(onresize')
+Path('dist/world.js').write_text(s)
+s=s.replace("let chunks=[];", """
+// Soft scalloped tiers and irregular hanging branch tips.
+function boughs(){
+ let verts=[],tri=[],rows=5,N=32
+ for(let j=0;j<=rows;j++){
+  for(let k=0;k<N;k++){
+   let t=j/rows,a=k*Math.PI*2/N,flute=.1*cos(8*a)+.073*sin(5*a)+.08*cos(13*a),
+   r=.018+Math.pow(t,1.18)*(1+flute),u=.5-t*(.91+flute*.34+.045*sin(k*2))
+   verts.push(r*cos(a+.1*t),u,r*sin(a+.1*t))
+   if(j){let v=j*N+k,w=j*N+(k+1)%N;tri.push(v-N,w-N,v,w-N,w,v)}
+  }
+ }
+ let geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(tri);geo.computeVertexNormals();return geo
+}
+let pine=boughs(),chunks=[];
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
+Object.assign(sun.shadow.camera,{left:-45,right:45,bottom:-45,top:45,near:1,far:180});sun.shadow.camera.updateProjectionMatrix()
+sun.shadow.bias=-.00018;sun.shadow.normalBias=.045
+S.add(sun.target)
+for(let item of S.children)if(item.geometry===g)item.receiveShadow=true
+""")
+s=s.replace("new T.ConeGeometry(1,1,7)","pine").replace("new T.CylinderGeometry(1,1,1,7)","new T.CylinderGeometry(.72,1,1,16)").replace("new T.MeshLambertMaterial({flatShading:false})","new T.MeshLambertMaterial({side:type=='fir'?T.DoubleSide:T.FrontSide})").replace("m.computeBoundingSphere();","m.castShadow=m.receiveShadow=type!=='lit';m.computeBoundingSphere();")
+s=s.replace('o.rotation.z=angle','o.rotation.set(0,type==="fir"?x*17+z*3:0,angle)')
+s=s.replace('box(0x38282a,x,y+.25*j+.25,z,8.07,.04,6.06);',"""{
+ for(let sign of [-1,1]){
+ add('log',0x684232,x,y+.25*j+.22,z+sign*2.92,.13,8.42,.13,Math.PI/2)
+ add('side',0x603926,x+sign*3.93,y+.25*j+.22,z,.13,6.48,.13)
+ }}""").replace("type=='fir'?pine:", "type=='log'?new T.CylinderGeometry(1,1,1,16):type=='side'?new T.CylinderGeometry(1,1,1,16).rotateX(Math.PI/2):type=='fir'?pine:").replace("z,.13,6.48,.13","z,.13,.13,6.48")
+s=s.replace("z+q*3.06","z+q*3.09").replace("s*4.06","s*4.09").replace("z+3.05","z+3.12")
+Path('dist/world.js').write_text(s)
+s=s.replace('sectors=640,rings=60','sectors=164,rings=20').replace('vertexColors:true,fog:false','vertexColors:true,fog:false,flatShading:true').replace('flatShading:false','flatShading:true').replace('rows=5,N=32','rows=3,N=16').replace('new T.MeshLambertMaterial({side:type','new T.MeshLambertMaterial({flatShading:true,side:type')
+s=s.replace("let pine=boughs()", """for(let i=0;i<1500;i++){
+let u=(rnd()-.5)*980,v=(rnd()-.5)*980
+if(i<44){u=(i%2?1:-1)*(3.6+2*rnd());v=-rnd()*100}
+if(path(u,v)<3.3||sites.some(([a,b])=>hypot(a-u,b-v)<6))continue
+let b=h(u,v),w=.2+rnd()*.74
+add('stone',i%2?0x536782:0x405569,u,b+.12*w,v,w,w*.78,w*.9,.25)
+add('stone',0xd5eaff,u,b+w*.44,v,w*.91,w*.53,w*.86,.2)
+}
+let pine=boughs()""").replace("geo=type=='log'","geo=type=='stone'?new T.DodecahedronGeometry(1,0):type=='log'").replace('0x19383d','0x165452').replace('0x102b32','0x103d48').replace('0x13313a','0x124551')
+Path('dist/world.js').write_text(s)
+# Nightfall: original faceted landscape with larger, fixed world and tiled terrain.
+s=s.replace(',.07,1300',',.07,4700').replace('1210,64,48','4200,64,48')
+s=s.replace('S.background=new T.Color(0xa7bfd3);S.fog=new T.FogExp2(0xa7bfd3,.008);','S.background=new T.Color(0x101a2b);S.fog=new T.FogExp2(0x101a2b,.009);')
+s=s.replace('0xb6c6d7,.006','0x101a2b,.008')
+s=s.replace('0xc4d8f7,0x726461,1.45','0x9ebdf8,0x212331,.52').replace('0xffdeb7,2.15','0xa5c8ff,.65')
+s=s.replace('vec3(.39,.52,.65),vec3(.016,.054,.135)','vec3(.014,.026,.047),vec3(.002,.004,.015)').replace('vec3(-.52,.2,-1.)','vec3(-.52,.34,-1.)').replace('vec3(1.,.55,.26)*(.48*exp(-4.*r)+1.5*(1.-smoothstep(.031,.033,r)))','vec3(.49,.68,1.)*(.04*exp(-10.*r)+.9*(1.-smoothstep(.020,.022,r)))')
+s=s.replace('[[0,0],[0,-110],[94,-86],[-135,-104],[173,126],[-128,155],[19,-221]]','[[0,0],[0,-110],[94,-86],[-135,-104],[173,126],[-128,155],[19,-221],[-440,280],[520,-390],[-740,-610],[680,740],[100,-980],[-1120,390],[1180,-860],[-1000,1100],[1020,1100]]')
+s=s.replace('T.MathUtils.smoothstep(Math.pow(x**8+z**8,.125),402,545)*(35+10*sin(x*.025)+9*cos(z*.028))','T.MathUtils.smoothstep(hypot(x,z),100,220)*(18*sin(x*.004)*cos(z*.006)+14*cos((x+z)*.003)) + T.MathUtils.smoothstep(Math.pow(x**8+z**8,.125),1250,1570)*(50+18*sin(x*.008)+12*cos(z*.009))')
+start=s.index('let g=new T.PlaneGeometry')
+end=s.index('const horizons=',start)
+s=s[:start]+'const terrainMaterial=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1});\n'+Path('src/terrain.js').read_text()+s[end:]
+s=s.replace('base=layer?552:874','base=layer?1850:2450').replace('off*104','off*200').replace('tall=layer?122:187','tall=layer?165:230')
+s=s.replace('13300','58500').replace('1040-520','2980-1490').replace("Math.floor(x/70)","Math.floor(x/100)").replace("Math.floor(z/70)","Math.floor(z/100)")
+s=s.replace('for(let item of S.children)if(item.geometry===g)item.receiveShadow=true','')
+s=s.replace('let u=(rnd()-.5)*980,v=(rnd()-.5)*980','let u=(rnd()-.5)*2980,v=(rnd()-.5)*2980').replace('i<1500','i<5600')
+# denser original geometry near trails, capped shared geometry per mesh kind
+s=s.replace('rows=3,N=16','rows=3,N=10').replace('new T.CylinderGeometry(.72,1,1,16)','new T.CylinderGeometry(.72,1,1,8)')
+s=s.replace("if(!x)S.add(lamp);","S.add(lamp);lamp.visible=false; cabinLights.push(lamp);").replace('function box(...a)','const cabinLights=[];\nfunction box(...a)')
+s=s.replace('m.computeBoundingSphere();chunks.push(m);S.add(m)','m.computeBoundingSphere();chunks.push(m);S.add(m);delete batches[key]')
+# Cache geometry per type; avoid thousands of duplicate geometry buffers.
+s=s.replace('for(let key in batches){','const geoCache={},matCache={};for(let key in batches){')
+s=s.replace("geo=type=='stone'","geo=geoCache[type]??=(type=='stone'").replace('new T.BoxGeometry(),m=new T.InstancedMesh(geo,type==','new T.BoxGeometry()),m=new T.InstancedMesh(geo,matCache[type]??=(type==').replace("T.FrontSide}),data.length)","T.FrontSide})),data.length)")
+Path('dist/world.js').write_text(s)
+# Overcast low sun, layered cloud silhouettes and cold atmospheric scattering.
+start=s.index('fragmentShader:`')
+end=s.index('`}));S.add(sky)',start)
+shader="""fragmentShader:`varying vec3 p;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+void main(){
+ vec3 d=normalize(p);vec3 sd=normalize(vec3(-.52,.29,-1.));float r=distance(d,sd);
+ vec2 uv=d.xz/(max(.06,d.y)+.23);
+ float cloud=noise(uv*2.4)*.55+noise(uv*5.8)*.28+noise(uv*12.)*.17;
+ float veil=smoothstep(.27,.63,cloud);
+ vec3 col=mix(vec3(.055,.082,.12),vec3(.012,.021,.039),smoothstep(.0,.8,d.y));
+ col=mix(col,vec3(.025,.038,.057),veil*.8);
+ float glow=exp(-r*r*18.)*(.28+.4*(1.-veil));
+ col+=vec3(.67,.43,.25)*glow;
+ col+=vec3(1.,.76,.48)*(.21*(1.-veil))*(1.-smoothstep(.028,.065,r));
+ col=mix(col,vec3(.04,.06,.09),smoothstep(.23,-.03,d.y)*.65);
+ gl_FragColor=vec4(col,1.);
+ #include <colorspace_fragment>
+"""
+s=s[:start]+shader+s[end:]
+s=s.replace('new T.Color(0xa7bfd3)','new T.Color(0x162235)').replace('0x101a2b,.008','0x162235,.008').replace('0x9ebdf8,0x212331,.52','0x9ebdf8,0x212331,.72').replace('0xa5c8ff,.65','0xffd2a0,.74')
+s=s.replace('smoothstep(.23,-.03,d.y)','(1.-smoothstep(-.03,.23,d.y))')
+Path('dist/world.js').write_text(s)
+
+# Mark successful world initialization for the WebGL error fallback.
+s += "\nwindow.taigaWorldReady=true;\n"
+Path("dist/world.js").write_text(s)
+# Dynamic overcast day/night cycle: the visible glow and shadow light use one direction.
+s=s.replace('new T.ShaderMaterial({side:T.BackSide,','new T.ShaderMaterial({uniforms:{sunDir:{value:new T.Vector3(-.52,.29,-1).normalize()},daylight:{value:.6},cloudTime:{value:0}},side:T.BackSide,')
+s=s.replace('varying vec3 p;\nfloat hash','varying vec3 p;\nuniform vec3 sunDir; uniform float daylight; uniform float cloudTime;\nfloat hash')
+s=s.replace('vec3 sd=normalize(vec3(-.52,.29,-1.))','vec3 sd=normalize(sunDir)')
+s=s.replace('vec2 uv=d.xz/(max(.06,d.y)+.23);','vec2 uv=d.xz/(max(.06,d.y)+.23)+vec2(cloudTime*.006,cloudTime*.003);')
+s=s.replace('gl_FragColor=vec4(col,1.);','col=mix(col*vec3(.20,.35,.64),col,daylight); gl_FragColor=vec4(col,1.);')
+s=s.replace('window.taigaWorldReady=true;', '''const ambient=S.children.find(o=>o.isHemisphereLight);
+const spawnGlow=new T.SpotLight(0xffcc8e,500,75,Math.PI/8,.85,1.4);
+spawnGlow.position.set(-20,36,-25);spawnGlow.target.position.set(0,0,0);S.add(spawnGlow,spawnGlow.target);
+let worldTime=0;const sunDirection=new T.Vector3(),fogNight=new T.Color(0x0b1423),fogDay=new T.Color(0x354659);
+function updateAtmosphere(dt,x,y,z){
+ worldTime+=dt;
+ const phase=.32+worldTime/1200*Math.PI*2;
+ sunDirection.set(-.52*Math.cos(phase),Math.sin(phase),-Math.cos(phase)).normalize();
+ const daylight=T.MathUtils.smoothstep(sunDirection.y,-.12,.24);
+ sky.material.uniforms.sunDir.value.copy(sunDirection);sky.material.uniforms.daylight.value=daylight;sky.material.uniforms.cloudTime.value=worldTime;
+ S.fog.color.copy(fogNight).lerp(fogDay,daylight*.55);S.background.copy(S.fog.color);
+ ambient.intensity=.23+daylight*.49;sun.intensity=.12+daylight*.62;
+ sun.color.set(daylight>.15?0xffd2a0:0x7799c8);spawnGlow.intensity=500*daylight;
+ sun.target.position.set(x,y,z);sun.position.copy(sun.target.position).addScaledVector(sunDirection.y>0?sunDirection:new T.Vector3(.4,.65,.4).normalize(),112);
+}
+window.taigaWorldReady=true;''')
+Path('dist/world.js').write_text(s)

@@ -1,0 +1,33 @@
+const menu=get('menu'),pad=get('pad'),btn=get('reset'),foot=document.querySelector('footer'),zone=get('zone'),aim=get('aim')
+let x=0,z=0,yaw=0,pitch=-.08,keys={},dx=0,dz=0,look=null,topView=false
+let snow=new T.BufferGeometry(),particles=new Float32Array(2700)
+for(let i=0;i<particles.length;i++)particles[i]=rnd()*32-16
+snow.setAttribute('position',new T.BufferAttribute(particles,3))
+let flakes=new T.Points(snow,new T.PointsMaterial({color:0xffffff,size:.055,transparent:true,opacity:.72}));S.add(flakes)
+const treeCells=new Map();
+const cellKey=(a,b)=>Math.floor(a/12)+','+Math.floor(b/12);
+for(const t of trees){const k=cellKey(t[0],t[1]);if(!treeCells.has(k))treeCells.set(k,[]);treeCells.get(k).push(t);}
+let map=get('map'),mc=map.getContext('2d')
+function drawMap(){
+ let c=mc;c.fillStyle='#c1d0db';c.fillRect(0,0,600,600);c.fillStyle='#94b2b7';for(let [u,v] of trees)c.fillRect(300+.2*u,300+.2*v,.8,.8)
+ for(let [u,v] of sites){c.strokeStyle='#526a78';c.beginPath();c.moveTo(300,300);c.lineTo(300+.2*u,300+.2*v);c.stroke();c.fillStyle='#23384a';c.fillRect(295+.2*u,295+.2*v,10,10)}
+ c.fillStyle='#163a51';c.font='bold 18px system-ui';c.fillText('3 × 3 km',16,26);c.fillText('UTARA  ↑     −Z',225,26);c.fillText('TIMUR  +X',480,292)
+ c.save();c.translate(300+.2*x,300+.2*z);c.rotate(-yaw);c.fillStyle='#ea5224';c.beginPath();c.moveTo(0,-14);c.lineTo(8,9);c.lineTo(-8,9);c.fill();c.restore()
+}
+function update(){
+ let ground=h(x,z),y=ground+air
+ get('coord').textContent=['X','Y','Z'].map((k,i)=>k+' '+(+[x,y,z][i].toFixed(1))).join('   ')
+ energy();map.hidden=!topView;pad.hidden=aim.hidden=topView;btn.textContent=topView?'Tutup peta':'Peta · M'
+ if(topView){drawMap();return}
+ C.position.set(x,y+1.7,z);C.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(C.position);flakes.position.copy(C.position);placePlayer(y)
+ for(const m of terrainChunks)m.visible=Math.abs(m.position.x-x)<280&&Math.abs(m.position.z-z)<280;
+ for(const light of cabinLights)light.visible=light.position.distanceTo(C.position)<42;
+ for(let m of chunks){let b=m.boundingSphere;m.visible=b.center.distanceTo(C.position)-b.radius<245}
+ zone.textContent='DARK TAIGA 08  /  '+(running?'LARI  ·  11 m/s':(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||dx||dz)?'JALAN  ·  5 m/s':'DIAM')
+ foot.innerHTML='Kabin utara · '+Math.round(hypot(x,z+110))+' m<br>F · Senter · R · Tengah'
+ updateAtmosphere(0,x,y,z);R.render(S,C)
+}
+function clearAt(a,b){
+ if(abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){for(const t of treeCells.get(cellKey(a+i*12,b+j*12))||[])if(abs(t[0]-a)<.53&&abs(t[1]-b)<.53)return false}return true
+}

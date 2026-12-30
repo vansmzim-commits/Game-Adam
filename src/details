@@ -1,0 +1,10 @@
+for(let i=0;i<=100;i+=5){
+ for(let d of [-1,1]){
+ let a=d*2.9;box(0x47332a,a,.54,-i,.14,1.12,.14);add('lit',0xff9c39,a,1,-i,.15,.19,.15);box(0xf1fcff,a,1.15,-i,.19,.1,.19)
+ if(i%10===0&&i>=10){let x=d*(4.8+rnd()),z=-i;trees.push([x,z,10]);add('pole',0x433237,x,2,z,.22,5,.22);for(let j=0;j<4;j++){let w=2.1-j*.35;add('fir',0x13313a,x,3+j*1.65,z,w,3.8,w);add('fir',0xadbfd3,x,3.44+j*1.65,z,w*.88,3.35,w*.88)}}
+ }
+ if([25,55,100].includes(i)){
+ let t=document.createElement('canvas');t.width=512;t.height=192;let b=t.getContext('2d');b.fillStyle='#103342';b.fillRect(0,0,512,192);b.strokeStyle='#ffb453';b.lineWidth=10;b.strokeRect(6,6,500,180);b.fillStyle='white';b.font='bold 78px sans-serif';b.textAlign='center';b.fillText(i+' m',256,95);b.font='bold 38px sans-serif';b.fillText(i==25?'JALAN  ·  5 dtk':i==55?'LARI  ·  5 dtk':'KABIN UTARA',256,151)
+ let tex=new T.CanvasTexture(t);tex.colorSpace=T.SRGBColorSpace;let m=new T.Mesh(new T.PlaneGeometry(2.4,.9),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));m.position.set(-2.9,1.65,-i);S.add(m);box(0xe99b39,0,.026,-i,5.8,.034,.15)}
+}
+for(let j=0;j<260;j++){let x=(rnd()-.5)*5,z=-rnd()*104;box(0x849db2,x,.024,z,.03+rnd()*.09,.012,.04+rnd()*.24)}

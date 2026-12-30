@@ -1,0 +1,4 @@
+<div id=touch><button id=sprint>Lari</button><button id=hop>Lompat</button></div>
+<section id=energy>STAMINA <meter max=100 value=100></meter><span id=pct></span></section>
+<div id=settings><label>Sensitivitas <output id=rate></output> <input type=range min=10 max=120 value=50 id=sense></label></div>
+<style>#settings,#energy,#touch{position:fixed;z-index:1;background:#091e31cc;border-radius:14px;padding:8px 12px;font-size:12px}#settings{right:3%;top:15%}#energy{left:4%;top:15%}meter{width:85px;margin:0 7px}input{vertical-align:middle;width:90px}#touch{bottom:6%;right:3%;display:none}#touch button{position:static}@media(pointer:coarse){#touch{display:block}footer{bottom:24%}}@media(max-width:650px){#settings{top:22%}#energy{top:15%}}#menu{overflow:auto;touch-action:pan-y}</style>

@@ -1,0 +1,49 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Taiga • Adam</title>
+<style>*{touch-action:none;user-select:none}body{margin:0;overflow:hidden;color:white;background:#142739;font:14px system-ui}header,footer,button,#pad{position:fixed}header{left:5%;top:5%;text-shadow:0 2px 7px #112538}b{font-size:21px;letter-spacing:5px}small{display:block;letter-spacing:2px;margin-top:5px}button,#pad{border:1px solid #ffffff66;background:#102536aa;color:white;border-radius:30px;padding:12px 17px;cursor:pointer}button{right:4%;top:5%}#pad{bottom:6%;left:5%;width:106px;height:106px;padding:0;border-radius:50%;background:#11273344}i{position:absolute;inset:32px;background:#fffc;border-radius:100%}footer{bottom:6%;right:4%;padding:10px 15px;background:#0a2034b0;border-radius:14px;text-align:right;max-width:48%}@media(pointer:fine){#pad{display:none}}header,footer{pointer-events:none}#menu{position:fixed;inset:0;z-index:2;background:linear-gradient(120deg,#081b33f5,#17455fba);display:grid;place-content:center;text-align:center;padding:20px}#menu[hidden]{display:none}h1{letter-spacing:.22em;font-size:clamp(42px,9vw,100px);margin:8px 0}p{line-height:1.8;color:#d9efff}#menu button{position:static;background:#ffc278;color:#132a40;font-weight:bold;font-size:16px;margin:16px auto;padding:15px 44px}#zone{max-width:51vw}#aim{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:white;box-shadow:0 0 4px #112233;pointer-events:none}</style>
+<header><b>TAIGA</b><small id=zone>HUTAN UTARA</small></header><button id=reset>Ke menara</button><div id=pad><i></i></div><footer>Geser layar untuk melihat<br>Gunakan tuas atau WASD</footer>
+<div id=aim hidden></div><section id=menu><small>ADAM &nbsp; / &nbsp; UJI MEDAN 02</small><h1>TAIGA</h1><small>1.000 × 1.000 METER</small><p>WASD · 3 blok per detik — Shift · 6 blok per detik<br>Gerakkan mouse untuk melihat · M untuk peta<br>Esc untuk melepas mouse · R untuk kembali ke tengah</p><button id=start>Mulai jelajah</button><small>DATARAN KOSONG &nbsp; / &nbsp; 100 HEKTARE</small></section><script>
+const canEl=document.createElement("canvas"),ctx=canEl.getContext('2d');
+document.body.append(canEl);
+const R={domElement:canEl,setSize(w,h){canEl.width=w;canEl.height=h}};
+const menu=document.querySelector('#menu'),aim=document.querySelector('#aim');
+let topView=true,x=0,z=0,yaw=0,pitch=-.18,dx=0,dz=0,keys={},look=null;
+let btn=document.querySelector('button'),foot=document.querySelector('footer'),pad=document.querySelector('#pad'),zone=document.querySelector('#zone');
+function update(){
+let w=canEl.width,h=canEl.height,c=ctx;
+aim.hidden=pad.hidden=topView;btn.innerText=topView?'Jalan kaki':'Lihat dari atas';
+function line(a,b,col,width=1){if((a[0]<0&&b[0]<0)||(a[0]>w&&b[0]>w)||(a[1]<0&&b[1]<0)||(a[1]>h&&b[1]>h))return;let low=0,hi=1;for(let j=0;j<2;j++){let d=b[j]-a[j];if(!d)continue;let m=-a[j]/d,n=((j?h:w)-a[j])/d;low=Math.max(low,Math.min(m,n));hi=Math.min(hi,Math.max(m,n))}if(low>hi)return;let pt=t=>a.map((v,i)=>v+(b[i]-v)*t);[a,b]=[pt(low),pt(hi)];c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=col;c.lineWidth=width;c.stroke()}
+if(topView){
+zone.textContent='1 KM × 1 KM   /   100 HEKTARE';foot.innerHTML='100 m per petak · Titik jingga = pemain';
+c.fillStyle='#24445c';c.fillRect(0,0,w,h);
+let l=Math.min(.85*w,.66*h),a=(w-l)/2,b=(h-l)/2;
+c.fillStyle='#e3eff6';c.fillRect(a,b,l,l);
+for(let i=0;i<=10;i++){let t=i*l/10;line([a+t,b],[a+t,b+l],'#91abbe');line([a,b+t],[a+l,b+t],'#91abbe')}
+let u=w/2+x*l/1000,v=h/2+z*l/1000;line([u,v],[u-17*Math.sin(yaw),v-17*Math.cos(yaw)],'#ce451b',3);c.fillStyle='#f06024';c.beginPath();c.arc(u,v,6,0,7);c.fill();return}
+zone.textContent='TINGGI MATA  1,7 M';
+foot.innerHTML='Tepi terdekat · '+Math.round(500-Math.max(Math.abs(x),Math.abs(z)))+' m<br>WASD · Shift lari · M peta';
+let f=h*.88,sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+let horizon=h/2+f*Math.tan(pitch);
+let sky=c.createLinearGradient(0,horizon-h,0,horizon);sky.addColorStop(0,'#28547b');sky.addColorStop(1,'#bed9ed');c.fillStyle=sky;c.fillRect(0,0,w,h);
+function view(a,b){let d=-(a-x)*sy-(b-z)*cy;return [(a-x)*cy-(b-z)*sy,-1.7*cp-d*sp,d*cp-1.7*sp]}
+function project([a,b,d]){return [w/2+f*a/d,h/2-f*b/d]}
+function clip(a,b){let k=(0.7-a[2])/(b[2]-a[2]);return a.map((e,i)=>e+k*(b[i]-e))}
+let poly=[view(-500,-500),view(500,-500),view(500,500),view(-500,500)];
+c.fillStyle="#e3eff6";c.fillRect(0,horizon,w,h-horizon);
+function segment(a,b,n){if(a[2]<0.7&&b[2]<0.7)return;if(a[2]<0.7)a=clip(a,b);if(b[2]<0.7)b=clip(b,a);
+line(project(a),project(b),Math.abs(n)===500?'#ef6528':n%100===0?'#5794ab':n%5===0?'#a9c5d7':'#cbdfea',n%100===0?2:1)}
+for(let i=-500;i<=500;i++){
+if(i%100===0||Math.abs(i-x)<(i%5?16:65))segment(view(i,-500),view(i,500),i);
+if(i%100===0||Math.abs(i-z)<(i%5?16:65))segment(view(-500,i),view(500,i),i)}
+}
+btn.onclick=()=>{topView=!topView;if(topView)document.exitPointerLock?.();dx=dz=0;update()};
+onresize=()=>{R.setSize(innerWidth,innerHeight);update()};onresize();
+function lock(){if(matchMedia('(pointer:fine)').matches && can.requestPointerLock)try{can.requestPointerLock()?.catch(()=>{})}catch{}}
+document.querySelector('#start').onclick=()=>{menu.hidden=true;btn.click();lock()};
+onkeydown=e=>{if(!menu.hidden)return;keys[e.code]=1;if(e.repeat)return;if(e.code==='KeyM')btn.click();if(e.code==='KeyR'){x=z=yaw=0;pitch=-.18;update()}};
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement&&!topView){if(Math.hypot(e.movementX,e.movementY)>220)return;yaw-=e.movementX*.0025;pitch=Math.max(-1.5,Math.min(1.5,pitch-e.movementY*.0025));update()}});
+onkeyup=e=>keys[e.code]=0;onblur=()=>keys={};
+let can=R.domElement;can.onpointerdown=e=>{if(document.pointerLockElement)return;if(!topView)lock();can.setPointerCapture(e.pointerId);look=e};can.onpointermove=e=>{if(document.pointerLockElement||!look||topView)return;yaw-=(e.clientX-look.clientX)*.006;pitch=Math.max(-1.5,Math.min(1.5,pitch-(e.clientY-look.clientY)*.005));look=e;update()};can.onlostpointercapture=()=>look=null;
+function stick(e){let b=pad.getBoundingClientRect(),u=e.clientX-b.left-b.width/2,v=e.clientY-b.top-b.height/2,f=Math.max(32,Math.hypot(u,v));dx=u/f;dz=v/f;pad.firstChild.style.transform='translate('+32*dx+'px,'+32*dz+'px)'}
+pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick(e)};pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))stick(e)};pad.onlostpointercapture=()=>{dx=dz=0;pad.firstChild.style.transform=''};
+let last=performance.now();function loop(t){requestAnimationFrame(loop);let u=dx+(keys.KeyD||0)-(keys.KeyA||0),v=dz+(keys.KeyS||0)-(keys.KeyW||0),s=Math.min(.12,(t-last)/1000)*(keys.ShiftLeft||keys.ShiftRight?6:3)/Math.max(1,Math.hypot(u,v));last=t;if(topView||!u&&!v)return;let lim=a=>Math.max(-500,Math.min(500,a));x=lim(x+s*(u*Math.cos(yaw)+v*Math.sin(yaw)));z=lim(z+s*(v*Math.cos(yaw)-u*Math.sin(yaw)));update()}requestAnimationFrame(loop)
+</script>

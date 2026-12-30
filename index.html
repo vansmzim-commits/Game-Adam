@@ -1,0 +1,140 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Taiga • Adam</title>
+<style>*{touch-action:none;user-select:none}body{margin:0;overflow:hidden;color:white;background:#142739;font:14px system-ui}header,footer,button,#pad{position:fixed}header{left:5%;top:5%;text-shadow:0 2px 7px #112538}b{font-size:21px;letter-spacing:5px}small{display:block;letter-spacing:2px;margin-top:5px}button,#pad{border:1px solid #ffffff66;background:#102536aa;color:white;border-radius:30px;padding:12px 17px;cursor:pointer}button{right:4%;top:5%}#pad{bottom:6%;left:5%;width:106px;height:106px;padding:0;border-radius:50%;background:#11273344}i{position:absolute;inset:32px;background:#fffc;border-radius:100%}footer{bottom:6%;right:4%;padding:10px 15px;background:#0a2034b0;border-radius:14px;text-align:right;max-width:48%}@media(pointer:fine){#pad{display:none}}header,footer{pointer-events:none}#menu{position:fixed;inset:0;z-index:2;background:linear-gradient(120deg,#081b33f5,#17455fba);display:grid;place-content:center;text-align:center;padding:20px}#menu[hidden]{display:none}h1{letter-spacing:.22em;font-size:clamp(42px,9vw,100px);margin:8px 0}p{line-height:1.8;color:#d9efff}#menu button{position:static;background:#ffc278;color:#132a40;font-weight:bold;font-size:16px;margin:16px auto;padding:15px 44px}#zone{max-width:51vw}#aim{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:white;box-shadow:0 0 4px #112233;pointer-events:none}</style>
+<header><b>TAIGA</b><small id=zone>HUTAN UTARA</small></header><button id=reset>Peta</button><div id=pad><i></i></div><footer>Geser layar untuk melihat<br>Gunakan tuas atau WASD</footer>
+<div id=aim hidden></div><section id=menu><small>ADAM &nbsp; / &nbsp; DARK TAIGA 08</small><h1>TAIGA</h1><small>BOREAL FOREST &nbsp; / &nbsp; 9 KM²</small><p>WASD · 5 blok/detik · Shift · 11 blok/detik<br>Spasi · Lompat · F Senter<br>Gerakkan mouse untuk melihat · M untuk peta<br>Esc untuk melepas mouse · R untuk kembali ke tengah</p><button id=start>Masuk hutan</button><small><a href="latihan.html">Buka dataran uji</a></small></section><div id=touch><button id=sprint>Lari</button><button id=hop>Lompat</button></div>
+<section id=energy>STAMINA <meter max=100 value=100></meter><span id=pct></span></section>
+<div id=settings><label>Sensitivitas <output id=rate></output> <input type=range min=10 max=120 value=50 id=sense></label></div>
+<style>#settings,#energy,#touch{position:fixed;z-index:1;background:#091e31cc;border-radius:14px;padding:8px 12px;font-size:12px}#settings{right:3%;top:15%}#energy{left:4%;top:15%}meter{width:85px;margin:0 7px}input{vertical-align:middle;width:90px}#touch{bottom:6%;right:3%;display:none}#touch button{position:static}@media(pointer:coarse){#touch{display:block}footer{bottom:24%}}@media(max-width:650px){#settings{top:22%}#energy{top:15%}}#menu{overflow:auto;touch-action:pan-y}</style>
+<div id="coord" style="position:fixed;left:4%;top:24%;background:#102636cc;padding:8px;font:13px monospace"></div>
+<style>body{background:#102437}#menu{background:linear-gradient(90deg,#071927dc,#12334540),linear-gradient(0deg,#0d253c70,transparent);text-shadow:0 2px 15px #08243e}#menu a{color:white}#menu h1{letter-spacing:.14em}#menu button{box-shadow:0 3px 25px #121c3460}#map{position:fixed;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);width:min(70vw,65vh);border:3px solid #fff;border-radius:16px}#reset{z-index:2}#menu{z-index:5}#coord{white-space:pre}#coord,#energy,footer,#settings{border:1px solid #ffffff33}#energy{top:13%}#coord{top:19%!important}#settings{top:13%}#aim{pointer-events:none}#menu small{font-weight:bold}@media(max-width:680px){#settings{top:auto;bottom:2%}#touch,#pad{bottom:10%}#coord{top:20%!important}#menu p{font-size:12px}footer{bottom:29%}}@media(max-height:500px){#menu{display:block}#menu[hidden]{display:none}#menu h1{font-size:30px}#energy,#settings{top:21%}#coord{top:32%!important}}</style>
+<canvas id=map width=600 height=600 hidden></canvas><canvas id=forest></canvas>
+<script src=three.js></script><script>const can=document.getElementById('forest');window.onerror=()=>{document.getElementById("menu").hidden=false;document.querySelector("#menu p").textContent="Grafis 3D belum tersedia. Aktifkan akselerasi grafis di browser untuk masuk hutan.";document.getElementById('start').innerText='Buka dataran uji';document.getElementById('start').onclick=()=>location.href='latihan.html'}</script>
+<script src=world.js></script><script>if(window.taigaWorldReady){
+let air=0,fly=null,stamina=100,tired=false,running=false,askJump=false
+function move(dt,u,v,shift,scale=1){
+ let len=Math.hypot(u,v),run=!!(len&&shift&&!tired)
+ if(askJump&&!fly){let q=Math.max(.001,len);fly={u:u/q,v:v/q,angle:yaw,run,t:0,d:len?(run?3:2):0}}
+ askJump=false
+ let a=yaw,s=dt*(run?5*2.2:5)*scale/Math.max(1,len)
+ if(fly){let j=fly,f=Math.min(dt,.48-j.t);j.t+=f;a=j.angle;u=j.u;v=j.v;run=j.run;s=j.d*f/.48;air=4*1.15*j.t*(.48-j.t)/(.48*.48);if(j.t>=.48-1e-9){fly=null;air=0}}
+ running=run;stamina=Math.min(100,Math.max(0,stamina+dt*(run?-10:14)))
+ if(stamina<.00001)tired=true;else if(stamina>=99.999)tired=false
+ return [s*(u*Math.cos(a)+v*Math.sin(a)),s*(v*Math.cos(a)-u*Math.sin(a))]
+}
+const get=id=>document.getElementById(id),sens=get('sense')
+try{sens.value=localStorage.taigaSense||50}catch{}
+sens.oninput=()=>{get('rate').textContent=sens.value+'%';try{localStorage.taigaSense=sens.value}catch{}};sens.oninput()
+get('sprint').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);keys.ShiftLeft=1}
+get('sprint').onlostpointercapture=()=>keys.ShiftLeft=0
+get('hop').onpointerdown=()=>askJump=true
+function energy(){document.querySelector('meter').value=stamina;get('pct').textContent=Math.round(stamina)+'%'+(tired?' · Pulih':'')}
+const menu=get('menu'),pad=get('pad'),btn=get('reset'),foot=document.querySelector('footer'),zone=get('zone'),aim=get('aim')
+let x=0,z=0,yaw=0,pitch=-.08,keys={},dx=0,dz=0,look=null,topView=false
+let snow=new T.BufferGeometry(),particles=new Float32Array(2700)
+for(let i=0;i<particles.length;i++)particles[i]=rnd()*32-16
+snow.setAttribute('position',new T.BufferAttribute(particles,3))
+let flakes=new T.Points(snow,new T.PointsMaterial({color:0xffffff,size:.055,transparent:true,opacity:.72}));S.add(flakes)
+const treeCells=new Map();
+const cellKey=(a,b)=>Math.floor(a/12)+','+Math.floor(b/12);
+for(const t of trees){const k=cellKey(t[0],t[1]);if(!treeCells.has(k))treeCells.set(k,[]);treeCells.get(k).push(t);}
+let map=get('map'),mc=map.getContext('2d')
+function drawMap(){
+ let c=mc;c.fillStyle='#c1d0db';c.fillRect(0,0,600,600);c.fillStyle='#94b2b7';for(let [u,v] of trees)c.fillRect(300+.2*u,300+.2*v,.8,.8)
+ for(let [u,v] of sites){c.strokeStyle='#526a78';c.beginPath();c.moveTo(300,300);c.lineTo(300+.2*u,300+.2*v);c.stroke();c.fillStyle='#23384a';c.fillRect(295+.2*u,295+.2*v,10,10)}
+ c.fillStyle='#163a51';c.font='bold 18px system-ui';c.fillText('3 × 3 km',16,26);c.fillText('UTARA  ↑     −Z',225,26);c.fillText('TIMUR  +X',480,292)
+ c.save();c.translate(300+.2*x,300+.2*z);c.rotate(-yaw);c.fillStyle='#ea5224';c.beginPath();c.moveTo(0,-14);c.lineTo(8,9);c.lineTo(-8,9);c.fill();c.restore()
+}
+function update(){
+ let ground=h(x,z),y=ground+air
+ get('coord').textContent=['X','Y','Z'].map((k,i)=>k+' '+(+[x,y,z][i].toFixed(1))).join('   ')
+ energy();map.hidden=!topView;pad.hidden=aim.hidden=topView;btn.textContent=topView?'Tutup peta':'Peta · M'
+ if(topView){drawMap();return}
+ C.position.set(x,y+1.7,z);C.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(C.position);flakes.position.copy(C.position);placePlayer(y)
+ for(const m of terrainChunks)m.visible=Math.abs(m.position.x-x)<280&&Math.abs(m.position.z-z)<280;
+ for(const light of cabinLights)light.visible=light.position.distanceTo(C.position)<42;
+ for(let m of chunks){let b=m.boundingSphere;m.visible=b.center.distanceTo(C.position)-b.radius<245}
+ zone.textContent='DARK TAIGA 08  /  '+(running?'LARI  ·  11 m/s':(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||dx||dz)?'JALAN  ·  5 m/s':'DIAM')
+ foot.innerHTML='Kabin utara · '+Math.round(hypot(x,z+110))+' m<br>F · Senter · R · Tengah'
+ updateAtmosphere(0,x,y,z);R.render(S,C)
+}
+function clearAt(a,b){
+ if(abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){for(const t of treeCells.get(cellKey(a+i*12,b+j*12))||[])if(abs(t[0]-a)<.53&&abs(t[1]-b)<.53)return false}return true
+}
+// World-space first-person body: head intentionally absent, not a screen overlay.
+const player=new T.Group();S.add(player);
+const mat=(c)=>new T.MeshStandardMaterial({color:c,roughness:.95,flatShading:true});
+const coat=mat(0x354956),coatDark=mat(0x253540),pants=mat(0x353b40),boot=mat(0x161e24),sole=mat(0x090e14),glove=mat(0x20272e),patch=mat(0xaa743d);
+function part(parent,geo,material,x,y,z,sx=1,sy=1,sz=1){
+ const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function node(parent,x,y,z){let g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;}
+const cyl=(r1,r2,l)=>new T.CylinderGeometry(r1,r2,l,8,1),round=new T.IcosahedronGeometry(1,1),block=new T.BoxGeometry(1,1,1);
+const torso=node(player,0,.98,.16);
+part(torso,cyl(.29,.24,.57),coat,0,.235,0,1,.99,.62);
+part(torso,round,coatDark,0,.46,.01,.32,.13,.19);
+part(torso,block,coatDark,0,.19,-.164,.027,.46,.024);
+part(torso,block,patch,-.15,.31,-.15,.085,.048,.023);
+for(let i=0;i<3;i++)part(torso,block,coatDark,0,.04+i*.12,-.155,.42,.018,.012);
+part(player,cyl(.24,.22,.17),pants,0,.87,.14,1,1,.69);
+const legs=[],arms=[];
+for(const side of [-1,1]){
+ const hip=node(player,side*.13,.86,.14),knee=node(hip,0,-.40,0);
+ part(hip,cyl(.115,.145,.43),pants,0,-.19,0,1,1,.97);
+ part(knee,cyl(.095,.104,.32),pants,0,-.155,0,1,1,.94);
+ part(knee,cyl(.105,.13,.17),boot,0,-.32,0,1,1,1);
+ part(knee,round,boot,0,-.385,-.08,.115,.082,.205);
+ part(knee,block,sole,0,-.429,-.08,.21,.036,.335);
+ legs.push({hip,knee});
+ const shoulder=node(torso,side*.32,.43,0),elbow=node(shoulder,0,-.29,0);
+ part(shoulder,round,coat,0,-.025,0,.14,.12,.12);
+ part(shoulder,cyl(.102,.126,.31),coat,0,-.14,0);
+ part(elbow,cyl(.08,.10,.27),coat,0,-.12,0);
+ part(elbow,cyl(.085,.087,.065),coatDark,0,-.25,0);
+ part(elbow,round,glove,0,-.32,-.012,.084,.112,.065);
+ arms.push({shoulder,elbow,side});
+}
+let gait=0,gaitBlend=0,flashOn=true;
+const torch=new T.SpotLight(0xd2e4ff,1700,62,Math.PI/5,.68,1.5);
+S.add(torch,torch.target);
+const nearLight=new T.PointLight(0xb9d8ff,1.2,5);S.add(nearLight);
+function animatePlayer(dt,distance){
+ gait+=distance*2.4;const target=distance>.001?1:0;
+ gaitBlend+=(target-gaitBlend)*Math.min(1,dt*12);
+ const swing=(running?.64:.38)*gaitBlend;
+ for(let i=0;i<2;i++){
+  const step=sin(gait+i*Math.PI),leg=legs[i],arm=arms[i];
+  leg.hip.rotation.x=fly?-.32:step*swing;
+  leg.knee.rotation.x=fly?.65:Math.max(0,-step)*swing*.8;
+  arm.shoulder.rotation.x=fly?-.43:-step*swing*.92;
+  arm.shoulder.rotation.z=arm.side*.10;
+  arm.elbow.rotation.x=fly?-.85:-.21-Math.max(0,step)*swing*.5;
+ }
+ torso.rotation.z=sin(gait)*.035*gaitBlend;
+ torso.position.y=.98+Math.abs(sin(gait))*.025*gaitBlend;
+}
+function placePlayer(y){
+ player.position.set(x,y,z);player.rotation.y=yaw;
+ const dir=new T.Vector3();C.getWorldDirection(dir);
+ torch.position.copy(C.position).add(new T.Vector3(0,-.08,0));torch.target.position.copy(C.position).addScaledVector(dir,25);
+ torch.visible=flashOn;nearLight.position.copy(C.position);nearLight.visible=flashOn;
+}
+btn.onclick=()=>{topView=!topView;if(topView)document.exitPointerLock?.();dx=dz=0;update()};
+onresize=()=>{R.setSize(innerWidth,innerHeight);update()};onresize();
+function lock(){if(matchMedia('(pointer:fine)').matches && can.requestPointerLock)try{can.requestPointerLock()?.catch(()=>{})}catch{}}
+document.querySelector('#start').onclick=()=>{menu.hidden=true;update();lock()};
+onkeydown=e=>{if(!menu.hidden)return;keys[e.code]=1;if(e.code==='Space'){e.preventDefault();if(!topView&&!e.repeat)askJump=true}if(e.repeat)return;if(e.code==='KeyF'){flashOn=!flashOn;update()}if(e.code==='KeyM')btn.click();if(e.code==='KeyR'){x=z=yaw=0;pitch=-.08;fly=null;air=0;stamina=100;tired=false;running=false;update()}};
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement&&!topView){if(Math.hypot(e.movementX,e.movementY)>220)return;yaw-=e.movementX*.0025*sens.value/100;pitch=Math.max(-1.5,Math.min(1.5,pitch-e.movementY*.0025*sens.value/100));update()}});
+onkeyup=e=>keys[e.code]=0;onblur=()=>keys={};
+can.onpointerdown=e=>{if(document.pointerLockElement)return;if(!topView)lock();can.setPointerCapture(e.pointerId);look=e};can.onpointermove=e=>{if(document.pointerLockElement||!look||topView)return;yaw-=(e.clientX-look.clientX)*.006*sens.value/100;pitch=Math.max(-1.5,Math.min(1.5,pitch-(e.clientY-look.clientY)*.005*sens.value/100));look=e;update()};can.onlostpointercapture=()=>look=null;
+function stick(e){let b=pad.getBoundingClientRect(),u=e.clientX-b.left-b.width/2,v=e.clientY-b.top-b.height/2,f=Math.max(32,Math.hypot(u,v));dx=u/f;dz=v/f;pad.firstChild.style.transform='translate('+32*dx+'px,'+32*dz+'px)'}
+pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick(e)};pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))stick(e)};pad.onlostpointercapture=()=>{dx=dz=0;pad.firstChild.style.transform=''};
+
+let last=performance.now();function loop(t){requestAnimationFrame(loop);let dt=Math.max(0,Math.min(.2,(t-last)/1000));last=t;if(topView||!menu.hidden)return;
+let [a,b]=move(dt,dx+(keys.KeyD||0)-(keys.KeyA||0),dz+(keys.KeyS||0)-(keys.KeyW||0),keys.ShiftLeft||keys.ShiftRight)
+
+const prevX=x,prevZ=z;let n=Math.max(1,Math.ceil(hypot(a,b)/.32));for(let i=0;i<n;i++){if(a&&clearAt(x+a/n,z))x+=a/n;if(b&&clearAt(x,z+b/n))z+=b/n}
+animatePlayer(dt,Math.hypot(x-prevX,z-prevZ));updateAtmosphere(dt,x,h(x,z),z);
+for(let i=1;i<particles.length;i+=3){particles[i]-=dt*1.3;if(particles[i]<-16)particles[i]+=32}snow.attributes.position.needsUpdate=true
+update()}requestAnimationFrame(loop)
+}</script>
