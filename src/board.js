@@ -6,6 +6,8 @@ const OPERATOR_UID='wM0uQWGVKrSA0QXOsG5fAeCR9843';
 const RANKS=[[0,'Watcher'],[1,'Scout'],[3,'Hunter'],[7,'Forest Kid'],[15,'Forest Military'],[30,'Chosen Duty']];
 const boardLimit=()=>innerWidth<=680||innerHeight<=500?4:8;
 const rankOf=(uid,wins)=>uid===OPERATOR_UID?'Operator':Number.isFinite(wins)?RANKS.findLast(r=>wins>=r[0])[1]:'';
+// "Scout (1)": the rank with the number of rescues. The operator always shows -1; the real count stays on the server.
+const rankLabel=(uid,wins)=>{const rank=rankOf(uid,wins);return rank&&rank+' ('+(uid===OPERATOR_UID?-1:wins)+')'};
 // The host plays under the id "host"; everyone else in a code room plays under their account id.
 const uidOf=id=>id==='host'?(isHost?account?.uid:room?.hostUid):id;
 const isOperator=id=>uidOf(id)===OPERATOR_UID;
@@ -40,9 +42,8 @@ function showBoard(){
   const list=document.createElement('ol');
   for(const r of rows){
    const li=document.createElement('li'),name=document.createElement('span'),rank=document.createElement('em');
-   name.textContent=r.name;rank.textContent=rankOf(r.uid,r.wins);
+   name.textContent=r.name;rank.textContent=rankLabel(r.uid,r.wins);
    li.classList.toggle('me',r.uid===account.uid);li.classList.toggle('operator',r.uid===OPERATOR_UID);
-   if(Number.isFinite(r.wins))li.title=r.wins+' evakuasi berhasil';
    li.append(name,rank);list.append(li);
   }
   box.append(list);
@@ -84,6 +85,6 @@ async function recordWin(){
  try{
   await fb.update(at('/'),{['stats/'+b.uid]:{wins,at:fb.serverTimestamp()},['online/'+b.uid]:{name:b.name,wins}});
   try{localStorage.setItem(key,round)}catch{}
-  if(roundFinished)get('endText').textContent+=' Evakuasi ke-'+wins+(rank!==before?'. Rank naik: '+rank+'!':' · Rank '+rank+'.');
+  if(roundFinished)get('endText').textContent+=(rank!==before?' Rank naik: ':' Rank: ')+rankLabel(b.uid,wins)+'.';
  }catch(e){console.warn('Evakuasi tidak tercatat',e)}
 }
