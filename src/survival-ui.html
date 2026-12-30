@@ -30,7 +30,25 @@
 </div>
 <section id="endScreen" hidden><h2 id="endTitle"></h2><p id="endText"></p><button id="retry">Ronde baru</button></section>
 <section id="npcPanel" hidden><h2>Penjelajah yang tersesat</h2><p>“Aku mengenal jalan ini. Apa kau akan menolongku?”</p><button data-dialog="help">Bantu dan bicara baik-baik</button><button data-dialog="ignore">Tolak</button></section>
-<section id="netPanel" hidden><h2>Co-op · koneksi teman</h2><p>Host membuat kode undangan, teman menempel kode dan membuat jawaban, lalu host menerima jawaban. Maksimal 3 pemain. Koneksi langsung WebRTC mungkin memerlukan jaringan yang sama; tidak ada relay server.</p><button id="makeOffer">Buat undangan</button><button id="makeAnswer">Jawab undangan</button><button id="acceptAnswer">Terima jawaban</button>
+<style>
+#netPanel{max-height:92vh;overflow:auto;touch-action:pan-y}#netPanel [hidden]{display:none}
+#onlineBox label{display:block;margin:8px 0;font-size:12px}#onlineBox input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border-radius:6px;border:1px solid #6b7f93;background:#17283b;color:#fff;font:16px system-ui;user-select:text;touch-action:auto}
+#onlineBox h3{margin:16px 0 4px;font-size:15px}#onlineBox button:disabled{opacity:.5;cursor:wait}#onlineBox .quiet{background:none;border-color:transparent;text-decoration:underline;padding:8px}
+#roomCode{display:block;font:bold 34px ui-monospace,monospace;letter-spacing:.2em;color:#ffdba2;margin:8px 0;user-select:text}#roomPlayers{margin:6px 0;padding-left:18px;line-height:1.7}
+#accountMessage{min-height:1.5em;color:#bfe0c8}#accountMessage.bad{color:#ffb3a6}#netPanel details{margin:12px 0;border-top:1px solid #ffffff2b;padding-top:10px}#netPanel summary{cursor:pointer;font-size:13px}
+</style>
+<section id="netPanel" hidden><h2>Main bersama</h2>
+<div id="onlineBox">
+<p data-online="off">Akun online belum diaktifkan di game ini. Sementara itu, pakai kode manual di bawah.</p>
+<p data-online="loading">Menghubungi layanan akun...</p>
+<form id="accountForm" data-online="login"><p>Masuk untuk bermain dengan teman, maksimal 3 pemain. Belum punya akun? Isi juga nama pemain, lalu tekan Daftar.</p>
+<label>Email<input id="accEmail" type="email" autocomplete="email" maxlength="200"></label><label>Password (minimal 8 karakter)<input id="accPassword" type="password" autocomplete="current-password" maxlength="200"></label><label>Nama pemain (hanya untuk daftar)<input id="accName" autocomplete="nickname" maxlength="16"></label>
+<button value="login">Masuk</button><button value="signup">Daftar</button><button type="button" class="quiet" id="forgot">Lupa password</button></form>
+<form id="nameForm" data-online="name"><label>Nama pemain<input id="newName" autocomplete="nickname" maxlength="16"></label><button>Simpan nama</button><button type="button" class="quiet logout">Keluar akun</button></form>
+<div data-online="ready"><p>Masuk sebagai <b id="accountName" style="font-size:inherit;letter-spacing:0"></b> <button type="button" class="quiet logout" id="logout">Keluar akun</button></p>
+<div id="roomIdle"><button id="makeRoom">Buat room</button><form id="joinForm"><label>Punya kode dari teman?<input id="joinCode" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="Kode room"></label><button>Gabung</button></form></div>
+<div id="roomActive"><span id="roomCode"></span><p id="roomRole"></p><ul id="roomPlayers"></ul><button id="copyRoom">Salin kode</button><button id="closeRoom">Tutup room</button><button id="leaveRoom">Keluar room</button></div></div>
+<p id="accountMessage" role="status"></p></div>
+<details><summary>Tanpa akun: kode manual</summary><p>Host membuat kode undangan, teman menempel kode dan membuat jawaban, lalu host menerima jawaban. Maksimal 3 pemain. Koneksi langsung WebRTC mungkin memerlukan jaringan yang sama; tidak ada relay server.</p><button id="makeOffer">Buat undangan</button><button id="makeAnswer">Jawab undangan</button><button id="acceptAnswer">Terima jawaban</button>
 <label>Kode masuk<textarea id="netInput" placeholder="Tempel kode dari teman"></textarea></label><label>Kode keluar<textarea readonly id="netOutput" placeholder="Salin kode ke teman"></textarea></label>
-<button id="copyCode">Salin kode</button><button id="closeNet">Kembali</button><p id="netMessage">Belum tersambung.</p></section>
-
+<button id="copyCode">Salin kode</button><p id="netMessage">Belum tersambung.</p></details><button id="closeNet">Kembali</button></section>
