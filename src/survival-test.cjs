@@ -25,7 +25,7 @@ w=c.game(sites,123);p=w.players.host;const light=supply('lighter');assert.equal(
 p.x=500;p.z=500;c.tick(w,10,sites);assert.equal(c.litLighter(p).fuel,290);assert(act('use'));c.tick(w,10,sites);assert.equal(light.fuel,290);
 assert(act('use'));light.fuel=.5;c.tick(w,1,sites);assert.equal(c.litLighter(p),null);assert.equal(light.fuel,0);assert(!act('use'));assert(act('drop'));assert.equal(w.items.find(i=>i.id===light.id).fuel,0);
 w=c.game(sites,123);p=w.players.host;const monster=w.enemies[0];p.x=monster.x+200;p.z=monster.z;assert.equal(c.interference(w,p),.08);p.x=monster.x;assert.equal(c.interference(w,p),.08);assert.equal(c.screenStatic(w,p),0);
-supply('dynamite');p.x=0;p.z=0;p.yaw=0;monster.x=0;monster.z=-30;assert(act('use'));assert.equal(w.blasts.length,1);assert.equal(monster.fear,18);const d0=c.dist(monster,w.blasts[0]);c.tick(w,.5,sites);assert.equal(monster.mode,'flee');assert(c.dist(monster,w.blasts[0])>d0);p.x=monster.x;p.z=monster.z;const hp=p.health;c.tick(w,.2,sites);assert.equal(p.health,hp);for(let i=0;i<200;i++)c.tick(w,.1,sites);assert.equal(monster.fear,0);assert.notEqual(monster.mode,'flee');
+supply('dynamite');p.x=0;p.z=0;p.yaw=0;monster.x=0;monster.z=-50;assert(act('use'));assert.equal(w.blasts.length,1);assert.equal(monster.fear,18);const d0=c.dist(monster,w.blasts[0]);c.tick(w,.5,sites);assert.equal(monster.mode,'flee');assert(c.dist(monster,w.blasts[0])>d0);p.x=monster.x;p.z=monster.z;const hp=p.health;c.tick(w,.2,sites);assert.equal(p.health,hp);for(let i=0;i<200;i++)c.tick(w,.1,sites);assert.equal(monster.fear,0);assert.notEqual(monster.mode,'flee');
 console.log('PASS: baseline radio static, portable lighter toggle/depletion, blast fear priority and recovery');
 
 assert.equal(c.warningStrength(180),0);assert(c.warningStrength(179)>0);assert(c.warningStrength(40)>c.warningStrength(150));
@@ -57,3 +57,9 @@ console.log('PASS Wendigo: directional UV/facing/pitch, flashlight, campfire, li
  s=far();s.e.x=1030;s.e.z=1000;c.action(s.w,'host','return');assert(!c.action(s.w,'host','return'));assert.equal(s.p.x,1000);
  s=far();c.addPlayer(s.w,'friend');s.p.bag=[{id:'f',type:'fuse'}];assert(!c.action(s.w,'host','return'));s.p.health=0;c.tick(s.w,.1,sites);assert.equal(s.p.status,'down');assert.equal(s.p.bag.length,1);}
 console.log('PASS: map-wide Wendigo patrol, hiding breaks the trail, items lost on solo death, signal restart, guarded return');
+
+// Dynamite kills within 10 m of the blast; the mission still finishes and a new round has a new Wendigo.
+for(const [z,dies] of [[-13,true],[-31,true],[-33,false],[-8,false]]){const w=c.game(sites,3),p=w.players.host,e=w.enemies[0];p.x=p.z=p.yaw=0;e.x=0;e.z=z;p.bag=[{id:'d',type:'dynamite'}];assert(c.action(w,'host','use',null,sites));assert.equal(w.enemies.length,dies?0:1,'blast at '+z);if(!dies){assert.equal(e.fear,18);continue}
+ for(let i=0;i<3000;i++){p.cold=0;c.tick(w,.1,sites)}assert.equal(w.enemies.length,0,'stays dead');assert.equal(p.health,100);assert.equal(c.warningStrength(c.proximity(w,p)),0);assert(c.action(w,'host','sleep'));
+ p.bag=[{id:'k',type:'large'}];w.installed={fuse:3,cable:3,large:0};assert(c.action(w,'host','install',null,sites));for(let i=0;i<310;i++)c.tick(w,.1,sites);assert.equal(w.phase,'evac');p.x=w.evac.x;p.z=w.evac.z;assert(c.action(w,'host','interact',null,sites));c.tick(w,.1,sites);assert.equal(w.phase,'won');assert.equal(c.game(sites,4).enemies.length,1);}
+console.log('PASS: dynamite kills the Wendigo for the round and the rescue can still be finished');
