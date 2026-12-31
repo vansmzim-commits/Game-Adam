@@ -180,3 +180,9 @@ Survival 16.16 — CALIBER weaponry: three fictional revolvers (6 rounds loaded 
 - Old Asphalt Roads: two winding narrow lanes, approximately 727 m south and 723 m east. Polygonal road strips follow graded terrain; cracked asphalt, patchy snow, exposed soil and dense pine shoulders.
 - Roads are deterministic, marked on the map, clear of rivers and cabin footprints. Existing mission, inventory, monster and weapon systems are unchanged. Ravine is intentionally deferred pending revision to vertical-sided trench geometry, not a V-shaped canyon.
 - Versioned assets: `roads-v31.js`, `world-v31-roads.js`. Run `node src/roads-test.cjs` from repo root for integration smoke tests. This is still a test build, not the official 1.0 publication.
+
+### Pre-release 16.18 — Highroad grade and ravine
+- Highroad now spans the entire 3 km east–west map at a very gentle 0.15% grade. The border mountain is graded out of the corridor, and river crossings leave a genuine gap in the asphalt and utility line; no bridge is created.
+- A roughly 1 km north–south ravine in the southern forest has broad bottoms, modest curves, steep stable rock walls and gently rising exits at both ends. Players cannot walk straight up a steep side; rapid descents can cause host-resolved injury. Admin flight is unaffected.
+- Two randomly placed False Cabin clearings moved 80–90 m away from the highway; all cabin/door IDs are retained. A migration moves players and loose items near those selected cabins in older solo saves.
+- Map legend shows the river gap and ravine. Main survival mission, controls, and inventory remain intact. Run `node src/ravine-test.cjs` from root for geometry and movement checks.

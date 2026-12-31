@@ -17,13 +17,14 @@ function saveProgress(){
  if(!gameStarted||!soloRun||!isHost||Object.keys(session.players).length>1)return false;
  try{
   if(['won','lost'].includes(session.phase)){localStorage.removeItem(SAVE_KEY);return false}
-  syncLocal();
+  syncLocal();session.terrainRevision=32;
   localStorage.setItem(SAVE_KEY,JSON.stringify({v:SAVE_VERSION,map:saveMap,world:session,stamina,tired,worldTime}));
   saveFailed=false;return true;
  }catch{if(!saveFailed){saveFailed=true;lp().notice='Browser ini tidak mengizinkan penyimpanan. Progres hilang saat halaman ditutup.'}return false}
 }
 function checkpoint(){if(saveProgress())lp().notice='Pulih. Checkpoint tersimpan di browser ini.'}
 function loadProgress(s){
+ TaigaCabins.migrateTerrainSave(s.world);
  const old=session.players,fresh=core.game(sites,s.world.seed);
  session={...fresh,...s.world,keySite:s.world.keySite,falseCabins:s.world.falseCabins,specialLoot:s.world.specialLoot,weaponLoot:s.world.weaponLoot,players:{host:{...fresh.players.host,...s.world.players.host,name:old.host.name,moving:false,run:false}}};
  // Friends who already joined from the menu come along; the round then counts as co-op and is not saved.

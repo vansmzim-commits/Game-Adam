@@ -140,9 +140,20 @@ function syncWeaponFX(){
  if(weaponSeen.size>2000){weaponSeen.clear();for(const id of seen)weaponSeen.add(id)}
 }
 can.addEventListener('mousedown',e=>{if(e.button===0&&document.pointerLockElement===can&&gameStarted&&!netOpen&&!dialogOpen&&!topView&&!roundFinished&&core.getItem(lp())?.type==='revolver')gameplayAction('fire');});
+// The host resolves ravine injuries for both local and remote players. Flight and warps reset the tracker.
+const ravineHistory=new WeakMap();
+function ravineTick(dt){
+ for(const p of Object.values(session.players)){
+  const r=TaigaRoads.impact(ravineHistory.get(p),p,walkHeight(p.x,p.z,0),dt);ravineHistory.set(p,r.state);
+  if(r.damage&&p.status==='alive'&&!p.god&&!p.flying&&!p.blue){
+   p.health=Math.max(0,p.health-r.damage);p.injury=true;p.notice='Terluka setelah jatuh di jurang · -'+r.damage+' darah';
+   if(!p.health){p.status='down';p.downTime=0}
+  }
+ }
+}
 function survivalTick(dt){
  if(!gameStarted)return;
- let p=lp();syncLocal();if(isHost){core.tick(session,dt,sites);p=lp();x=p.x;z=p.z;watchY=p.level||0;if(p.status!=='alive')air=0}else netSendMotion(p,dt);
+ let p=lp();syncLocal();if(isHost){ravineTick(dt);core.tick(session,dt,sites);p=lp();x=p.x;z=p.z;watchY=p.level||0;if(p.status!=='alive')air=0}else netSendMotion(p,dt);
  if(p.status!=='alive'||p.hidden){keys={};dx=dz=0;fly=null;air=0;}
  if(p.uv){torch.color.set(0x9f68ff);torch.intensity=150;torch.distance=40;torch.visible=true}else{torch.color.set(0xd2e4ff);torch.intensity=160;torch.distance=62}
  const closeStatic=Math.max(core.screenStatic(session,p),p.radioJam>0?.32:0),on=p.status==='alive'&&!roundFinished;

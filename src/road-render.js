@@ -23,8 +23,8 @@ function roadSurface(){
  for(const r of TaigaRoads.roads){
   const rows=r.line.map(([x,z,s],i)=>{const p=TaigaRoads.at(r,s),w=r.width*(1+.035*sin(s*.16)+.025*cos(s*.43));return [-1,-.5,0,.5,1].map(u=>{const X=x+p.nx*w*u,Z=z+p.nz*w*u;return [X,roadGround(X,Z)+.18,Z,(u+1)/2,s/20]})});
   for(let k=0;k<rows.length-1;k+=36){const row=rows.slice(k,k+37),pos=[],uv=[],idx=[],cx=row[0][2][0],cz=row[0][2][2];
-   row.forEach((a,j)=>{a.forEach(p=>{pos.push(p[0]-cx,p[1],p[2]-cz);uv.push(p[3],p[4])});if(j)for(let i=0;i<4;i++){let n=j*5+i;idx.push(n-5,n,n-4,n-4,n,n+1)}});
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
+   row.forEach((a,j)=>{a.forEach(p=>{pos.push(p[0]-cx,p[1],p[2]-cz);uv.push(p[3],p[4])});if(j&&TaigaRoads.open(r,a[2][0],a[2][2],TaigaRiver)&&TaigaRoads.open(r,row[j-1][2][0],row[j-1][2][2],TaigaRiver))for(let i=0;i<4;i++){let n=j*5+i;idx.push(n-5,n,n-4,n-4,n,n+1)}});
+   if(!idx.length)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
    const m=new T.Mesh(g,materials[r.id==='highroad'?'highroad':'oar']);m.position.set(cx,0,cz);m.receiveShadow=true;terrainChunks.push(m);S.add(m)
   }
  }

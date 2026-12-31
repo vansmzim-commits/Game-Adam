@@ -323,6 +323,11 @@ const slots=[sites[7]];
  for(let i=0;i<20000&&slots.length<72;i++){const x=Math.round(r()*2460-1230),z=Math.round(r()*2460-1230),yaw=r()*2*PI;
   if(hypot(x,z)<140||trail(x,z)<16||(river.sample(x,z)?.edge??1e4)<26||[...sites,...slots].some(s=>hypot(x-s[0],z-s[1])<150))continue;
   slots.push(Object.assign(place(x,z,'false',9,yaw),{slot:true}))}}
+// Preserve the original slot/door IDs while shifting only two sites off the new highway.
+const shiftedSlots=[];
+for(const [ox,oz,nx,nz] of [[857,-1101,857,-1191],[-1079,-1111,-1079,-1191]]){
+ const slot=slots.find(s=>s[0]===ox&&s[1]===oz);if(slot){slot[0]=nx;slot[1]=nz;shiftedSlots.push({slot,ox,oz,nx,nz})}
+}
 const all=[...sites,...slots.slice(1)];
 all.forEach((s,i)=>{s.id=i;s.def=designs[s.type];s.c=cos(s.yaw);s.s=sin(s.yaw);s.radius=s.type==='supply'?26:s.type==='armory'?21:s.type==='main'?16:17;s.clear=s.slot?11:max(14,s.flat+1);s.live=i<sites.length});
 // Buildings that stand in the current round. Everything below only sees these.
@@ -402,5 +407,12 @@ function doorModel(T,d,material){
  if(d.axis==='z')g.rotation.y=PI/2;
  g.position.set(d.lx,d.y+.01,d.lz);const outer=new T.Group();outer.rotation.y=d.site.yaw;outer.position.set(d.site[0],d.site.y,d.site[1]);outer.add(g);
  return {g:outer,set(t){for(const [p,s] of leaves)p.rotation.y=-s*d.swing*d.open*t}}}
-root.TaigaCabins={sites,slots,all,site,arrange,padsAt,doors,designs,label,build,doorModel,blocked,separated,resolve,floorAt,roomAt,sheltered,spots,route,step,doorDistance,toWorld,toLocal,near};if(typeof module!=='undefined')module.exports=root.TaigaCabins;
+// Migrate entities/items in an old selected false cabin without changing IDs or door states.
+function migrateTerrainSave(w){
+ if(w.terrainRevision===32)return w;
+ const moves=shiftedSlots.filter(m=>w.falseCabins?.some(f=>f.id===m.slot.id));
+ function visit(o){if(!o||typeof o!=='object')return;if(Number.isFinite(o.x)&&Number.isFinite(o.z)&&!o.blue){const m=moves.find(m=>hypot(o.x-m.ox,o.z-m.oz)<15);if(m){o.x+=m.nx-m.ox;o.z+=m.nz-m.oz}}for(const v of Object.values(o))if(v&&typeof v==='object')visit(v)}
+ visit(w);w.terrainRevision=32;return w
+}
+root.TaigaCabins={sites,slots,all,site,migrateTerrainSave,shiftedSlots,arrange,padsAt,doors,designs,label,build,doorModel,blocked,separated,resolve,floorAt,roomAt,sheltered,spots,route,step,doorDistance,toWorld,toLocal,near};if(typeof module!=='undefined')module.exports=root.TaigaCabins;
 })(typeof window!=='undefined'?window:globalThis);
