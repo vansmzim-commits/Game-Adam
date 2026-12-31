@@ -213,3 +213,7 @@ Survival 16.16 — CALIBER weaponry: three fictional revolvers (6 rounds loaded 
 
 ### Pre-release 16.22.1 — Operator badge
 - Fixed display text for the existing Operator account: `Operator (-135,502,400 WINS)`. Cosmetic only: real Firebase win counts, ranking rules, and operator privileges are unchanged.
+
+### Pre-release 16.22.2 — SCP-191 reward
+- Give SCP-191 three small batteries through her existing dialogue. Each player tracks their own donations; the third grants one TR-V2.6 per player per round. The inventory uses one slot (hand if full); donation progress and reward eligibility persist in saves. Extra batteries still repair trust but cannot create duplicate rewards.
+- TR-V2.6 has a provisional low-poly module model and no active ability yet, pending the designer's specification. Run `node src/trv26-test.cjs`.

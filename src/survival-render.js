@@ -203,7 +203,7 @@ for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>gameplayAct
 for(const b of document.querySelectorAll('[data-dialog]'))b.onclick=()=>{gameplayAction('dialog',b.dataset.dialog);dialogOpen=false;get('npcPanel').hidden=true;lock()};
 get('npcClose').onclick=()=>{dialogOpen=false;get('npcPanel').hidden=true;lock()};
 get('npcTouch').onclick=openNPC;
-function openNPC(){if(!gameStarted||roundFinished||lp().status!=='alive')return;const p=lp();if(!core.cyborgNear(session,p))return;dialogOpen=true;document.exitPointerLock?.();get('npcPanel').hidden=false;keys={};dx=dz=0;const mood=core.cyborgMood(p);get('cyborgStatus').textContent='SCP-191 · '+({friendly:'Membantu',hostile:'Bermusuhan',neutral:'Netral'}[mood]);get('cyborgText').textContent=({friendly:'[Terminal] Aku dapat membantu mencari komponen.',hostile:'[Terminal] Aku tidak percaya padamu.',neutral:'[Terminal] Siapa kamu? Aku berkomunikasi lewat terminal.'}[mood]);}
+function openNPC(){if(!gameStarted||roundFinished||lp().status!=='alive')return;const p=lp();if(!core.cyborgNear(session,p))return;dialogOpen=true;document.exitPointerLock?.();get('npcPanel').hidden=false;keys={};dx=dz=0;const mood=core.cyborgMood(p);get('cyborgStatus').textContent='SCP-191 · '+({friendly:'Membantu',hostile:'Bermusuhan',neutral:'Netral'}[mood]);get('cyborgText').textContent=({friendly:'[Terminal] Aku dapat membantu mencari komponen.',hostile:'[Terminal] Aku tidak percaya padamu.',neutral:'[Terminal] Siapa kamu? Aku berkomunikasi lewat terminal.'}[mood]);get('cyborgStatus').textContent+=' · Baterai '+Math.min(3,p.cyborgBatteries||0)+'/3'+(p.cyborgReward?' · TR-V2.6 diterima':'');}
 
 
 

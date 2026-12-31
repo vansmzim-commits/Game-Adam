@@ -51,12 +51,21 @@ case 'taco3943':{const shell=m(0xd8a341),green=m(0x526d32),meat=m(0x683c26);for(
 case 'chocolate643':{cy(g,m(0x8e6e52),0,.17,0,.12,.31);for(let j=0;j<7;j++){let o=b(g,m(0x503024),Math.sin(j*2.4)*.068,.11+j*.025,Math.cos(j*2.4)*.065,.082,.06,.07);o.rotation.y=j;}cy(g,m(0xa89779,.3),0,.34,0,.129,.055);b(g,off,0,.18,-.124,.145,.095,.008);b(g,m(0x5a3220),0,.18,-.13,.08,.042,.006);break;}
 case 'portal':{const rock=m(0x2a3f63),lit=m(0x4f8dff,.2,0x2f6dff);for(let k=0;k<18;k++){const u=k*Math.PI/9,r=1.18+(k%3)*.035,o=mesh(g,ico,k%3===1?lit:rock,Math.cos(u)*r,1.32+Math.sin(u)*r*1.08,0,.2+(k%2)*.05,.16,.15);o.rotation.set(k,u,k*.7)}
 mesh(g,new T.CircleGeometry(1.1,24),new T.MeshBasicMaterial({color:0x2f7dff,transparent:true,opacity:.62,side:T.DoubleSide,depthWrite:false}),0,1.32,0,1,1.08,1).name='veil';break;}
+case 'trv26':{ // Mysterious compact module; visual placeholder, no gameplay effect.
+ const shell=m(0x38454d,.35),edge=m(0x73838a,.65),led=m(0x65c1cc,.1,0x175e68);
+ b(g,shell,0,.115,0,.35,.21,.24);
+ for(const x of [-.16,.16])b(g,edge,x,.115,0,.038,.23,.26);
+ b(g,black,0,.225,0,.28,.025,.19);b(g,glass,0,.245,-.032,.185,.010,.09);
+ for(const x of [-.085,0,.085])b(g,led,x,.251,.055,.023,.014,.023);
+ for(let k=0;k<4;k++)b(g,steel,0,.063,-.123,.26,.014,.01);
+ for(const x of [-.11,.11])for(const z of [-.085,.085])cy(g,steel,x,.248,z,.016,.012);
+ break;}
 case 'generator':b(g,olive,0,.45,0,1.35,.78,.72);for(let x of [-.78,.78])for(let z of [-.43,.43])rod(g,black,[x,0,z],[x,.98,z],.045);for(let y of [.05,.98]){for(let z of [-.43,.43])rod(g,black,[-.78,y,z],[.78,y,z],.045);for(let x of [-.78,.78])rod(g,black,[x,y,-.43],[x,y,.43],.045)}b(g,black,.32,.61,-.368,.49,.42,.07);b(g,screen,.28,.71,-.411,.26,.115,.025);for(let j=0;j<5;j++)b(g,black,-.32,.25+j*.10,-.38,.44,.035,.03);for(let j=0;j<3;j++)b(g,steel,.20+j*.11,.50,-.415,.06,.06,.025);handle(g,black,.5,.99,0);break;
 case 'evac':b(g,olive,0,.82,0,2.1,.87,4.0);b(g,olive,0,1.45,.46,2.05,.65,2.5);b(g,black,0,1.8,.5,2.12,.08,2.6);for(let s of [-1,1]){for(let z of [-1.29,1.29]){let o=cy(g,rubber,s*1.06,.46,z,.51,.42);o.rotation.z=Math.PI/2;let cap=cy(g,steel,s*1.29,.46,z,.30,.04);cap.rotation.z=Math.PI/2;}b(g,glass,s*1.035,1.48,.53,.035,.48,2.0);b(g,off,s*.74,.89,-2.025,.32,.22,.04);}b(g,glass,0,1.48,-.81,1.83,.47,.055);b(g,black,0,.55,-2.1,2.2,.16,.22);for(let j=0;j<7;j++)b(g,black,(j-3)*.13,.88,-2.025,.07,.29,.04);break;
 }
 return g;
 }
-return {model(type){if(!cache[type])cache[type]=build(type);return cache[type].clone(true)},types:['fuse','cable','large','small','bandage','medkit','defib','lighter','wood','charcoal','uv','flashlight','radio','decoy','dynamite','revolver','ammo','key860','taco3943','chocolate643','portal','generator','evac']};
+return {model(type){if(!cache[type])cache[type]=build(type);return cache[type].clone(true)},types:['fuse','cable','large','small','bandage','medkit','defib','lighter','wood','charcoal','uv','flashlight','radio','decoy','dynamite','revolver','ammo','key860','taco3943','chocolate643','trv26','portal','generator','evac']};
 }
 root.TaigaProps={create};if(typeof module!=='undefined')module.exports={create};
 })(typeof window!=='undefined'?window:globalThis);

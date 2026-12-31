@@ -3,8 +3,8 @@
 const cabins=root.TaigaCabins||require('./cabins.js'),beasts=root.TaigaBeasts||require('./scp-beasts.js');
 const blueWorld=root.TaigaBlue||require('./blue-world.js');
 const rescue=root.TaigaRescue||require('./rescue.js');
-const SLOT={fuse:1,cable:1,large:1,small:1,bandage:1,medkit:2,defib:3,lighter:1,wood:1,charcoal:1,uv:1,decoy:1,dynamite:1,key860:1,taco3943:1,chocolate643:1,revolver:1,ammo:1};
-const LABEL={fuse:'Sekring',cable:'Kabel',large:'Baterai besar',small:'Baterai kecil',bandage:'Perban',medkit:'Medkit',defib:'Defibrillator',lighter:'Korek',wood:'Kayu kering',charcoal:'Kayu bekas',uv:'Senter UV',decoy:'Pemikat audio',dynamite:'Dynamite',key860:'Kunci biru',taco3943:'SCP-3943 · Taco',chocolate643:'SCP-643 · Coklat',revolver:'Revolver CALIBER',ammo:'Amunisi CALIBER'};
+const SLOT={fuse:1,cable:1,large:1,small:1,bandage:1,medkit:2,defib:3,lighter:1,wood:1,charcoal:1,uv:1,decoy:1,dynamite:1,key860:1,taco3943:1,chocolate643:1,revolver:1,ammo:1,trv26:1};
+const LABEL={fuse:'Sekring',cable:'Kabel',large:'Baterai besar',small:'Baterai kecil',bandage:'Perban',medkit:'Medkit',defib:'Defibrillator',lighter:'Korek',wood:'Kayu kering',charcoal:'Kayu bekas',uv:'Senter UV',decoy:'Pemikat audio',dynamite:'Dynamite',key860:'Kunci biru',taco3943:'SCP-3943 · Taco',chocolate643:'SCP-643 · Coklat',revolver:'Revolver CALIBER',ammo:'Amunisi CALIBER',trv26:'TR-V2.6'};
 const RADIO_SITE={x:-8,z:8};
 const GENERATOR={x:-10.55,z:5.85},CRATE={x:-13.25,z:5.85},CUT_DURATION=6.6,CRATE_STOCK=16;
 const activating=w=>!!w.activation&&w.activation.time<CUT_DURATION;
@@ -123,7 +123,7 @@ function fireWeapon(w,p){
  return true;
 }
 
-function person(id){return {id,...rescue.WATCH_SPAWN,pitch:0,flashlight:false,health:100,cold:0,heat:0,bleed:0,injury:false,shock:0,status:'alive',bag:[],hand:null,selected:0,radio:false,radioTime:0,lighterId:null,uv:false,uvPower:100,hidden:false,run:false,moving:false,downTime:0,notice:'Cari tujuh komponen radio.',trust:0,cyborgTrust:0,cyborgSeen:{},radioJam:0,blue:null,atPortal:false};}
+function person(id){return {id,...rescue.WATCH_SPAWN,pitch:0,flashlight:false,health:100,cold:0,heat:0,bleed:0,injury:false,shock:0,status:'alive',bag:[],hand:null,selected:0,radio:false,radioTime:0,lighterId:null,uv:false,uvPower:100,hidden:false,run:false,moving:false,downTime:0,notice:'Cari tujuh komponen radio.',trust:0,cyborgTrust:0,cyborgSeen:{},cyborgBatteries:0,cyborgReward:false,radioJam:0,blue:null,atPortal:false};}
 function wendigo(){return {id:0,name:'Wendigo',x:-105,z:-138,homeX:-105,homeZ:-138,angle:0,mode:'patrol',cooldown:0,interest:0,fear:0,fearX:0,fearZ:0,lastX:-105,lastZ:-138,callTimer:3,callLeft:0,ambushLeft:0,callId:0,attack:0,speed:0,prowl:PROWL.grace}}
 function game(sites,seed=Date.now()>>>0){
  const r=rng(seed),world={seed,players:{host:person('host')},items:[],installed:{fuse:0,cable:0,large:0},phase:'search',signal:0,activation:null,defenseStock:CRATE_STOCK,evacTime:120,elapsed:0,fire:[],decoys:[],blasts:[],enemies:[],medCharges:6,defibCharge:3,doors:{},evac:{...rescue.PAD},evacArrival:0,checkpoint:null,grave:null,events:[],nextId:0};
@@ -198,7 +198,16 @@ function cyborgDialog(w,p,choice){
  if(!cyborgNear(w,p)||!['kind','battery','hint','rude','threat'].includes(choice))return false;
  p.cyborgSeen=p.cyborgSeen||{};let delta=0,msg='';
  if(choice==='kind'){delta=p.cyborgSeen.kind?0:1;p.cyborgSeen.kind=true;msg='[191] Terima kasih sudah bersikap sabar.'}
- if(choice==='battery'){const battery=p.bag.find(i=>i.type==='small')||(p.hand?.type==='small'?p.hand:null);if(!battery){note(p,'[191] Tidak ada baterai kecil di inventori.');return false}remove(p,battery);delta=2;msg='[191] Daya diterima. Terima kasih.'}
+ if(choice==='battery'){
+  const battery=p.bag.find(i=>i.type==='small')||(p.hand?.type==='small'?p.hand:null);if(!battery){note(p,'[191] Tidak ada baterai kecil di inventori.');return false}
+  remove(p,battery);delta=2;
+  p.cyborgBatteries=Math.min(3,Math.max(0,Number(p.cyborgBatteries)||0)+1);
+  if(p.cyborgBatteries===3&&!p.cyborgReward){
+   const item={id:'trv'+w.nextId++,type:'trv26'};
+   if(slots(p)<4)p.bag.push(item);else if(!p.hand)p.hand=item;else w.items.push({...item,x:p.x,z:p.z,level:p.level||0});
+   p.cyborgReward=true;msg='[191] Tiga baterai diterima. Ini untukmu. TR-V2.6 diperoleh!';
+  }else msg='[191] Daya diterima. Terima kasih.'+(p.cyborgReward?'':' ('+p.cyborgBatteries+'/3)');
+ }
  if(choice==='rude'){delta=-1;msg='[191] Aku tidak menyukai perlakuan itu.'}
  if(choice==='threat'){delta=-2;msg='[191] Ancaman terdeteksi. Jangan mendekat.'}
  p.cyborgTrust=clamp((p.cyborgTrust||0)+delta,-3,3);
@@ -241,6 +250,7 @@ function action(w,id,key,arg,sites){
  if(key==='use'){
   const i=getItem(p);if(!i){note(p,'Pilih barang terlebih dahulu.');return false}
   if(i.type==='revolver')return beginReload(p);
+  if(i.type==='trv26'){note(p,'TR-V2.6 · fungsi belum diketahui.');return false;}
   if(i.type==='taco3943'||i.type==='chocolate643')return specialFood(w,p,i);if(i.type===blue.KEY){if(soloTrap(w)||w.soloDay?.stage==='armed'){note(p,'Kunci biru tidak dapat memotong jalur SCP-1983.');return false}return blue.open(w,p);}
   if(i.type==='bandage'){p.bleed=0;remove(p,i);note(p,'Pendarahan berhenti.');return true}
   if(i.type==='medkit'&&w.medCharges>0){w.medCharges--;p.health=100;p.injury=false;p.bleed=0;if(!w.medCharges)remove(p,i);note(p,'Darah pulih.');return true}
