@@ -2,6 +2,7 @@
 (function(root){
 const cabins=root.TaigaCabins||require('./cabins.js'),beasts=root.TaigaBeasts||require('./scp-beasts.js');
 const blueWorld=root.TaigaBlue||require('./blue-world.js');
+const rescue=root.TaigaRescue||require('./rescue.js');
 const SLOT={fuse:1,cable:1,large:1,small:1,bandage:1,medkit:2,defib:3,lighter:1,wood:1,charcoal:1,uv:1,decoy:1,dynamite:1,key860:1,taco3943:1,chocolate643:1,revolver:1,ammo:1};
 const LABEL={fuse:'Sekring',cable:'Kabel',large:'Baterai besar',small:'Baterai kecil',bandage:'Perban',medkit:'Medkit',defib:'Defibrillator',lighter:'Korek',wood:'Kayu kering',charcoal:'Kayu bekas',uv:'Senter UV',decoy:'Pemikat audio',dynamite:'Dynamite',key860:'Kunci biru',taco3943:'SCP-3943 · Taco',chocolate643:'SCP-643 · Coklat',revolver:'Revolver CALIBER',ammo:'Amunisi CALIBER'};
 const RADIO_SITE={x:-8,z:8};
@@ -107,7 +108,7 @@ function fireWeapon(w,p){
 function person(id){return {id,x:0,z:0,level:0,yaw:0,pitch:0,flashlight:false,health:100,cold:0,heat:0,bleed:0,injury:false,shock:0,status:'alive',bag:[],hand:null,selected:0,radio:false,radioTime:0,lighterId:null,uv:false,uvPower:100,hidden:false,run:false,moving:false,downTime:0,notice:'Cari tujuh komponen radio.',trust:0,cyborgTrust:0,cyborgSeen:{},radioJam:0,blue:null,atPortal:false};}
 function wendigo(){return {id:0,name:'Wendigo',x:-105,z:-138,homeX:-105,homeZ:-138,angle:0,mode:'patrol',cooldown:0,interest:0,fear:0,fearX:0,fearZ:0,lastX:-105,lastZ:-138,callTimer:3,callLeft:0,ambushLeft:0,callId:0,attack:0,speed:0,prowl:PROWL.grace}}
 function game(sites,seed=Date.now()>>>0){
- const r=rng(seed),world={seed,players:{host:person('host')},items:[],installed:{fuse:0,cable:0,large:0},phase:'search',signal:0,evacTime:120,elapsed:0,fire:[],decoys:[],blasts:[],enemies:[],medCharges:6,defibCharge:3,doors:{},evac:{x:34,z:-18},checkpoint:null,grave:null,events:[],nextId:0};
+ const r=rng(seed),world={seed,players:{host:person('host')},items:[],installed:{fuse:0,cable:0,large:0},phase:'search',signal:0,evacTime:120,elapsed:0,fire:[],decoys:[],blasts:[],enemies:[],medCharges:6,defibCharge:3,doors:{},evac:{...rescue.PAD},evacArrival:0,checkpoint:null,grave:null,events:[],nextId:0};
  const cabinSites=sites.slice(1).filter(s=>s.type!=='false'),pack=['fuse','fuse','fuse','cable','cable','cable','large'];
  for(let i=cabinSites.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[cabinSites[i],cabinSites[j]]=[cabinSites[j],cabinSites[i]];}
  arrange(world);
@@ -211,7 +212,7 @@ function action(w,id,key,arg,sites){
  if(key==='install'){if(soloTrap(w)){note(p,'Cari SCP-1983 untuk keluar dari DayBreak.');return false}if(!nearTower(p)){note(p,'Kembali ke tower untuk memasang komponen.');return false}let n=0;for(let i of [...p.bag,...(p.hand?[p.hand]:[])])if(NEED[i.type]&&w.installed[i.type]<NEED[i.type]){w.installed[i.type]++;remove(p,i);n++}
   if(n){note(p,n+' komponen terpasang.');if(Object.keys(NEED).every(k=>w.installed[k]===NEED[k])){w.phase='signal';w.signal=0;note(p,w.enemies.length?'Sinyal menyala! Jauhkan Wendigo dengan pemikat audio atau cahaya.':'Sinyal menyala! Tunggu bantuan datang.');}}else note(p,'Tidak ada komponen yang perlu dipasang.');return !!n}
  if(key==='interact'){
-  if(!soloTrap(w)&&!p.blue&&w.phase==='evac'&&dist(p,w.evac)<5){p.status='escaped';note(p,'Berhasil dievakuasi!');return true}
+  if(!soloTrap(w)&&!p.blue&&w.phase==='evac'&&dist(p,w.evac)<5){if(!rescue.ready(w)){note(p,'Helikopter masih mendarat. Tunggu hingga aman.');return false}if(p.flying||(p.level||0)>2.5){note(p,'Turun ke helipad untuk naik.');return false}p.status='escaped';note(p,'Berhasil naik SAR-07!');return true}
   const down=Object.values(w.players).find(a=>a.id!==id&&blue.same(a,p)&&['down','dead'].includes(a.status)&&dist(a,p)<3);
   if(down){if(down.shock>0){down.status='alive';down.shock=0;down.health=40;return true}let i=p.bag.find(i=>i.type===(down.status==='dead'?'defib':'bandage'))||((p.hand?.type===(down.status==='dead'?'defib':'bandage'))?p.hand:null);
    if(i&&down.status==='dead'&&w.defibCharge>0){w.defibCharge--;down.status='alive';down.health=45;down.bleed=0;down.injury=false;note(p,'Teman dihidupkan kembali.');return true}if(i&&down.status==='down'){remove(p,i);down.status='alive';down.health=35;down.bleed=0;down.injury=false;note(p,'Teman ditolong.');return true}note(p,'Butuh '+(down.status==='dead'?'defibrillator terisi.':'perban.'));return false}
@@ -245,6 +246,7 @@ const at=s=>({x:s[0],z:s[1]});
 function falseCabin(w,site){return site&&(w.falseCabins||[]).find(f=>f.id===site.id)}
 // Choose the cabins of a round once, from its seed, then show them to the collision and steering code.
 function arrange(w){
+ rescue.ensure(w);
  // Migrate old saves and host snapshots: the Watchtower scout is retired.
  if(Object.prototype.hasOwnProperty.call(w,'npc'))delete w.npc;
  if(!w.falseCabins)placeFalse(w);
@@ -566,8 +568,8 @@ function tick(w,dt,sites){
  beasts.step(w,dt,alive,{note,senseRange,inBeam,eventActive});
  if(!soloTrap(w))blue.tick(w,dt);for(const p of players)portalTick(w,p);ev=eventActive(w);
  if(soloTrap(w)){const p=players[0];if(p.status!=='alive'){p.health=0;p.status='dead';finishEvent(w);w.soloDay={stage:'failed'};w.phase='lost';note(p,'Kamu kalah di DayBreak.');}return;}
- if(w.phase==='signal'){let e=w.enemies[0];if(ev?.type==='daybreak'||!e||dist(e,RADIO_SITE)>30)w.signal+=dt;else w.signal=Math.max(0,w.signal-dt*.2);if(w.signal>=30){w.signal=30;w.phase='evac';for(const p of alive)note(p,'Bantuan tiba! Lari ke kendaraan evakuasi.');}}
- if(w.phase==='evac'){w.evacTime=Math.max(0,w.evacTime-dt);if(w.evacTime===0)for(const p of players)if(p.status!=='escaped')p.status='dead'}
+ if(w.phase==='signal'){let e=w.enemies[0];if(ev?.type==='daybreak'||!e||dist(e,RADIO_SITE)>30)w.signal+=dt;else w.signal=Math.max(0,w.signal-dt*.2);if(w.signal>=30){w.signal=30;w.phase='evac';rescue.start(w);for(const p of alive)note(p,'SAR-07 dalam perjalanan. Menuju helipad!');}}
+ if(w.phase==='evac'){if(rescue.advance(w,dt))for(const p of alive)note(p,'SAR-07 mendarat! Naik dengan E.');if(w.evacTime===0)for(const p of players)if(p.status!=='escaped')p.status='dead'}
  if(players.every(p=>['escaped','dead'].includes(p.status)))w.phase=players.some(p=>p.status==='escaped')?'won':'lost';
  if(players.length===1&&players[0].status==='down'&&players[0].shock<=0){let p=players[0],at={x:p.x,z:p.z},lost=abandon(w,p);p.status='alive';p.health=60;p.cold=0;p.heat=0;p.bleed=0;p.injury=false;p.shock=0;w.deaths=(w.deaths||0)+1;beasts.retreat(w,at);
   const cut=w.phase==='signal'&&w.signal>0;if(w.phase==='signal')w.signal=0;

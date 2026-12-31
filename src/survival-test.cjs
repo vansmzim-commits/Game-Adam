@@ -11,7 +11,7 @@ tower();assert(act('install'));assert.equal(w.installed.fuse,3);assert.equal(w.i
 supply('cable');supply('large');tower();assert(act('install'));assert.equal(w.phase,'signal');
 supply('decoy');tower();p.yaw=0;act('select',0);assert(act('use'));assert.equal(w.decoys.length,1);
 w.enemies[0].x=0;w.enemies[0].z=-45;tower();for(let i=0;i<400&&w.phase==='signal';i++)c.tick(w,.1,sites);
-assert.equal(w.phase,'evac');at(w.evac);assert(act('interact'));c.tick(w,.1,sites);assert.equal(w.phase,'won');
+assert.equal(w.phase,'evac');at(w.evac);assert(!act('interact'));p.god=true;for(let i=0;i<250;i++)c.tick(w,.1,sites);assert(act('interact'));c.tick(w,.1,sites);assert.equal(w.phase,'won');
 w=c.game(sites,32);p=w.players.host;supply('bandage');p.bleed=25;assert(act('use'));assert.equal(p.bleed,0);
 supply('lighter');supply('wood');act('select',1);assert(act('use'));assert.equal(w.fire.length,1);
 p.cold=80;at(w.fire[0]);c.tick(w,1,sites);assert(p.cold<80);
@@ -61,7 +61,7 @@ console.log('PASS: map-wide Wendigo patrol, hiding breaks the trail, items lost 
 // Dynamite kills within 10 m of the blast; the mission still finishes and a new round has a new Wendigo.
 for(const [z,dies] of [[-13,true],[-31,true],[-33,false],[-8,false]]){const w=c.game(sites,3),p=w.players.host,e=w.enemies[0];p.x=p.z=p.yaw=0;e.x=0;e.z=z;p.bag=[{id:'d',type:'dynamite'}];assert(c.action(w,'host','use',null,sites));assert.equal(w.enemies.length,dies?0:1,'blast at '+z);if(!dies){assert.equal(e.fear,18);continue}
  for(let i=0;i<3000;i++){p.cold=0;c.tick(w,.1,sites)}assert.equal(w.enemies.length,0,'stays dead');assert.equal(p.health,100);assert.equal(c.warningStrength(c.proximity(w,p)),0);assert(c.action(w,'host','sleep'));
- p.bag=[{id:'k',type:'large'}];w.installed={fuse:3,cable:3,large:0};assert(c.action(w,'host','install',null,sites));for(let i=0;i<310;i++)c.tick(w,.1,sites);assert.equal(w.phase,'evac');p.x=w.evac.x;p.z=w.evac.z;assert(c.action(w,'host','interact',null,sites));c.tick(w,.1,sites);assert.equal(w.phase,'won');assert.equal(c.game(sites,4).enemies.length,1);}
+ p.bag=[{id:'k',type:'large'}];w.installed={fuse:3,cable:3,large:0};assert(c.action(w,'host','install',null,sites));for(let i=0;i<310;i++)c.tick(w,.1,sites);assert.equal(w.phase,'evac');p.x=w.evac.x;p.z=w.evac.z;assert(!c.action(w,'host','interact',null,sites));for(let i=0;i<250;i++)c.tick(w,.1,sites);assert(c.action(w,'host','interact',null,sites));c.tick(w,.1,sites);assert.equal(w.phase,'won');assert.equal(c.game(sites,4).enemies.length,1);}
 console.log('PASS: dynamite kills the Wendigo for the round and the rescue can still be finished');
 // Operator powers: called by the host only after it has checked the account.
 {const w=c.game(sites,5),p=w.players.host,q=c.addPlayer(w,'q');q.name='Q';const ad=(k,a)=>c.admin(w,'host',k,a),run=n=>{for(let i=0;i<n;i++)c.tick(w,.1,sites)};

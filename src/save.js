@@ -29,6 +29,7 @@ function loadProgress(s){
  session={...fresh,...s.world,keySite:s.world.keySite,falseCabins:s.world.falseCabins,specialLoot:s.world.specialLoot,weaponLoot:s.world.weaponLoot,players:{host:{...fresh.players.host,...s.world.players.host,name:old.host.name,moving:false,run:false}}};
  // Friends who already joined from the menu come along; the round then counts as co-op and is not saved.
  for(const id of Object.keys(old))if(peers.has(id))core.addPlayer(session,id).name=old[id].name;
+ session.evacArrival=s.world.evacArrival??(s.world.phase==='evac'?TaigaRescue.ARRIVAL:0);
  const p=session.players.host;
  // Operator powers do not outlive the page.
  if(p.flying)Object.assign(p,spotNear(p.x,p.z));delete p.god;delete p.flying;delete p.speed;

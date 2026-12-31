@@ -186,3 +186,10 @@ Survival 16.16 — CALIBER weaponry: three fictional revolvers (6 rounds loaded 
 - A roughly 1 km north–south ravine in the southern forest has broad bottoms, modest curves, steep stable rock walls and gently rising exits at both ends. Players cannot walk straight up a steep side; rapid descents can cause host-resolved injury. Admin flight is unaffected.
 - Two randomly placed False Cabin clearings moved 80–90 m away from the highway; all cabin/door IDs are retained. A migration moves players and loose items near those selected cabins in older solo saves.
 - Map legend shows the river gap and ravine. Main survival mission, controls, and inventory remain intact. Run `node src/ravine-test.cjs` from root for geometry and movement checks.
+
+### Pre-release 16.19 — SAR-07 helicopter rescue
+- Replaced the evacuation car with the approved articulated low-poly SAR-07 GLB (9,538 triangles, independent rotor pivots). Losslessly compressed for delivery and decoded locally without external CDN dependencies.
+- Permanent 24 m helipad centered at X -45.7, Y 11.9, Z -48.7; level terrain and gradual shoulders, painted H, perimeter markers and cleared trees (including forced landmarks).
+- Host-synchronized 24 s approach and swaying descent. Boarding is disabled until landed, then the full 120 s evacuation window starts. Only boarded players escape; legacy saves resume at the new pad.
+- Rotors render as spinning blurred discs; 1,150 soft snow/earth particles form rotor wash when close to the ground. Searchlight and spatial, distance-filtered loop of an original generated helicopter engine/rotor sound.
+- Run `node src/rescue-test.cjs` for exact GLB decoding, touchdown, co-op boarding, terrain elevation, tree clearance and VFX regression. This is a playtest update, not the official release.

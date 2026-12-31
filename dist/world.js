@@ -68,6 +68,7 @@ function h(x,z){
   y=grade*weight+y*(1-weight);
  }
  y=TaigaRoads.ravineHeight(x,z,y,raw);
+ y=TaigaRescue.grade(x,z,y);
  return river&&river.edge<TaigaRiver.BANK?min(y,TaigaRiver.channel(river)):y}
 for(const s of TaigaCabins.all)if(s.id){const river=TaigaRiver.sample(s[0],s[1]);s.y=s[0]===0?0:s.type==='lake'?river.y+TaigaRiver.BANK_HEIGHT:TaigaRiver.carve(river,raw(s[0],s[1]))}
 const riverEdge=(x,z)=>TaigaRiver.sample(x,z)?.edge??1e4;
@@ -124,6 +125,15 @@ function roadSurface(){
 }
 roadSurface();
 
+// A permanent level landing zone with painted H, skid-safe slab and low marker lights.
+const helipad=new T.Group(),hp=TaigaRescue.PAD;helipad.position.set(hp.x,hp.y,hp.z);
+const hpPart=(w,d,y,c,x=0,z=0,th=.055)=>{const m=new T.Mesh(new T.BoxGeometry(w,th,d),new T.MeshStandardMaterial({color:c,roughness:1,flatShading:true}));m.position.set(x,y,z);m.receiveShadow=true;helipad.add(m);return m};
+hpPart(24,24,-.035,0x484d51,0,0,.07);
+for(const k of [-1,1]){hpPart(.24,22,.016,0xb9b6a2,k*10.8,0,.025);hpPart(22,.24,.016,0xb9b6a2,0,k*10.8,.025);hpPart(.75,6.2,.025,0xd9dad2,k*1.65,0,.033)}
+hpPart(3.3,.70,.025,0xd9dad2,0,0,.033);
+const ring=new T.Mesh(new T.RingGeometry(7.25,7.50,48),new T.MeshBasicMaterial({color:0xe0a450,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;helipad.add(ring);
+for(const x of [-11.5,0,11.5])for(const z of [-11.5,11.5]){const m=hpPart(.36,.36,.12,0x616660,x,z,.23);const a=new T.Mesh(new T.BoxGeometry(.2,.1,.2),new T.MeshBasicMaterial({color:0xfbb34c}));a.position.set(x,.29,z);helipad.add(a)}
+S.add(helipad);
 const horizons=[]
 for(let layer=0;layer<2;layer++){
  const geometry=new T.BufferGeometry(),xyz=[],rgb=[],idx=[],sectors=164,rings=20
@@ -153,6 +163,7 @@ const treeFactory=TaigaTrees.create(T),forestGrid=new Map(),forestCount={pine:0,
 const gridKey=(x,z)=>Math.floor(x/15)+','+Math.floor(z/15);
 function treePlace(x,z,species='pine',preset=0,force=false){
  const cfg=treeFactory.config[species],height=preset||(species==='pine'?24+rnd()*8:species==='redwood'?43+rnd()*10:11+rnd()*4),scale=height/cfg.height,widthScale=scale*(.88+rnd()*.24),radius=cfg.radius*widthScale;
+ if(TaigaRescue.cleared(x,z,radius+3))return false;
  if(!force){for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const t of forestGrid.get(gridKey(x+i*15,z+j*15))||[])if(hypot(x-t[0],z-t[1])<radius+t[3]+.9)return false}
  const variant=rnd()>.5?1:0,type='tree'+species+variant,y=h(x,z),k=type+'_'+Math.floor(x/100)+'_'+Math.floor(z/100),arr=batches[k]??=[];
  o.position.set(x,y-.09,z);o.rotation.set(0,rnd()*Math.PI*2,0);o.scale.set(widthScale,scale,widthScale);o.updateMatrix();
@@ -270,7 +281,7 @@ function boughs(){
 for(let i=0;i<5600;i++){
 let u=(rnd()-.5)*2980,v=(rnd()-.5)*2980
 if(i<44){u=(i%2?1:-1)*(3.6+2*rnd());v=-rnd()*100}
-if(TaigaRoads.ravineSample(u,v)?.edge<1||TaigaRoads.edge(u,v)<1||path(u,v)<3.3||TaigaCabins.padsAt(u,v).some(s=>hypot(u-s[0],v-s[1])<s.radius-2)||riverEdge(u,v)<1)continue
+if(TaigaRescue.distance(u,v)<19||TaigaRoads.ravineSample(u,v)?.edge<1||TaigaRoads.edge(u,v)<1||path(u,v)<3.3||TaigaCabins.padsAt(u,v).some(s=>hypot(u-s[0],v-s[1])<s.radius-2)||riverEdge(u,v)<1)continue
 let b=h(u,v),w=.2+rnd()*.74
 add('stone',i%2?0x536782:0x405569,u,b+.12*w,v,w,w*.78,w*.9,.25)
 if(groundSnow(u,v)>.48)add('stone',0xd5eaff,u,b+w*.44,v,w*.91,w*.53,w*.86,.2)

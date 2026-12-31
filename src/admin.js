@@ -52,7 +52,7 @@ for(const b of rise.children){b.onpointerdown=e=>{b.setPointerCapture(e.pointerI
  const places=get('adPlace'),items=get('adItem'),option=(value,text)=>{const o=document.createElement('option');o.value=value;o.textContent=text;return o};
  const count={};for(const s of sites){if(s.type==='false')continue;const t=TaigaCabins.label[s.type]||s.type;count[t]=(count[t]||0)+1;places.append(option(s[0]+','+s[1],s.type==='main'?'Tower':t+(count[t]>1?' '+count[t]:'')))}
  for(const [kind,text] of Object.entries({living:'SCP-002',doorway:'SCP-1983',taco:'SCP-3943 · Taco',chocolate:'SCP-643 · Coklat',sheriff:'SCP-352',mimic:'SCP-953'}))places.append(option('false:'+kind,'False Cabin terdekat · '+text));
- places.append(option('evac','Kendaraan evakuasi'),option('wendigo','Dekat Wendigo (20 m)'));
+ places.append(option('evac','Helipad SAR-07'),option('wendigo','Dekat Wendigo (20 m)'));
  for(const [type,text] of Object.entries(core.LABEL))items.append(option(type,text));
  for(const [type,text] of Object.entries(TaigaBeasts.TITLE))get("adScp").append(option(type,text));
  for(const [type,text] of Object.entries(core.EVENTS))get("adEvent").append(option(type,text));

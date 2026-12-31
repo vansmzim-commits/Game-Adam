@@ -345,3 +345,6 @@ Path('dist/world.js').write_text(s)
 
 # Road geometry, vegetation corridors, and disused infrastructure.
 exec(Path('src/road-world.py').read_text())
+
+# Seven Devils Taiga: permanent SAR-07 landing site and clear approach.
+exec(Path('src/helipad-world.py').read_text())
