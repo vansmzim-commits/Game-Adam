@@ -12,24 +12,40 @@ void main(){
  vec2 uv=d.xz/(max(.06,d.y)+.23)+vec2(cloudTime*.006,cloudTime*.003);
  float cloud=noise(uv*2.4)*.55+noise(uv*5.8)*.28+noise(uv*12.)*.17;
  float veil=smoothstep(.27,.63,cloud);
- // Dark layered clouds, cool midnight gradient, and a full moon at +X,+Z (SE).
+ // Original five-color midnight palette in linear-light space.
+ vec3 ink=pow(vec3(5.,8.,16.)/255.,vec3(2.2));
+ vec3 navy=pow(vec3(16.,24.,43.)/255.,vec3(2.2));
+ vec3 steel=pow(vec3(35.,54.,77.)/255.,vec3(2.2));
+ vec3 slate=pow(vec3(73.,100.,124.)/255.,vec3(2.2));
+ vec3 ice=pow(vec3(156.,182.,205.)/255.,vec3(2.2));
  float night=1.-daylight;
- vec3 col=mix(vec3(.007,.012,.023),vec3(.0015,.003,.009),smoothstep(.0,.85,d.y));
- col=mix(col,vec3(.013,.019,.030),veil*.65);
- col+=vec3(.032,.035,.044)*daylight;
- float glow=exp(-r*r*18.)*(.18+.24*(1.-veil))*daylight;
- col+=vec3(.48,.37,.28)*glow;
- col+=vec3(.70,.63,.50)*(.12*daylight*(1.-veil))*(1.-smoothstep(.028,.065,r));
+ // Two differently moving cloud decks and a dense snow veil hide the open sky.
+ vec2 wind=vec2(cloudTime*.011,-cloudTime*.003);
+ float highCloud=noise(uv*3.7-wind)*.62+noise(uv*9.2+wind)*.38;
+ float deck=smoothstep(.20,.68,cloud*.73+highCloud*.27);
+ float wisps=smoothstep(.30,.74,highCloud);
+ float horizon=1.-smoothstep(.03,.43,d.y);
+ vec3 col=mix(ink,navy,horizon);
+ col=mix(col,mix(navy,steel,deck*.85),.40+.53*deck);
+ col=mix(col,steel,wisps*.17);
+ col+=ice*(.070*daylight);
+ float glow=exp(-r*r*18.)*(.12+.12*(1.-deck))*daylight;
+ col+=slate*glow;
+ // Sun remains diffused by the winter clouds throughout the daytime.
+ col+=ice*(.08*daylight)*(1.-smoothstep(.028,.12,r));
  vec3 md=normalize(moonDir);float mr=distance(d,md);
  vec3 mx=normalize(cross(vec3(0.,1.,0.),md));vec3 my=cross(md,mx);
- vec2 mUv=vec2(dot(d,mx),dot(d,my))/.033;
- float disc=1.-smoothstep(.032,.034,mr);
+ vec2 mUv=vec2(dot(d,mx),dot(d,my))/.048;
+ float disc=1.-smoothstep(.047,.049,mr);
  float lunar=noise(mUv*4.7+vec2(7.3,1.4))*.75+noise(mUv*12.)*.25;
  float moonMask=night*(1.-redEvent)*(1.-blueWorld);
- float moonGlow=exp(-mr*mr*105.)*(.07+.05*(1.-veil));
- col+=vec3(.22,.34,.55)*moonGlow*moonMask;
- col+=vec3(.63,.73,.86)*disc*(.72+.28*lunar)*(1.-veil*.38)*moonMask;
- col=mix(vec3(.004,.006,.011),col,smoothstep(-.09,.23,d.y)); col=mix(col,vec3(col.r*1.55+glow*.4,col.g*.19,col.b*.12)+vec3(.14,.012,.008)+vec3(.95,.055,.012)*(1.-smoothstep(.025,.080,r)),redEvent);
+ // Bright cool lunar halo lights the edges of clouds, even behind falling snow.
+ float broad=exp(-mr*mr*17.);
+ float halo=exp(-mr*mr*95.);
+ col+=(slate*(broad*.42+halo*.65)+ice*halo*(.08+.22*deck))*moonMask;
+ col+=ice*broad*wisps*.13*moonMask;
+ col+=mix(ice,vec3(.97,.985,1.),.87)*disc*(.82+.18*lunar)*(1.-deck*.24)*moonMask;
+ col=mix(navy,col,smoothstep(-.08,.17,d.y)); col=mix(col,vec3(col.r*1.55+glow*.4,col.g*.19,col.b*.12)+vec3(.14,.012,.008)+vec3(.95,.055,.012)*(1.-smoothstep(.025,.080,r)),redEvent);
  col=mix(col,mix(vec3(.10,.30,.66),vec3(.015,.10,.46),smoothstep(0.,.75,d.y))+vec3(.20,.34,.50)*veil*smoothstep(.02,.3,d.y)*.55,blueWorld);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
@@ -225,7 +241,7 @@ const geoCache={},matCache={};for(let key in batches){let type=key.split('_')[0]
 const ambient=S.children.find(o=>o.isHemisphereLight);
 const spawnGlow=new T.SpotLight(0xffcc8e,500,75,Math.PI/8,.85,1.4);
 spawnGlow.position.set(-20,36,-25);spawnGlow.target.position.set(0,0,0);S.add(spawnGlow,spawnGlow.target);
-let worldTime=0;const sunDirection=new T.Vector3(),fogNight=new T.Color(0x030509),fogDay=new T.Color(0x10151c);
+let worldTime=0;const sunDirection=new T.Vector3(),fogNight=new T.Color(0x10182b),fogDay=new T.Color(0x23364d);
 function updateAtmosphere(dt,x,y,z){
  worldTime+=dt;
  const phase=-Math.PI/2+worldTime/1200*Math.PI*2;
@@ -233,8 +249,8 @@ function updateAtmosphere(dt,x,y,z){
  const daylight=T.MathUtils.smoothstep(sunDirection.y,.15,.83);
  sky.material.uniforms.sunDir.value.copy(sunDirection);sky.material.uniforms.daylight.value=daylight;sky.material.uniforms.cloudTime.value=worldTime;waterMap.offset.y=-(worldTime*.045)%1;
  S.fog.color.copy(fogNight).lerp(fogDay,daylight*.55);S.background.copy(S.fog.color);
- ambient.color.set(0x8c9eae);ambient.groundColor.set(0x151a22);ambient.intensity=.13+daylight*.30;sun.intensity=.16+daylight*.28;
- sun.color.set(daylight>.15?0xaeb8c0:0x9fb9de);spawnGlow.intensity=250*daylight;
+ ambient.color.set(0x9cb6cd);ambient.groundColor.set(0x23364d);ambient.intensity=.17+daylight*.27;sun.intensity=.31+daylight*.17;
+ sun.color.set(daylight>.15?0x9cb6cd:0xc2dcf4);spawnGlow.intensity=250*daylight;
  sun.target.position.set(x,y,z);sun.position.copy(sun.target.position).addScaledVector(daylight>.15?sunDirection:sky.material.uniforms.moonDir.value,112);
 }
 window.taigaWorldReady=true;

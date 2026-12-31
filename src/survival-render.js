@@ -173,9 +173,13 @@ function eventAtmosphere(){const ev=roundFinished?null:core.eventFor(session,lp(
  sky.material.uniforms.redEvent.value=red?(kind==='daybreak'?1:.56):0;S.fog.density=kind==='blizzard'?.019+.009*strength:kind==='storm'?.016+.005*strength:kind==='daybreak'?.013: .0095;
  if(red){if(kind==="daybreak"){const dir=sky.material.uniforms.sunDir.value.set(-.52,.29,-1).normalize();sky.material.uniforms.daylight.value=.78;sun.position.copy(sun.target.position).addScaledVector(dir,112);}S.fog.color.set(kind==='daybreak'?0x411010:0x291214);S.background.copy(S.fog.color);sun.color.set(0xe33524);sun.intensity=.68;ambient.color.set(0xb04b43);ambient.groundColor.set(0x3b1c1a);ambient.intensity=.48;}
  if(kind==='blackout'){for(const l of cabinLights)l.visible=false;spawnGlow.intensity=0;}for(const m of chunks)if(m.userData.cabinLightSurface)m.material.color.set(kind==='blackout'?0x171717:0xffffff);
- flakes.material.size=kind==='blizzard'?.10:.055;flakes.material.opacity=kind==='storm'?0:kind==='blizzard'?.94:.72;
- if(kind==='daybreak'||kind==='heat')flakes.material.opacity=kind==='heat'?.2:.50;
  const blue=!!lp().blue&&!roundFinished;sky.material.uniforms.blueWorld.value=blue?1:0;
+ // Cosmetic snowfall only: ordinary winter is dense, Blizzard remains visibly stronger.
+ const snowCount=kind==='blizzard'?4500:kind==='storm'?0:kind==='heat'?650:kind==='daybreak'?1600:blue?900:3000;
+ snow.setDrawRange(0,snowCount);
+ flakes.material.size=kind==='blizzard'?.11:(kind==='daybreak'||blue)?.055:.075;
+ flakes.material.opacity=kind==='blizzard'?.94:kind==='heat'?.20:kind==='daybreak'?.50:kind==='storm'?0:.82;
+ flakes.material.color.set(kind==='daybreak'?0xffffff:0xc8def4);
  if(blue){S.fog.density=.0125;S.fog.color.set(0x2c62ad);S.background.copy(S.fog.color);ambient.color.set(0x86b4ff);ambient.groundColor.set(0x24406e);ambient.intensity=.95;sun.color.set(0xbcd8ff);sun.intensity=.75;spawnGlow.intensity=0}
 }
 

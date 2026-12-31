@@ -295,34 +295,50 @@ swap(' gl_FragColor=vec4(col,1.);',""" col=mix(col,vec3(col.r*1.55+glow*.4,col.g
 swap('m.castShadow=m.receiveShadow=',"m.userData.cabinLightSurface=type==='lit'||type==='glass';m.castShadow=m.receiveShadow=")
 Path('dist/world.js').write_text(s)
 
-# Survival 16.12: moonlit boreal night. The normal cycle still advances, but
-# twilight/daylight remain subdued and the starting phase is midnight.
+# Survival 16.13: original midnight snowstorm atmosphere, layered steel-blue clouds
+# and a bright southeast full moon. Keep the event sky overrides and day/night cycle.
 swap('daylight:{value:.6}', 'daylight:{value:0},moonDir:{value:new T.Vector3(1,.72,1).normalize()}')
 swap('uniform vec3 sunDir; uniform float daylight;', 'uniform vec3 sunDir; uniform vec3 moonDir; uniform float daylight;')
 start=s.index(' vec3 col=mix(vec3(.055,.082,.12)')
 end=s.index(' col=mix(col,vec3(col.r*1.55',start)
-s=s[:start]+""" // Dark layered clouds, cool midnight gradient, and a full moon at +X,+Z (SE).
+s=s[:start]+""" // Original five-color midnight palette in linear-light space.
+ vec3 ink=pow(vec3(5.,8.,16.)/255.,vec3(2.2));
+ vec3 navy=pow(vec3(16.,24.,43.)/255.,vec3(2.2));
+ vec3 steel=pow(vec3(35.,54.,77.)/255.,vec3(2.2));
+ vec3 slate=pow(vec3(73.,100.,124.)/255.,vec3(2.2));
+ vec3 ice=pow(vec3(156.,182.,205.)/255.,vec3(2.2));
  float night=1.-daylight;
- vec3 col=mix(vec3(.007,.012,.023),vec3(.0015,.003,.009),smoothstep(.0,.85,d.y));
- col=mix(col,vec3(.013,.019,.030),veil*.65);
- col+=vec3(.032,.035,.044)*daylight;
- float glow=exp(-r*r*18.)*(.18+.24*(1.-veil))*daylight;
- col+=vec3(.48,.37,.28)*glow;
- col+=vec3(.70,.63,.50)*(.12*daylight*(1.-veil))*(1.-smoothstep(.028,.065,r));
+ // Two differently moving cloud decks and a dense snow veil hide the open sky.
+ vec2 wind=vec2(cloudTime*.011,-cloudTime*.003);
+ float highCloud=noise(uv*3.7-wind)*.62+noise(uv*9.2+wind)*.38;
+ float deck=smoothstep(.20,.68,cloud*.73+highCloud*.27);
+ float wisps=smoothstep(.30,.74,highCloud);
+ float horizon=1.-smoothstep(.03,.43,d.y);
+ vec3 col=mix(ink,navy,horizon);
+ col=mix(col,mix(navy,steel,deck*.85),.40+.53*deck);
+ col=mix(col,steel,wisps*.17);
+ col+=ice*(.070*daylight);
+ float glow=exp(-r*r*18.)*(.12+.12*(1.-deck))*daylight;
+ col+=slate*glow;
+ // Sun remains diffused by the winter clouds throughout the daytime.
+ col+=ice*(.08*daylight)*(1.-smoothstep(.028,.12,r));
  vec3 md=normalize(moonDir);float mr=distance(d,md);
  vec3 mx=normalize(cross(vec3(0.,1.,0.),md));vec3 my=cross(md,mx);
- vec2 mUv=vec2(dot(d,mx),dot(d,my))/.033;
- float disc=1.-smoothstep(.032,.034,mr);
+ vec2 mUv=vec2(dot(d,mx),dot(d,my))/.048;
+ float disc=1.-smoothstep(.047,.049,mr);
  float lunar=noise(mUv*4.7+vec2(7.3,1.4))*.75+noise(mUv*12.)*.25;
  float moonMask=night*(1.-redEvent)*(1.-blueWorld);
- float moonGlow=exp(-mr*mr*105.)*(.07+.05*(1.-veil));
- col+=vec3(.22,.34,.55)*moonGlow*moonMask;
- col+=vec3(.63,.73,.86)*disc*(.72+.28*lunar)*(1.-veil*.38)*moonMask;
- col=mix(vec3(.004,.006,.011),col,smoothstep(-.09,.23,d.y));"""+s[end:]
+ // Bright cool lunar halo lights the edges of clouds, even behind falling snow.
+ float broad=exp(-mr*mr*17.);
+ float halo=exp(-mr*mr*95.);
+ col+=(slate*(broad*.42+halo*.65)+ice*halo*(.08+.22*deck))*moonMask;
+ col+=ice*broad*wisps*.13*moonMask;
+ col+=mix(ice,vec3(.97,.985,1.),.87)*disc*(.82+.18*lunar)*(1.-deck*.24)*moonMask;
+ col=mix(navy,col,smoothstep(-.08,.17,d.y));"""+s[end:]
 swap('const phase=.32+worldTime/1200*Math.PI*2;', 'const phase=-Math.PI/2+worldTime/1200*Math.PI*2;')
 swap('smoothstep(sunDirection.y,-.12,.24)', 'smoothstep(sunDirection.y,.15,.83)')
-swap('ambient.color.set(0xa4a9ad);ambient.groundColor.set(0x252525);ambient.intensity=.26+daylight*.47;sun.intensity=.10+daylight*.52;', 'ambient.color.set(0x8c9eae);ambient.groundColor.set(0x151a22);ambient.intensity=.13+daylight*.30;sun.intensity=.16+daylight*.28;')
-swap('sun.color.set(daylight>.15?0xc6c6c3:0x8e9399);spawnGlow.intensity=500*daylight;', 'sun.color.set(daylight>.15?0xaeb8c0:0x9fb9de);spawnGlow.intensity=250*daylight;')
+swap('ambient.color.set(0xa4a9ad);ambient.groundColor.set(0x252525);ambient.intensity=.26+daylight*.47;sun.intensity=.10+daylight*.52;', 'ambient.color.set(0x9cb6cd);ambient.groundColor.set(0x23364d);ambient.intensity=.17+daylight*.27;sun.intensity=.31+daylight*.17;')
+swap('sun.color.set(daylight>.15?0xc6c6c3:0x8e9399);spawnGlow.intensity=500*daylight;', 'sun.color.set(daylight>.15?0x9cb6cd:0xc2dcf4);spawnGlow.intensity=250*daylight;')
 swap('sunDirection.y>0?sunDirection:new T.Vector3(.4,.65,.4).normalize()', 'daylight>.15?sunDirection:sky.material.uniforms.moonDir.value')
-swap('fogNight=new T.Color(0x050607),fogDay=new T.Color(0x16191b)', 'fogNight=new T.Color(0x030509),fogDay=new T.Color(0x10151c)')
+swap('fogNight=new T.Color(0x050607),fogDay=new T.Color(0x16191b)', 'fogNight=new T.Color(0x10182b),fogDay=new T.Color(0x23364d)')
 Path('dist/world.js').write_text(s)

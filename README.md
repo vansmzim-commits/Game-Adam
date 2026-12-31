@@ -148,3 +148,7 @@ This replaces the 50/50 choice of 16.8 and the SCP-1983 exit in ordinary cabins.
 Normal gameplay starts at midnight, with a darker blue-black clouded sky, cooler and reduced ambient light, black distance fog and a full moon fixed in the southeast (+X, +Z, approximately 27° elevation). The existing day/night cycle remains, with a subdued daylight phase; red DayBreak/Blood Moon and blue-world sky overrides still apply. The moon and its glow are procedural shader effects, not external imagery. The old illuminated training posts, 25/55/100 m signs and orange ground markers leading north from the Watchtower are removed; the terrain trail, trees and cabin lights are retained.
 
 SCP-191 now stays inside the nearest mapped River Cabin (lake site 8, near X 43, Z -232.3), for every round seed. Older save locations migrate automatically; existing relationships, dialogue and inventory trade are unchanged.
+
+### Survival 16.13 – Steel-blue winter sky
+
+Original five-color ink/navy/steel/slate/ice palette (#050810, #10182B, #23364D, #49647C, #9CB6CD), two moving procedural cloud decks, a diffuse cold horizon, and a larger bright full moon in the southeast. Moonlight casts cooler directional shadows. The normal snow effect now has 3,000 flakes moving diagonally with wind; Blizzard uses 4,500 faster flakes. Heat, storm, DayBreak and blue-world visual treatments remain separate. This is cosmetic and does not change temperature, movement, monster AI, map, save data, or the 500 m render distance.
