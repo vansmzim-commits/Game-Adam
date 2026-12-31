@@ -27,3 +27,11 @@ const a=create(4500,77),b=create(4500,77);
 a.positions.set([0,0,0]);b.positions.set([0,0,0]);a.advance(.1,false);b.advance(.1,true);
 assert(b.positions[1]<a.positions[1]&&b.positions[0]>a.positions[0]);
 console.log('PASS snow: uniform field, independent respawns, world-space walking/running/jumps, teleport, sustained wind and stronger blizzard');
+// The generator pastes this module after a declaration without a trailing semicolon.
+// Execute the actual generated boundary so automatic-semicolon-insertion regressions fail.
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8');
+const start=html.indexOf('let x=0,z=0,yaw=0'),end=html.indexOf('const snowField=',start);
+assert(start>=0&&end>start);
+vm.runInNewContext(html.slice(start,end)+'\nif(typeof TaigaSnowField.create!=="function")throw new Error("snow bootstrap missing");');
+console.log('PASS generated index snow bootstrap');

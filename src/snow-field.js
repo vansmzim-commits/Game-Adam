@@ -1,6 +1,6 @@
 // Pure precipitation simulation. World-space movement in a small camera-relative volume;
 // independent random coordinates avoid the diagonal bands caused by a linear index hash.
-(function(root){
+;(function(root){
  const WIDTH=40,HEIGHT=36,DEPTH=40;
  const wrap=(v,span)=>v>=-span/2&&v<span/2?v:((v+span/2)%span+span)%span-span/2;
  function create(count=4500,seed=Date.now()>>>0){
