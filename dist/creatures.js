@@ -258,18 +258,164 @@ function create(T){
    tail.forEach((s,i)=>{s.rotation.y=Math.sin(t*3-i*.6)*.16;s.rotation.x=i?-.10:.42});
   }};
  }
+ // SCP-1471-A: original TAIGA concept-sheet interpretation. Fully solid, gender-neutral
+ // canine skull, charcoal layered coat, long forearms and digitigrade stance. Forward = -Z.
+ function malo(){
+  const g=new T.Group(),rig=group(g),body=group(rig,0,1.18,0),head=group(body,0,.91,-.16);
+  g.name='MalO SCP-1471-A';body.name='MalO torso rig';head.name='MalO skull rig';
+  const fur=mat(0x30353e),under=mat(0x222730),ruff=mat(0x3a424e),hide=mat(0x33363b),
+    furM=mat(0xffffff,{vertexColors:true,side:T.DoubleSide}),
+    ivory=mat(0xd6cbb4,{emissive:0x686563,emissiveIntensity:.13}),boneShade=mat(0xa69b89,{emissive:0x393736,emissiveIntensity:.12}),
+    tooth=mat(0xded2b7),socket=mat(0x111418),eye=mat(0xd9e6ed,{emissive:0xc6e1ef,emissiveIntensity:1.3}),claw=mat(0x89847c);
+  // Each ring of fur consists of tapered folded diamond tufts in one geometry per joint,
+  // so overlapping shoulder mane and shaggy limbs don't require hundreds of draw calls.
+  const tuftColors=[0x252a33,0x343b47,0x444d5a,0x586576,0x6c7987].map(c=>new T.Color(c));
+  function coat(p,a,b,ra,rb,rows,n,depth=1,len=.20,seed=0){
+   const A=vec(a),B=vec(b),axis=B.clone().sub(A).normalize(),ref=Math.abs(axis.z)<.9?new V3(0,0,1):new V3(1,0,0);
+   const U=new V3().crossVectors(axis,ref).normalize(),W=new V3().crossVectors(axis,U).normalize();
+   const pos=[],cols=[];
+   const face=(v1,v2,v3,c1,c2,c3)=>{for(const [v,c] of [[v1,c1],[v2,c2],[v3,c3]]){pos.push(v.x,v.y,v.z);cols.push(c.r,c.g,c.b)}};
+   for(let row=0;row<rows;row++)for(let j=0;j<n;j++){
+    const k=row*n+j+seed,phi=j*Math.PI*2/n+row*.27+Math.sin(k*2.17)*.105,t=(row+.18)/rows;
+    const radius=ra+(rb-ra)*t,rad=U.clone().multiplyScalar(Math.cos(phi)).addScaledVector(W,Math.sin(phi)*depth),
+      tangent=U.clone().multiplyScalar(-Math.sin(phi)).addScaledVector(W,Math.cos(phi)*depth).normalize();
+    const c=A.clone().lerp(B,t).addScaledVector(rad,radius*.88);
+    const l=len*(.84+.31*(.5+.5*Math.sin(k*4.17))),width=radius*Math.PI/n*(1.0+.17*Math.sin(k*7.1));
+    const left=c.clone().addScaledVector(tangent,-width).addScaledVector(axis,l*.27),right=c.clone().addScaledVector(tangent,width).addScaledVector(axis,l*.27);
+    const peak=c.clone().addScaledVector(rad,width*.55).addScaledVector(axis,l*.35);
+    const tip=c.clone().addScaledVector(axis,l).addScaledVector(rad,width*.48).addScaledVector(tangent,width*.16*Math.sin(k));
+    const dark=tuftColors[k%2],mid=tuftColors[1+k%3],highlight=tuftColors[2+k%3];
+    face(c,left,peak,dark,mid,highlight);face(c,peak,right,dark,highlight,mid);
+    face(left,tip,peak,mid,dark,highlight);face(peak,tip,right,highlight,dark,mid);
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.computeVertexNormals();
+   const obj=mesh(p,geo,furM,[0,0,0]);obj.name='MalO layered fur';return obj;
+  }
+  const V3=T.Vector3;
+  // Narrow waist, sloped broad shoulder ruff and solid undercoat.
+  mesh(body,round,under,[0,.025,.02],[.24,.21,.19]);
+  mesh(body,round,fur,[0,.39,.05],[.24,.42,.18],[-.15,0,0]);
+  mesh(body,round,ruff,[0,.68,.03],[.35,.29,.23],[-.19,0,0]);
+  mesh(body,round,fur,[0,.28,-.07],[.18,.29,.12]);
+  coat(body,[0,.57,.035],[0,-.13,.035],.245,.18,5,12,.78,.22,13);
+  coat(body,[0,.88,.035],[0,.36,.035],.25,.31,5,14,.77,.30,32);
+  // Thick secondary mane points toward the back and hangs over the shoulder blades.
+  coat(body,[0,.92,.11],[0,.40,.20],.20,.24,4,12,.85,.34,65);
+  rod(body,[0,.76,-.015],[0,.93,-.15],.14,.115,fur,8);
+  mesh(head,round,under,[0,.01,.045],[.19,.225,.17]);
+  coat(head,[0,.18,.055],[0,-.23,.08],.175,.19,4,12,.84,.27,85);
+  // Hand-authored cranial shell sections, broad forehead tapering into a long canine rostrum.
+  function shell(p,sections,m){
+   const vertices=[],idx=[],N=10;
+   for(const [z,y,rx,ry] of sections)for(let i=0;i<N;i++){
+    const u=2*Math.PI*i/N;vertices.push(Math.cos(u)*rx,y+Math.sin(u)*ry,z);
+   }
+   for(let j=0;j<sections.length-1;j++)for(let i=0;i<N;i++){
+    const k=(i+1)%N,a=j*N+i,b=j*N+k,c=(j+1)*N+i,d=(j+1)*N+k;
+    idx.push(a,c,b,b,c,d);
+   }
+   for(let i=1;i<N-1;i++){idx.push(0,i,i+1);const q=(sections.length-1)*N;idx.push(q,q+i+1,q+i);}
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(idx);geo.computeVertexNormals();
+   return mesh(p,geo,m,[0,0,0]);
+  }
+  const face=shell(head,[[.055,.075,.132,.155],[-.075,.065,.155,.154],[-.16,.005,.126,.114],[-.265,-.07,.088,.075],[-.365,-.113,.066,.062],[-.405,-.129,.050,.040]],ivory);
+  face.name='MalO ivory canine skull';
+  // Cheekbones, deeply recessed charcoal sockets, moon-white pupils, and raised brow.
+  for(const s of [-1,1]){
+   mesh(head,ico,boneShade,[s*.126,-.029,-.112],[.062,.089,.091],[.16,s*.30,s*.17]);
+   rod(head,[s*.126,.015,-.143],[s*.073,-.087,-.267],.037,.021,ivory,6);
+   const socketMesh=mesh(head,round,socket,[s*.091,.064,-.142],[.062,.069,.043],[-.08,s*.38,s*.26]);socketMesh.name='MalO recessed eye socket';
+   const globe=mesh(head,round,eye,[s*.089,.063,-.173],[.028,.033,.022],[-.08,s*.38,s*.25]);globe.name='MalO moon-white eye';
+   rod(head,[s*.027,.119,-.147],[s*.136,.107,-.112],.029,.030,ivory,6);
+   // Upright furry ears with dark inset and flattened tips, never antlers.
+   const ear=mesh(head,ico,ruff,[s*.125,.206,.03],[.088,.177,.064],[-.14,0,-s*.20]);ear.name='MalO pointed fur ear';
+   mesh(head,ico,under,[s*.143,.225,-.007],[.052,.118,.026],[-.14,0,-s*.20]);
+   shard(head,[s*.153,.24,.043],[s*.173,.365,.042],.052,fur);
+   for(let j=0;j<3;j++)shard(head,[s*(.116+j*.024),.12-j*.020,.044],[s*(.175+j*.025),-.025-j*.06,.095],.041,j===1?ruff:fur);
+  }
+  // Nasal opening divided by a narrow ivory bridge; the jaw is separate and articulated.
+  for(const s of [-1,1])mesh(head,ico,socket,[s*.021,-.128,-.403],[.023,.032,.010],[0,0,s*.12]);
+  rod(head,[0,-.103,-.404],[0,-.153,-.407],.012,.009,boneShade,5);
+  const jaw=group(head,0,-.068,-.055);jaw.name='MalO skull jaw';
+  shell(jaw,[[.015,-.03,.107,.044],[-.10,-.077,.10,.032],[-.21,-.111,.071,.029],[-.33,-.115,.047,.023]],boneShade);
+  for(const s of [-1,1]){
+   for(let j=0;j<7;j++){const z=-.144-j*.034,x=s*(.103-j*.007),y=-.075-j*.017;
+    rod(head,[x,y,z],[x*.96,y-.042,z-.011],.013,.006,tooth,5);
+    rod(jaw,[x*.94,y+.015,z+.052],[x*.92,y+.038,z+.048],.012,.004,tooth,5);
+   }
+   shard(head,[s*.060,-.108,-.333],[s*.051,-.191,-.344],.019,tooth);
+  }
+  const legs=[],arms=[];
+  for(const s of [-1,1]){
+   // Long digitigrade limbs: knee forward, hock back, ankle forward again.
+   const hip=group(rig,s*.15,1.14,.015),knee=group(hip,s*.012,-.49,-.11),
+      hock=group(knee,-s*.012,-.39,.15),ankle=group(hock,0,-.19,-.10);
+   hip.name='MalO hip '+s;knee.name='MalO knee '+s;hock.name='MalO hock '+s;ankle.name='MalO paw '+s;
+   rod(hip,[0,0,0],[s*.012,-.49,-.11],.143,.09,fur,8);
+   mesh(hip,round,fur,[0,-.19,-.045],[.143,.23,.131],[-.17,0,0]);
+   coat(hip,[0,.015,0],[s*.012,-.49,-.11],.137,.084,4,10,.91,.20,120+s);
+   rod(knee,[0,0,0],[-s*.012,-.39,.15],.087,.06,fur,7);
+   coat(knee,[0,.015,0],[-s*.012,-.39,.15],.086,.058,4,9,.89,.16,141+s);
+   rod(hock,[0,0,0],[0,-.19,-.10],.065,.044,hide,7);
+   coat(hock,[0,0,0],[0,-.19,-.10],.058,.044,2,8,.90,.13,161+s);
+   mesh(ankle,round,hide,[0,-.025,-.07],[.093,.060,.15]);
+   for(let j=0;j<4;j++){const u=(j-1.5)*.046;
+    mesh(ankle,ico,hide,[u,-.043,-.165],[.032,.036,.061]);
+    shard(ankle,[u,-.035,-.185],[u,-.065,-.234+(j%2)*.008],.021,claw);
+   }
+   legs.push({hip,knee,hock,ankle,s});
+   const shoulder=group(body,s*.285,.67,.015),elbow=group(shoulder,s*.085,-.45,-.015),wrist=group(elbow,s*.035,-.48,.02);
+   shoulder.name='MalO shoulder '+s;elbow.name='MalO elbow '+s;wrist.name='MalO clawed hand '+s;
+   mesh(shoulder,round,ruff,[0,-.044,.015],[.145,.18,.13]);
+   rod(shoulder,[0,0,0],[s*.085,-.45,-.015],.125,.072,fur,8);
+   coat(shoulder,[0,.08,.015],[s*.085,-.45,-.015],.136,.072,5,10,.91,.22,180+s);
+   rod(elbow,[0,0,0],[s*.035,-.48,.02],.079,.050,fur,7);
+   mesh(elbow,ico,fur,[s*.02,-.18,.01],[.085,.20,.07]);
+   coat(elbow,[0,.01,0],[s*.035,-.48,.02],.083,.047,4,9,.9,.18,200+s);
+   mesh(wrist,round,hide,[0,-.085,-.003],[.074,.115,.052]);
+   for(let j=0;j<4;j++){const u=(j-1.5)*.039,length=.13+(j===1||j===2?.028:0);
+    rod(wrist,[u,-.13,-.008],[u*1.17,-.13-length*.53,-.015],.025,.020,hide,6);
+    rod(wrist,[u*1.17,-.13-length*.53,-.015],[u*1.23,-.13-length,-.052],.020,.014,hide,6);
+    shard(wrist,[u*1.23,-.13-length,-.052],[u*1.17,-.17-length,-.105],.016,claw);
+   }
+   rod(wrist,[-s*.054,-.05,-.01],[-s*.101,-.149,-.054],.028,.019,hide,6);
+   shard(wrist,[-s*.101,-.149,-.054],[-s*.097,-.205,-.09],.019,claw);
+   arms.push({shoulder,elbow,wrist,s});
+  }
+  const bounds=new T.Box3().setFromObject(g);g.scale.setScalar(2.4/(bounds.max.y-bounds.min.y));rig.position.y=-bounds.min.y;
+  const standing=rig.position.y,point=new T.Vector3();
+  return {g,animate(t,speed=0,mode='patrol',attack=0){
+   // Retain the event creature's locomotion cadence and attack pulse, with digitigrade paw contact.
+   const f=Math.min(1,Math.max(0,speed)/4),q=t*9,hit=attack>0?Math.sin(Math.min(1,attack)*Math.PI):0,
+    rush=mode==='hunt'||mode==='flank'||speed>6,friendly=mode==='friendly';
+   rig.position.y=standing;body.rotation.x=-.07-.17*f-(rush?.09:0)-hit*.08;
+   body.rotation.z=Math.sin(q)*.035*f;body.rotation.y=Math.sin(q)*.045*f;
+   head.rotation.x=.08+.17*f+hit*.17;head.rotation.y=Math.sin(t*1.8)*.16*(1-.6*f);
+   jaw.rotation.x=-(.02+hit*.34+(rush?.055:0));
+   for(const l of legs){const wave=Math.sin(q+l.s*Math.PI/2);
+    l.hip.rotation.x=wave*.64*f;l.knee.rotation.x=-Math.max(0,-wave)*.55*f;
+    l.hock.rotation.x=Math.max(0,-wave)*.24*f;l.ankle.rotation.x=-l.hip.rotation.x-l.knee.rotation.x-l.hock.rotation.x;
+   }
+   for(const a of arms){a.shoulder.rotation.x=Math.sin(q-a.s*Math.PI/2)*.65*f+hit*1.4;a.shoulder.rotation.z=a.s*(friendly?.08:.11);
+    a.elbow.rotation.x=-.10-hit*.45;a.wrist.rotation.x=-hit*.17;}
+   // Lift the rig by the lowest paw's sole; no sinking or floating when sprinting or attacking.
+   g.updateMatrixWorld(true);let lowest=Infinity;
+   for(const l of legs){point.set(0,-.085,-.075);l.ankle.localToWorld(point);g.worldToLocal(point);lowest=Math.min(lowest,point.y)}
+   rig.position.y-=lowest;
+  }};
+ }
  // Distinct original event silhouettes, sharing a procedural articulated skeleton.
  function eventBody(kind){
-  const g=new T.Group(),shadow=kind==='shadow',sleep=kind==='sleeper',malo=kind==='malo',lights=kind==='headlights',two=kind==='twoface';
-  const skin=mat(shadow?0x090910:sleep?0x96969a:malo?0x26252a:lights?0x484944:0x7f302d,shadow?{transparent:true,opacity:.58,depthWrite:false}:sleep?{transparent:true,opacity:.66,depthWrite:false}:{});
-  const dark=mat(shadow?0x050508:malo?0x17171a:0x382321,shadow?{transparent:true,opacity:.42,depthWrite:false}:{});
-  const pale=mat(malo?0xbab3a1:0xb08a7f),eye=mat(lights?0xffffc2:0xd9d1c9,{emissive:lights?0xffffaa:0x4a3535,emissiveIntensity:lights?5:1});
+  const g=new T.Group(),shadow=kind==='shadow',sleep=kind==='sleeper',lights=kind==='headlights',two=kind==='twoface';
+  const skin=mat(shadow?0x090910:sleep?0x96969a:lights?0x484944:0x7f302d,shadow?{transparent:true,opacity:.58,depthWrite:false}:sleep?{transparent:true,opacity:.66,depthWrite:false}:{});
+  const dark=mat(shadow?0x050508:0x382321,shadow?{transparent:true,opacity:.42,depthWrite:false}:{});
+  const pale=mat(0xb08a7f),eye=mat(lights?0xffffc2:0xd9d1c9,{emissive:lights?0xffffaa:0x4a3535,emissiveIntensity:lights?5:1});
   const body=group(g,0,1.14,0),head=group(body,0,.92,0),legs=[],arms=[];
   mesh(body,round,skin,[0,.4,0],[.26,.53,.19]);mesh(body,ico,dark,[0,.02,0],[.25,.19,.17]);
   for(let i=0;i<6;i++)mesh(body,ico,i%2?skin:dark,[0,.17+i*.105,-.14],[.22-i*.009,.055,.09]);
   if(lights){for(let s of [-1,1]){mesh(head,round,dark,[s*.15,0,0],[.15,.19,.16]);mesh(head,round,eye,[s*.15,.015,-.12],[.115,.13,.065]);}}
   else if(two){for(let s of [-1,1]){mesh(head,round,skin,[s*.13,.04,0],[.16,.23,.15]);for(let j of [-1,1])mesh(head,ico,dark,[s*.13+j*.053,.075,-.135],[.035,.036,.025]);mesh(head,ico,dark,[s*.13,-.06,-.14],[.067,.025,.02]);}}
-  else {mesh(head,round,malo?pale:skin,[0,0,0],[.16,.22,.15]);if(malo){rod(head,[0,-.03,-.06],[0,-.09,-.29],.11,.055,pale,6);for(let s of [-1,1]){shard(head,[s*.12,.1,0],[s*.18,.34,.04],.07,dark);mesh(head,ico,dark,[s*.065,.05,-.135],[.052,.048,.03]);}}else for(let s of [-1,1])mesh(head,ico,shadow?eye:dark,[s*.065,.025,-.13],[.026,.045,.018]);}
+  else {mesh(head,round,skin,[0,0,0],[.16,.22,.15]);for(let s of [-1,1])mesh(head,ico,shadow?eye:dark,[s*.065,.025,-.13],[.026,.045,.018]);}
   for(let s of [-1,1]){
    const hip=group(g,s*.13,1.12,0),knee=group(hip,0,-.53,0),shoulder=group(body,s*.28,.72,0),elbow=group(shoulder,s*.03,-.52,0);
    if(shadow){shard(hip,[0,0,0],[s*.12,-.9,0],.13,skin);}else {rod(hip,[0,0,0],[0,-.53,0],.11,.065,skin);rod(knee,[0,0,0],[0,-.49,0],.07,.04,dark);mesh(knee,ico,skin,[0,-.51,-.065],[.08,.05,.14]);}
@@ -281,7 +427,7 @@ function create(T){
  }
  function bloodHunter(){const g=new T.Group(),body=group(g,0,1.22,0),legs=[],red=mat(0x9c2b27),shade=mat(0x55211e),ivory=mat(0xb9a08c);mesh(body,round,red,[0,.14,0],[.42,.53,1.16]);for(let j=0;j<9;j++)shard(body,[0,.48,-.83+j*.21],[0,.72,-.83+j*.21],.11,shade);const head=group(body,0,.15,-1.1);mesh(head,round,red,[0,0,-.25],[.28,.27,.53]);mesh(head,round,shade,[0,-.19,-.27],[.23,.10,.45]);for(let i=0;i<8;i++)for(let s of [-1,1])shard(head,[s*.16,-.13,-.05-i*.074],[s*.14,-.22,-.04-i*.074],.025,ivory);for(let s of [-1,1])for(let z of [-.8,.67]){const hip=group(g,s*.32,1.24,z),knee=group(hip,s*.05,-.64,.15);rod(hip,[0,0,0],[s*.05,-.64,.15],.17,.09,red);rod(knee,[0,0,0],[0,-.53,-.16],.095,.06,shade);mesh(knee,ico,red,[0,-.56,-.24],[.13,.07,.22]);legs.push({hip,knee,s,z})}g.scale.setScalar(1.35);return {g,animate(t,speed=0,mode,attack=0){const f=Math.min(1,speed/3);body.rotation.x=Math.sin(t*8)*.07*f;head.rotation.x=-.1+Math.sin(t*5)*.075+attack*.14;for(const l of legs){const q=Math.sin(t*9+(l.s>0?Math.PI:0)+(l.z>0?Math.PI:0));l.hip.rotation.x=q*.65*f;l.knee.rotation.x=Math.max(0,-q)*.85*f}}}}
  function fleshLump(){const g=new T.Group(),red=mat(0x652a25),dark=mat(0x391a18);for(let i=0;i<17;i++){const a=i*2.4,r=.43*Math.sqrt(i/17);mesh(g,round,i%3?red:dark,[Math.sin(a)*r,.16+.11*Math.sin(i*4),Math.cos(a)*r],[.25,.22,.28],[i,0,a])}return {g,animate(){}}}
- return {guardian,wendigo,scout,cyborg,anomaly,sheriff,bigfoot,fox,followingShadow:()=>eventBody("shadow"),headlights:()=>eventBody("headlights"),sleepKiller:()=>eventBody("sleeper"),malo:()=>eventBody("malo"),scp939:bloodHunter,twoface:()=>eventBody("twoface"),fleshLump,models:[wendigo,scout,cyborg]};
+ return {guardian,wendigo,scout,cyborg,anomaly,sheriff,bigfoot,fox,followingShadow:()=>eventBody("shadow"),headlights:()=>eventBody("headlights"),sleepKiller:()=>eventBody("sleeper"),malo,scp939:bloodHunter,twoface:()=>eventBody("twoface"),fleshLump,models:[wendigo,scout,cyborg]};
 }
 root.TaigaCreatures={create};if(typeof module!=='undefined')module.exports={create};
 })(typeof window!=='undefined'?window:globalThis);

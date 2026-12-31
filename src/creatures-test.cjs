@@ -16,3 +16,22 @@ console.log('PASS DayBreak anomaly rig');
 
 const guard=factory.guardian();for(const [speed,mode] of [[0,'stalk'],[4.4,'stalk'],[8.4,'hunt'],[10.4,'flee']])for(let t=0;t<4;t+=.17){guard.animate(t,speed,mode,.3);const b=new T.Box3().setFromObject(guard.g);assert(Number.isFinite(b.max.y)&&b.max.y>1.6&&b.max.y<2.9&&b.min.y>-.35,mode+' '+b.min.y+' '+b.max.y)}
 console.log('PASS Guardian of the blue forest rig');
+
+// The bespoke MalO is a solid, articulated 2.4 m canine, not reused shadow geometry.
+const ml=factory.malo(),shadow=factory.followingShadow();
+const mb=new T.Box3().setFromObject(ml.g);assert(Math.abs(mb.max.y-mb.min.y-2.4)<.02);assert(Math.abs(mb.min.y)<.01);
+let meshCount=0,tri=0,furCount=0,eyes=0;
+ml.g.traverse(o=>{if(!o.isMesh)return;meshCount++;assert(!o.material.transparent&&o.material.opacity===1);tri+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;if(o.name==='MalO layered fur'){furCount++;assert(o.geometry.attributes.color)}if(o.name==='MalO moon-white eye'){eyes++;assert(o.material.emissiveIntensity>0)}});
+assert(meshCount<200&&tri<15000&&furCount>=12&&eyes===2);
+assert(ml.g.getObjectByName('MalO ivory canine skull'));assert(ml.g.getObjectByName('MalO pointed fur ear'));
+let translucent=false;shadow.g.traverse(o=>{if(o.isMesh&&o.material.transparent)translucent=true});assert(translucent);
+const hip=ml.g.getObjectByName('MalO hip 1'),arm=ml.g.getObjectByName('MalO shoulder 1'),jaw=ml.g.getObjectByName('MalO skull jaw');
+let hipRange=[],armRange=[],jawRange=[];
+for(const mode of ['patrol','investigate','flank','hunt','friendly'])for(const speed of [0,4.5,8.2])for(let t=0;t<3;t+=.19){
+ const attack=mode==='friendly'||mode==='hunt'?.65:0;ml.animate(t,speed,mode,attack);
+ const b=new T.Box3().setFromObject(ml.g);
+ assert(Number.isFinite(b.max.y)&&b.min.y>-.12&&b.max.y<2.7&&b.max.y>1.7,mode+' '+speed+' '+b.min.y+' '+b.max.y);
+ hipRange.push(hip.rotation.x);armRange.push(arm.rotation.x);jawRange.push(jaw.rotation.x);
+}
+assert(Math.max(...hipRange)-Math.min(...hipRange)>1);assert(Math.max(...armRange)-Math.min(...armRange)>1);assert(Math.max(...jawRange)-Math.min(...jawRange)>.15);
+console.log('PASS MalO: opaque canine skull, eyes, colored fur, 2.4 m, grounded patrol/flank/hunt/friendly and attack; meshes',meshCount,'triangles',tri);

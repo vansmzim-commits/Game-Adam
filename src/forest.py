@@ -1,7 +1,7 @@
 from pathlib import Path
 r=lambda f:Path(f).read_text()
 s=r('dist/latihan.html')
-head=s.split('<script>')[0].replace('UJI MEDAN 05','SURVIVAL 16.14').replace('DATARAN KOSONG &nbsp; / &nbsp; 100 HEKTARE','<a href="latihan.html">Buka dataran uji</a>').replace('Mulai jelajah','Masuk hutan').replace('1.000 × 1.000 METER','BOREAL FOREST &nbsp; / &nbsp; 9 KM²').replace('Ke menara','Peta').replace('Spasi · Lompat','Spasi · Lompat · F Senter').replace('R untuk kembali ke tengah','R dua kali untuk kembali ke tower tanpa barang')
+head=s.split('<script>')[0].replace('UJI MEDAN 05','SURVIVAL 16.15').replace('DATARAN KOSONG &nbsp; / &nbsp; 100 HEKTARE','<a href="latihan.html">Buka dataran uji</a>').replace('Mulai jelajah','Masuk hutan').replace('1.000 × 1.000 METER','BOREAL FOREST &nbsp; / &nbsp; 9 KM²').replace('Ke menara','Peta').replace('Spasi · Lompat','Spasi · Lompat · F Senter').replace('R untuk kembali ke tengah','R dua kali untuk kembali ke tower tanpa barang')
 head=head.replace('<button id=start>Masuk hutan</button>','<button id=continue hidden>Lanjutkan</button><button id=start>Masuk hutan</button><small id=saveInfo></small><button id=coop>Main bersama · akun</button><small><a href="bestiary.html">Galeri karakter 3D</a> · <a href="props.html">Galeri perlengkapan 3D</a> · <a href="trees.html">Galeri pohon 3D</a></small>')+r('src/survival-ui.html')+r('src/admin.html')
 # Notice in the bottom-left corner of the main menu.
 notice='<small id=scpNotice>This Game Contains S.C.P Property.</small><style>#menu #scpNotice{position:absolute;left:20px;bottom:16px;margin:0;font-size:12px;letter-spacing:1px;text-align:left;pointer-events:none}@media(max-width:680px){#menu #scpNotice{bottom:64px}}</style></section><div id=touch>'
@@ -12,7 +12,7 @@ head+="""
 <style>"""+r('src/board.css')+"""</style>
 <canvas id=map width=600 height=600 hidden></canvas><canvas id=forest></canvas>
 <script src=three.js></script><script>const can=document.getElementById('forest');window.onerror=()=>{if(window.taigaWorldReady)return;document.getElementById("menu").hidden=false;document.querySelector("#menu p").textContent="Grafis 3D belum tersedia. Aktifkan akselerasi grafis di browser untuk masuk hutan.";document.getElementById('start').innerText='Buka dataran uji';document.getElementById('start').onclick=()=>location.href='latihan.html'}</script>
-<script src=tree-assets-v14.js></script><script src=watchtower-v16.js></script><script src=river-v16.js></script><script src=cabins-v23-false.js></script><script src=world-v25-winter.js></script><script src=blue-world-v23-false.js></script><script src=scp-beasts-v23-false.js></script><script src=survival-core-v26-lonely.js></script><script src=creatures-v20-event.js></script><script src=props-v21-torch.js></script><script src=scream-v19.js></script><script src=survival-audio-v19-scream.js></script><script src=firebase-config.js></script><script>if(window.taigaWorldReady){
+<script src=tree-assets-v14.js></script><script src=watchtower-v16.js></script><script src=river-v16.js></script><script src=cabins-v23-false.js></script><script src=world-v25-winter.js></script><script src=blue-world-v23-false.js></script><script src=scp-beasts-v23-false.js></script><script src=survival-core-v26-lonely.js></script><script src=creatures-v27-malo.js></script><script src=props-v21-torch.js></script><script src=scream-v19.js></script><script src=survival-audio-v19-scream.js></script><script src=firebase-config.js></script><script>if(window.taigaWorldReady){
 """
 ctrl=s[s.index('btn.onclick='):s.index('let last=performance')].replace('let can=R.domElement;','').replace('menu.hidden=true;btn.click();','menu.hidden=true;startSurvival();update();').replace('pitch=-.18','pitch=-.08;fly=null;air=0;watchY=0;stamina=100;tired=false;running=false').replace('can.setPointerCapture(e.pointerId);look=e','try{can.setPointerCapture(e.pointerId)}catch{};look=e')
 ctrl=ctrl.replace('if(!menu.hidden)return','if(!menu.hidden||netOpen||dialogOpen||roundFinished)return').replace('if(!topView&&!e.repeat)askJump=true','if(!topView&&!e.repeat&&movementScale()>0)askJump=true').replace("if(e.code==='KeyM')","if(e.code==='KeyF'){flashOn=!flashOn;update()}if(e.code==='KeyP'){openNet();return}if(e.code==='KeyN'){openNPC();return}if(e.code.startsWith('Digit')){gameplayAction('select',e.code==='Digit5'?lp().bag.length:Number(e.code.slice(5))-1);return}const act={KeyE:'interact',KeyT:'install',KeyQ:'use',KeyG:'drop',KeyX:'radio',KeyU:'uv',KeyH:'hide',KeyB:'sleep',KeyV:'vanish'}[e.code];if(act){gameplayAction(act);return}if(e.code==='KeyM')").replace("if(e.code==='KeyR'){","if(e.code==='KeyR'&&isHost&&Object.keys(session.players).length===1){")
@@ -21,7 +21,7 @@ ctrl=ctrl[:i]+"if(e.code==='KeyR'&&isHost&&Object.keys(session.players).length==
 loop=s[s.index('let last=performance'):s.index('x=Math.max(-500')].replace('if(topView)return','if(!gameStarted)return;if(roundFinished){if(isHost&&!["won","lost"].includes(session.phase))survivalTick(dt);else if(isHost)netBroadcast(dt);return}if(topView||netOpen||dialogOpen){running=false;keys={};dx=dz=0;survivalTick(dt);update();return}').replace('keys.ShiftLeft||keys.ShiftRight)','keys.ShiftLeft||keys.ShiftRight,movementScale(),lp().tacoBoost>0?1.35:1)')
 loop=loop.replace('particles[i]-=dt*1.3','particles[i]-=dt*(core.eventFor(session,lp())?.type==="blizzard"?4.5:1.3)')
 # Replace the training scaffold's old snow emitter with the independently testable field.
-play=r('dist/play.js').replace('SURVIVAL 16','SURVIVAL 16.14')
+play=r('dist/play.js').replace('SURVIVAL 16','SURVIVAL 16.15')
 snowStart=play.index('let snow=new T.BufferGeometry()')
 snowEnd=play.index('const treeCells=',snowStart)
 play=play[:snowStart]+r('src/snow-field.js')+"""
@@ -50,7 +50,7 @@ Path("dist/bestiary.html").write_text(r("src/bestiary.html"))
 
 Path("dist/world-v25-winter.js").write_text(r("dist/world.js"))
 
-Path("dist/creatures-v20-event.js").write_text(r("src/creatures.js"))
+Path("dist/creatures-v27-malo.js").write_text(r("src/creatures.js"))
 Path("dist/survival-core-v26-lonely.js").write_text(r("src/survival-core.js"))
 
 Path("dist/blue-world-v23-false.js").write_text(r("src/blue-world.js"))
