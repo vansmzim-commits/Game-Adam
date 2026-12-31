@@ -12,7 +12,7 @@ head+="""
 <style>"""+r('src/board.css')+"""</style>
 <canvas id=map width=600 height=600 hidden></canvas><canvas id=forest></canvas>
 <script src=three.js></script><script>const can=document.getElementById('forest');window.onerror=()=>{if(window.taigaWorldReady)return;document.getElementById("menu").hidden=false;document.querySelector("#menu p").textContent="Grafis 3D belum tersedia. Aktifkan akselerasi grafis di browser untuk masuk hutan.";document.getElementById('start').innerText='Buka dataran uji';document.getElementById('start').onclick=()=>location.href='latihan.html'}</script>
-<script src=tree-assets-v14.js></script><script src=watchtower-v16.js></script><script src=river-v16.js></script><script src=cabins-v23-false.js></script><script src=world-v25-winter.js></script><script src=blue-world-v23-false.js></script><script src=scp-beasts-v23-false.js></script><script src=survival-core-v26-lonely.js></script><script src=creatures-v28-malo.js></script><script src=props-v21-torch.js></script><script src=scream-v19.js></script><script src=survival-audio-v19-scream.js></script><script src=firebase-config.js></script><script>if(window.taigaWorldReady){
+<script src=tree-assets-v14.js></script><script src=watchtower-v16.js></script><script src=river-v16.js></script><script src=cabins-v29-armory.js></script><script src=world-v25-winter.js></script><script src=blue-world-v23-false.js></script><script src=scp-beasts-v23-false.js></script><script src=survival-core-v26-lonely.js></script><script src=creatures-v28-malo.js></script><script src=props-v21-torch.js></script><script src=scream-v19.js></script><script src=survival-audio-v19-scream.js></script><script src=firebase-config.js></script><script>if(window.taigaWorldReady){
 """
 ctrl=s[s.index('btn.onclick='):s.index('let last=performance')].replace('let can=R.domElement;','').replace('menu.hidden=true;btn.click();','menu.hidden=true;startSurvival();update();').replace('pitch=-.18','pitch=-.08;fly=null;air=0;watchY=0;stamina=100;tired=false;running=false').replace('can.setPointerCapture(e.pointerId);look=e','try{can.setPointerCapture(e.pointerId)}catch{};look=e')
 ctrl=ctrl.replace('if(!menu.hidden)return','if(!menu.hidden||netOpen||dialogOpen||roundFinished)return').replace('if(!topView&&!e.repeat)askJump=true','if(!topView&&!e.repeat&&movementScale()>0)askJump=true').replace("if(e.code==='KeyM')","if(e.code==='KeyF'){flashOn=!flashOn;update()}if(e.code==='KeyP'){openNet();return}if(e.code==='KeyN'){openNPC();return}if(e.code.startsWith('Digit')){gameplayAction('select',e.code==='Digit5'?lp().bag.length:Number(e.code.slice(5))-1);return}const act={KeyE:'interact',KeyT:'install',KeyQ:'use',KeyG:'drop',KeyX:'radio',KeyU:'uv',KeyH:'hide',KeyB:'sleep',KeyV:'vanish'}[e.code];if(act){gameplayAction(act);return}if(e.code==='KeyM')").replace("if(e.code==='KeyR'){","if(e.code==='KeyR'&&isHost&&Object.keys(session.players).length===1){")
@@ -64,7 +64,7 @@ Path("dist/watchtower-v16.js").write_text(r("src/watchtower.js"))
 
 Path("dist/trees.html").write_text(r("src/trees.html"))
 
-Path("dist/cabins-v23-false.js").write_text(r("src/cabins.js"))
+Path("dist/cabins-v29-armory.js").write_text(r("src/cabins.js"))
 Path("dist/river-v16.js").write_text(r("src/river.js"))
 
 Path("dist/firebase-config.js").write_text(r("src/firebase-config.js"))

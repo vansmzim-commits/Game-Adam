@@ -16,6 +16,18 @@ for(const s of sites){assert(s.doors.length>0,'door '+s.type);if(s.type==='main'
  assert(p.level>.1);assert.equal(cabins.sheltered(p.x,p.z,p.level),s.type!=='ruined');
 }
 for(const s of sites.filter(s=>s.type==='lake')){const p={level:0},go=(x,z)=>walk(p,...cabins.toWorld(s,x,z),{});Object.assign(p,{x:cabins.toWorld(s,-6,3.75)[0],z:cabins.toWorld(s,-6,3.75)[1]});assert(go(-3,3.8),'porch from land');assert(go(2.35,4.4));assert(go(2.35,14),'dock');const w=river.sample(p.x,p.z);assert(w.edge<0,'dock over water');assert(ground(p.x,p.z)+p.level>w.y+.2)}
+// Armory: a gated perimeter, stable old door IDs and a compact walkable elevated lookout.
+{const s=sites.find(s=>s.type==='armory'),[gate,main]=s.doors;assert.equal(gate.kind,'gate');assert.equal(main.id,8);assert.equal(cabins.site(7).doors[0].id,9);
+ const at=(x,z)=>cabins.toWorld(s,x,z),ground=()=>s.y,closed={},open={[gate.id]:1};
+ assert(cabins.blocked(...at(14,0),.3,open,0));assert(cabins.blocked(...at(0,11),.3,closed,0));assert(!cabins.blocked(...at(0,11),.3,open,0));
+ assert(!cabins.sheltered(...at(0,8),0));assert(cabins.roomAt(...at(0,8)).yard);
+ let level=0;const point=i=>{const a=Math.PI/2+Math.PI*3.5*i/440;return at(9+1.45*Math.cos(a),-3+1.45*Math.sin(a))};
+ for(let i=0;i<=440;i++){const [x,z]=point(i),next=cabins.resolve(x,z,level,ground);assert(next!==null&&!cabins.blocked(x,z,.3,{},level),'tower stairs '+i);level=next}
+ assert(Math.abs(level-11)<.01);assert.equal(cabins.resolve(...at(9,-3),level,ground),11);
+ assert.equal(cabins.floorAt(...at(9,-3),ground),0,'ground monsters do not float onto platform');
+ for(let i=440;i>=0;i--){const [x,z]=point(i),next=cabins.resolve(x,z,level,ground);assert(next!==null&&!cabins.blocked(x,z,.3,{},level),'tower descent '+i);level=next}
+ assert(level<.05);
+}
 // Every item starts inside a cabin, on a reachable spot with a free place to stand nearby.
 for(const seed of [1,2,77,123,9001]){const w=core.game(sites,seed);assert(w.items.length>=90);assert.deepEqual(w.doors,{});
  for(const i of w.items){const s=cabins.near(i.x,i.z)[0];assert(s,'item near a cabin');const [a,b]=cabins.toLocal(s,i.x,i.z),m=s.def.rooms.at(-1)||{x0:-4,x1:4,z0:-3.2,z1:3.2};assert(a>m.x0&&a<m.x1&&b>m.z0&&b<m.z1,i.type+' inside '+s.type);if(s.def.cover)assert(cabins.sheltered(i.x,i.z,i.level),i.type+' sheltered')

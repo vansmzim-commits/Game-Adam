@@ -136,6 +136,18 @@ function ruined(){const d=design(.45,false),hw=4,hd=3.2;
  for(let i=0;i<3;i++)d.box(OLD[i],0,.36-i*.14,hd+.35+i*.33,1.7,.09,.34,0,0,i===1?.05:0);d.plat(0,hd+.5,.9,.55,.3);
  d.rocks([[-4.6,3.4,.7],[4.7,3.2,.6],[4.6,-3.3,.8],[-1.9,4.6,.45]]);return d.def}
 
+// Shared anti-climb steel perimeter and operable gate.
+function fencedYard(d,fx,fz){
+ // Anti-climb steel fence: close mesh, posts and an angled wire top.
+ const fence=(axis,fixed,a,b)=>{const n=Math.round((b-a)/2.4),w=(b-a)/n,sg=Math.sign(fixed),L=b-a,m=(a+b)/2;for(let i=0;i<=n;i++){const u=a+i*w;d.on(axis,fixed,IRON,u,1.6,0,.13,3.2,.13);const p=axis==='x'?[u,3.15,fixed]:[fixed,3.15,u],q=axis==='x'?[u,3.6,fixed+sg*.45]:[fixed+sg*.45,3.6,u];d.rod(IRON,p,q,.035)}
+  for(let k=0;k<3;k++)d.on(axis,fixed,0x8b9294,m,3.27+k*.14,sg*(.12+k*.14),L,.018,.018);
+  for(let k=0;k<11;k++)d.on(axis,fixed,k%5?0x5d666a:STEEL,m,.15+k*.29,0,L,k%5?.022:.07,.03);for(let u=a+.15;u<b;u+=.2)d.on(axis,fixed,0x5d666a,u,1.6,0,.02,3,.02);
+  d.on(axis,fixed,0x15191b,m,1.6,0,L,3,.012,0,'glass');d.def.walls.push(axis==='x'?[m,fixed,L/2,.12,0]:[fixed,m,.12,L/2,0])};
+ fence('x',-fz,-fx,fx);fence('z',-fx,-fz,fz);fence('z',fx,-fz,fz);fence('x',fz,-fx,-2.6);fence('x',fz,2.6,fx);
+ for(const s of [-1,1]){d.box(STEEL,s*2.6,1.75,fz,.34,3.5,.34);d.box(SNOW,s*2.6,3.53,fz,.36,.07,.36)}
+ d.door({x:0,z:fz,axis:'x',w:4.9,h:3.05,leaves:2,kind:'gate',swing:-1,open:1.6,y:.05});
+}
+
 // 04 Supply cabin: large warehouse in a fenced yard with a double gate.
 function supply(){const d=design(.14,true),hw=9,hd=6.5,zc=-3,top=4.9,rise=3,fx=18,fz=14.5;
  const F=zc+hd,B=zc-hd,mix=[0x5a4a3c,0x55606a,0x634d3a,0x4b565d,0x6e4a39];
@@ -150,14 +162,7 @@ function supply(){const d=design(.14,true),hw=9,hd=6.5,zc=-3,top=4.9,rise=3,fx=1
  for(const s of [-1,1]){d.box(DARK,s*.95,top+rise+.2,zc,.12,.9,2*hd-1.6);d.box(0x5e666b,s*.62,top+rise+.68,zc,1.45,.1,2*hd-.9,0,0,-s*.38);d.box(SNOW,s*.6,top+rise+.76,zc-s*1.6,1.2,.06,5,0,0,-s*.38)}
  for(let i=0;i<4;i++)d.rod(DARK,[-hw,top-.1,B+1.6+i*3.2],[hw,top-.1,B+1.6+i*3.2],.13);
  d.door({x:0,z:F,axis:'x',w:3.8,h:3.4,leaves:2,kind:'barn',swing:1,open:1.7,y:.14});
- // Anti-climb steel fence: close mesh, posts and an angled wire top.
- const fence=(axis,fixed,a,b)=>{const n=Math.round((b-a)/2.4),w=(b-a)/n,sg=Math.sign(fixed),L=b-a,m=(a+b)/2;for(let i=0;i<=n;i++){const u=a+i*w;d.on(axis,fixed,IRON,u,1.6,0,.13,3.2,.13);const p=axis==='x'?[u,3.15,fixed]:[fixed,3.15,u],q=axis==='x'?[u,3.6,fixed+sg*.45]:[fixed+sg*.45,3.6,u];d.rod(IRON,p,q,.035)}
-  for(let k=0;k<3;k++)d.on(axis,fixed,0x8b9294,m,3.27+k*.14,sg*(.12+k*.14),L,.018,.018);
-  for(let k=0;k<11;k++)d.on(axis,fixed,k%5?0x5d666a:STEEL,m,.15+k*.29,0,L,k%5?.022:.07,.03);for(let u=a+.15;u<b;u+=.2)d.on(axis,fixed,0x5d666a,u,1.6,0,.02,3,.02);
-  d.on(axis,fixed,0x15191b,m,1.6,0,L,3,.012,0,'glass');d.def.walls.push(axis==='x'?[m,fixed,L/2,.12,0]:[fixed,m,.12,L/2,0])};
- fence('x',-fz,-fx,fx);fence('z',-fx,-fz,fz);fence('z',fx,-fz,fz);fence('x',fz,-fx,-2.6);fence('x',fz,2.6,fx);
- for(const s of [-1,1]){d.box(STEEL,s*2.6,1.75,fz,.34,3.5,.34);d.box(SNOW,s*2.6,3.53,fz,.36,.07,.36)}
- d.door({x:0,z:fz,axis:'x',w:4.9,h:3.05,leaves:2,kind:'gate',swing:-1,open:1.6,y:.05});
+ fencedYard(d,fx,fz);
  d.room(-fx,fx,-fz,fz);d.room(-hw,hw,B,F);d.def.rooms[0].yard=true;
  // Yard boxes, tarps and barrels along both sides, as on the concept sheet.
  d.pallet(12.4,1.5,2.6,2,1.4,true);d.pallet(12.6,-3.2,2.2,1.8,1.5);d.pallet(12.2,-8.6,2.4,2,1.6);d.pallet(-13,-9.8,2.4,2,1.5,true);d.pallet(-14.8,2,2,2,1.5);d.pallet(-14.8,5.4,2.2,1.8,1.2);d.pallet(8.8,11,2.2,2,1.4);d.pallet(-9.5,11.6,2.4,1.6,1,true);
@@ -173,6 +178,56 @@ function supply(){const d=design(.14,true),hw=9,hd=6.5,zc=-3,top=4.9,rise=3,fx=1
  d.light(0xffa54c,60,16,0,3.6,F+1.2);d.light(0xffb465,70,18,0,4.3,-3);d.lit(WARM,0,4.6,-3,.7,.08,.22);for(const x of [-.25,.25])d.rod(IRON,[x,4.6,-3],[x,7.75,-3],.025);d.light(0xffa54c,34,14,3.2,3.3,fz-.6);d.box(IRON,2.6,3.65,fz,.3,.12,.3);d.lit(WARM,2.6,3.56,fz-.05,.2,.08,.2);
  return d.def}
 
+// Compact green observation post: narrower than the main tower, but taller (11 m deck).
+const armoryPost={x:9,z:-3,deck:11,half:2.25,radius:1.45,width:1.15,start:PI/2,sweep:PI*3.5};
+function postHatch(x,z){return x>.25&&abs(z)<1.15}
+function postHeights(x,z){
+ const L=armoryPost,u=x-L.x,v=z-L.z,r=hypot(u,v),a=(atan2(v,u)-L.start+PI*4)%(PI*2),out=[];
+ if(abs(u)<=L.half&&abs(v)<=L.half&&!postHatch(u,v))out.push(L.deck);
+ if(abs(r-L.radius)<=L.width/2)for(let t=a;t<=L.sweep+.02;t+=PI*2)out.push(min(1,t/L.sweep)*L.deck);
+ return out;
+}
+function armoryTower(d){
+ const L=armoryPost,{x,z,deck,half,radius,width,start,sweep}=L,green=0x43644a,edge=0x678565,dark=0x283c31,roof=0x344b3a;
+ const b=(c,u,y,v,w,h,l,rx=0,ry=0,rz=0)=>d.box(c,x+u,y,z+v,w,h,l,rx,ry,rz);
+ const rod=(c,a,q,r)=>d.rod(c,[x+a[0],a[1],z+a[2]],[x+q[0],q[1],z+q[2]],r);
+ for(const u of [-2,2])for(const v of [-2,2]){
+  b(STONE,u,.17,v,.68,.34,.68);b(green,u,deck/2+.1,v,.26,deck-.2,.26);d.solid(x+u,z+v,.18,.18);
+ }
+ for(const sign of [-1,1]){
+  for(let y=0;y<deck;y+=3.5){let a=max(.3,y),q=min(deck-.18,y+3.5);
+   rod(dark,[-2,a,sign*2],[2,q,sign*2],.10);rod(dark,[2,a,sign*2],[-2,q,sign*2],.10);
+   rod(dark,[sign*2,a,-2],[sign*2,q,2],.10);rod(dark,[sign*2,a,2],[sign*2,q,-2],.10);
+  }
+  b(dark,sign*2,deck-.18,0,.24,.36,4.3);b(dark,0,deck-.18,sign*2,4.3,.36,.24);
+  b(edge,0,deck-.09,sign*(half+1.15)/2,half*2,.18,half-1.15);
+  b(green,0,deck+.52,sign*(half-.1),4.5,1.04,.16);
+  b(edge,0,deck+1.06,sign*(half-.1),4.5,.12,.20);
+ }
+ b(edge,(-half+.25)/2,deck-.09,0,half+.25,.18,2.3);
+ for(const sign of [-1,1]){
+  b(green,-half+.1,deck+.52,0,.16,1.04,4.5);
+  b(green,half-.1,deck+.52,sign*(half+1.15)/2,.16,1.04,half-1.15);
+  for(const v of [-2,2])b(green,sign*2,deck+1.35,v,.18,2.7,.18);
+  b(roof,sign*1.14,deck+2.82,0,2.48,.15,4.8,0,0,-sign*.25);
+  b(SNOW,sign*1.14,deck+2.91,-.65,2.38,.055,1.8,0,0,-sign*.25);
+ }
+ b(roof,0,deck+3.12,0,.18,.18,4.85);
+ // Spiral stairs and handrail inside the support posts, with two levels of clearance.
+ rod(dark,[0,0,0],[0,deck,0],.16);
+ const point=(r,a,y)=>[r*cos(a),y,r*sin(a)],n=64;
+ for(let i=0;i<n;i++){
+  const a=start+(i+.5)*sweep/n,y=(i+.5)*deck/n,da=sweep/n;
+  b(i%3?green:edge,...point(radius,a,y-.075),width,.15,2*radius*sin(da/2)+.10,0,-a,0);
+  rod(dark,[0,y-.08,0],point(radius+width/2,a,y-.08),.065);
+  const a0=start+i*da,a1=a0+da,rr=radius+width/2;
+  if(i%3===0)rod(edge,point(rr,a,y),point(rr,a,y+.88),.035);
+  rod(edge,point(rr,a0,i*deck/n+.88),point(rr,a1,(i+1)*deck/n+.88),.045);
+ }
+ // Small covered lookout with shielded amber marker light.
+ b(dark,0,deck+2.35,-2,4.15,.12,.14);b(IRON,0,deck+2.2,-2,.24,.18,.24);b(WARM,0,deck+2.08,-2,.16,.10,.16);
+ d.light(0xffb465,13,8,x,deck+2.1,z-1.8);
+}
 // 05 Armory cabin: steel-reinforced walls, iron door, barred windows and storage racks.
 // Racks stay empty until the weapon system is designed.
 function armory(){const d=design(.5,true),hw=4.3,hd=3.4,top=3.5,rise=1.75,cols=[0x4d443c,0x585047,0x444045];
@@ -196,7 +251,8 @@ function armory(){const d=design(.5,true),hw=4.3,hd=3.4,top=3.5,rise=1.75,cols=[
  for(const s of [-1,1]){d.box(0x5d4c3b,s*4.08,1.9,-.1,.1,1.7,3.6);for(const y of [1.25,2.2])d.box(IRON,s*3.98,y,-.1,.16,.09,3.5);for(let i=0;i<8;i++)d.box(IRON,s*3.9,2.27,-1.6+i*.43,.2,.12,.05);d.box(0x4c573f,s*3.75,.72,-.1,.7,.42,3.2);d.box(IRON,s*3.75,.94,-.1,.73,.04,3.24);d.solid(s*3.75,-.1,.37,1.62);for(const z of [-1.2,0,1])d.spot(s*3.7,.97,z)}
  for(const s of [-1,1]){for(let i=0;i<2;i++)d.box(0x4d5747,s*(3.3+i*.56),1.45,-3,.53,1.9,.55);d.solid(s*3.58,-3,.56,.3)}
  d.crate(-2.9,2.6,.7,.5,0x4c573f,0);d.crate(2.9,2.6,.7,.5,0x4c573f,0);d.spot(-2.9,1.2,2.6);d.spot(2.9,1.2,2.6);
- d.light(0xffd9a0,20,9,0,2.9,-.4);d.box(IRON,0,3.1,-.4,1.1,.08,.2);for(const x of [-.4,.4])d.rod(IRON,[x,3.1,-.4],[x,5.05,-.4],.02);d.lit(0xffe0b0,0,3.04,-.4,.95,.05,.12);return d.def}
+ d.light(0xffd9a0,20,9,0,2.9,-.4);d.box(IRON,0,3.1,-.4,1.1,.08,.2);for(const x of [-.4,.4])d.rod(IRON,[x,3.1,-.4],[x,5.05,-.4],.02);d.lit(0xffe0b0,0,3.04,-.4,.95,.05,.12);
+ fencedYard(d,14,11);d.def.rooms.unshift({x0:-14,x1:14,z0:-11,z1:11,level:0,yard:true});armoryTower(d);return d.def}
 
 // 06 False cabin: ordinary from afar, wrong up close. Leaning windows, bowed walls, off-centre ridge and roots.
 // Its SCP rules live in survival-core.js; which copies stand in a round is decided there too.
@@ -257,7 +313,7 @@ const label={main:'Menara utama',basic:'Kabin',basic2:'Kabin',ruined:'Kabin rusa
 // [x, z, design, yaw, flat radius]. Everything faces the clearing except the lake cabins, which face the river.
 const face=(x,z)=>atan2(-x,-z);
 const place=(x,z,type,flat=14,yaw=face(x,z))=>Object.assign([x,z],{type,yaw,flat,y:0});
-const sites=[place(0,0,'main',25,0),place(0,-110,'basic',14,0),place(173,126,'basic2'),place(-128,155,'ruined'),place(-440,280,'supply',27),place(680,740,'supply',27),place(520,-390,'armory'),place(-135,-104,'false'),place(43,-232.3,'lake',10,-2.571),place(-6,-858.2,'lake',10,-1.632),place(-611.6,891.9,'lake',10,-1.010)];
+const sites=[place(0,0,'main',25,0),place(0,-110,'basic',14,0),place(173,126,'basic2'),place(-128,155,'ruined'),place(-440,280,'supply',27),place(680,740,'supply',27),place(520,-390,'armory',20),place(-135,-104,'false'),place(43,-232.3,'lake',10,-2.571),place(-6,-858.2,'lake',10,-1.632),place(-611.6,891.9,'lake',10,-1.010)];
 // False cabins move every round. The forest and the ground are built once per page load, so the map keeps a pool of
 // small clearings and each round puts a cabin on some of them (arrange). The first one is the old fixed place.
 // Moving or renumbering these breaks saved rounds: bump SAVE_VERSION in save.js when you do.
@@ -268,7 +324,7 @@ const slots=[sites[7]];
   if(hypot(x,z)<140||trail(x,z)<16||(river.sample(x,z)?.edge??1e4)<26||[...sites,...slots].some(s=>hypot(x-s[0],z-s[1])<150))continue;
   slots.push(Object.assign(place(x,z,'false',9,yaw),{slot:true}))}}
 const all=[...sites,...slots.slice(1)];
-all.forEach((s,i)=>{s.id=i;s.def=designs[s.type];s.c=cos(s.yaw);s.s=sin(s.yaw);s.radius=s.type==='supply'?26:s.type==='main'?16:17;s.clear=s.slot?11:max(14,s.flat+1);s.live=i<sites.length});
+all.forEach((s,i)=>{s.id=i;s.def=designs[s.type];s.c=cos(s.yaw);s.s=sin(s.yaw);s.radius=s.type==='supply'?26:s.type==='armory'?21:s.type==='main'?16:17;s.clear=s.slot?11:max(14,s.flat+1);s.live=i<sites.length});
 // Buildings that stand in the current round. Everything below only sees these.
 let live=all.filter(s=>s.live),placed='';
 function arrange(ids){const key=ids.join();if(key===placed)return false;placed=key;for(const s of slots)s.live=ids.includes(s.id);live=all.filter(s=>s.live);return true}
@@ -279,7 +335,10 @@ for(const s of all){const m=s.flat+32,q=v=>Math.floor(v/PAD);for(let a=q(s[0]-m)
 const padsAt=(x,z)=>pads.get(Math.floor(x/PAD)+','+Math.floor(z/PAD))||[];
 const toWorld=(s,x,z)=>[s[0]+x*s.c+z*s.s,s[1]-x*s.s+z*s.c],toLocal=(s,x,z)=>{x-=s[0];z-=s[1];return [x*s.c-z*s.s,x*s.s+z*s.c]};
 const near=(x,z,pad=0)=>live.filter(s=>hypot(x-s[0],z-s[1])<s.radius+pad);
-const doors=[];for(const s of all)s.doors=s.def.doors.map(d=>{const [x,z]=toWorld(s,d.x,d.z),o={...d,id:doors.length,site:s,lx:d.x,lz:d.z,x,z};doors.push(o);return o});
+const doors=[];function addDoor(s,d){const [x,z]=toWorld(s,d.x,d.z),o={...d,id:doors.length,site:s,lx:d.x,lz:d.z,x,z};doors.push(o);return o}
+for(const s of all)s.doors=s.def.doors.filter(d=>!(s.type==='armory'&&d.kind==='gate')).map(d=>addDoor(s,d));
+// Add the gate last globally, preserving every existing saved door ID; room routing uses gate first.
+for(const s of all)if(s.type==='armory')s.doors.unshift(addDoor(s,s.def.doors.find(d=>d.kind==='gate')));
 const doorBox=d=>d.axis==='x'?[d.lx,d.lz,d.w/2,.1]:[d.lx,d.lz,.1,d.w/2];
 const isOpen=(state,d)=>!!(state&&state[d.id]);
 // Is a circle at x,z inside a wall, closed door or (for people) furniture?
@@ -300,7 +359,7 @@ function separated(ax,az,bx,bz,state,level=0){
 // Highest floor within one step of the current level. ground(x,z) is the terrain height; null blocks the move.
 function resolve(x,z,level,ground){
  let best=abs(level)<=.6?0:null;const y=ground(x,z),stand=[0];
- for(const s of near(x,z)){if(s.type==='main')continue;const [a,b]=toLocal(s,x,z);for(const p of s.def.plats)if(abs(a-p[0])<=p[2]&&abs(b-p[1])<=p[3])stand.push(s.y+p[4]-y)}
+ for(const s of near(x,z)){if(s.type==='main')continue;const [a,b]=toLocal(s,x,z);for(const p of s.def.plats)if(abs(a-p[0])<=p[2]&&abs(b-p[1])<=p[3])stand.push(s.y+p[4]-y);if(s.type==='armory')for(const h of postHeights(a,b))stand.push(s.y+h-y)}
  let pick=null;for(const v of stand)if(v>=-.05&&abs(v-level)<=.6&&(pick===null||v>pick))pick=v;
  return pick===null?best:max(0,pick)}
 function floorAt(x,z,ground){let top=0;const y=ground(x,z);for(const s of near(x,z)){if(s.type==='main')continue;const [a,b]=toLocal(s,x,z);for(const p of s.def.plats)if(abs(a-p[0])<=p[2]&&abs(b-p[1])<=p[3])top=max(top,s.y+p[4]-y)}return top}

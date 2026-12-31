@@ -168,3 +168,5 @@ SCP-1471-A MalO has a bespoke original 2.4 m opaque, gender-neutral articulated 
 No change to survival core or MalO/Wendigo targeting, shared reports, pincer attacks, DayBreak protection, event spawn rules, damage or speed. Following Shadow remains a separate translucent creature. Source material: [SCP-1471](https://scp-wiki.wikidot.com/scp-1471), CC BY-SA 3.0; visual interpretation by TAIGA released under the same license. No existing game assets or copyrighted reference photo used.
 
 Tests: `node src/creatures-test.cjs`, `node src/duo-test.cjs`, `node src/event-test.cjs`, `node src/snow-field-test.cjs`.
+
+Armory compound update: the existing armory at X 520, Z -390 now has a 28 × 22 m steel perimeter with a working double gate, plus an olive-green 11 m elevated lookout with internal spiral stairs (roof about 14.2 m). Existing door IDs and loot spots are preserved. Weapon gameplay is not part of this update.
