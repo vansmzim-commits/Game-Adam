@@ -2,8 +2,8 @@ const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(70,1,.07,500),R=new T.WebG
 R.setPixelRatio(Math.min(devicePixelRatio,2));(onresize=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()})();
 S.background=new T.Color(0x162235);S.fog=new T.FogExp2(0x0a0b0d,.0095);
 S.add(new T.HemisphereLight(0x9ebdf8,0x212331,.72));let sun=new T.DirectionalLight(0xffd2a0,.74);sun.position.set(-60,48,-35);S.add(sun);
-let sky=new T.Mesh(new T.SphereGeometry(490,64,48),new T.ShaderMaterial({uniforms:{sunDir:{value:new T.Vector3(-.52,.29,-1).normalize()},daylight:{value:.6},cloudTime:{value:0},redEvent:{value:0},blueWorld:{value:0}},side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;
-uniform vec3 sunDir; uniform float daylight; uniform float cloudTime;
+let sky=new T.Mesh(new T.SphereGeometry(490,64,48),new T.ShaderMaterial({uniforms:{sunDir:{value:new T.Vector3(-.52,.29,-1).normalize()},daylight:{value:0},moonDir:{value:new T.Vector3(1,.72,1).normalize()},cloudTime:{value:0},redEvent:{value:0},blueWorld:{value:0}},side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;
+uniform vec3 sunDir; uniform vec3 moonDir; uniform float daylight; uniform float cloudTime;
  uniform float redEvent; uniform float blueWorld;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -12,13 +12,24 @@ void main(){
  vec2 uv=d.xz/(max(.06,d.y)+.23)+vec2(cloudTime*.006,cloudTime*.003);
  float cloud=noise(uv*2.4)*.55+noise(uv*5.8)*.28+noise(uv*12.)*.17;
  float veil=smoothstep(.27,.63,cloud);
- vec3 col=mix(vec3(.055,.082,.12),vec3(.012,.021,.039),smoothstep(.0,.8,d.y));
- col=mix(col,vec3(.025,.038,.057),veil*.8);
- float glow=exp(-r*r*18.)*(.28+.4*(1.-veil));
- col+=vec3(.67,.43,.25)*glow;
- col+=vec3(1.,.76,.48)*(.21*(1.-veil))*(1.-smoothstep(.028,.065,r));
- col=mix(col,vec3(.04,.06,.09),(1.-smoothstep(-.03,.23,d.y))*.65);
- float grey=dot(col,vec3(.299,.587,.114));col=mix(vec3(grey*.55),vec3(grey*1.55),daylight);col=mix(vec3(.008,.010,.012),col,smoothstep(-.12,.32,d.y)); col=mix(col,vec3(col.r*1.55+glow*.4,col.g*.19,col.b*.12)+vec3(.14,.012,.008)+vec3(.95,.055,.012)*(1.-smoothstep(.025,.080,r)),redEvent);
+ // Dark layered clouds, cool midnight gradient, and a full moon at +X,+Z (SE).
+ float night=1.-daylight;
+ vec3 col=mix(vec3(.007,.012,.023),vec3(.0015,.003,.009),smoothstep(.0,.85,d.y));
+ col=mix(col,vec3(.013,.019,.030),veil*.65);
+ col+=vec3(.032,.035,.044)*daylight;
+ float glow=exp(-r*r*18.)*(.18+.24*(1.-veil))*daylight;
+ col+=vec3(.48,.37,.28)*glow;
+ col+=vec3(.70,.63,.50)*(.12*daylight*(1.-veil))*(1.-smoothstep(.028,.065,r));
+ vec3 md=normalize(moonDir);float mr=distance(d,md);
+ vec3 mx=normalize(cross(vec3(0.,1.,0.),md));vec3 my=cross(md,mx);
+ vec2 mUv=vec2(dot(d,mx),dot(d,my))/.033;
+ float disc=1.-smoothstep(.032,.034,mr);
+ float lunar=noise(mUv*4.7+vec2(7.3,1.4))*.75+noise(mUv*12.)*.25;
+ float moonMask=night*(1.-redEvent)*(1.-blueWorld);
+ float moonGlow=exp(-mr*mr*105.)*(.07+.05*(1.-veil));
+ col+=vec3(.22,.34,.55)*moonGlow*moonMask;
+ col+=vec3(.63,.73,.86)*disc*(.72+.28*lunar)*(1.-veil*.38)*moonMask;
+ col=mix(vec3(.004,.006,.011),col,smoothstep(-.09,.23,d.y)); col=mix(col,vec3(col.r*1.55+glow*.4,col.g*.19,col.b*.12)+vec3(.14,.012,.008)+vec3(.95,.055,.012)*(1.-smoothstep(.025,.080,r)),redEvent);
  col=mix(col,mix(vec3(.10,.30,.66),vec3(.015,.10,.46),smoothstep(0.,.75,d.y))+vec3(.20,.34,.50)*veil*smoothstep(.02,.3,d.y)*.55,blueWorld);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
@@ -152,12 +163,9 @@ rodBatch(0x22292b,[watchLayout.generatorX,.22,watchLayout.generatorZ+.3],[rx-1.5
 function walkHeight(x,z,level=0){return h(x,z)+level}
 for(let i=0;i<=100;i+=5){
  for(let d of [-1,1]){
- let a=d*2.9;box(0x47332a,a,.54,-i,.14,1.12,.14);add('lit',0xff9c39,a,1,-i,.15,.19,.15);box(0xf1fcff,a,1.15,-i,.19,.1,.19)
  if(i%10===0&&i>=10){let x=d*(5.2+rnd()*1.8),z=-i;tallPine(x,z,18+rnd()*8)}
  }
- if([25,55,100].includes(i)){
- let t=document.createElement('canvas');t.width=512;t.height=192;let b=t.getContext('2d');b.fillStyle='#103342';b.fillRect(0,0,512,192);b.strokeStyle='#ffb453';b.lineWidth=10;b.strokeRect(6,6,500,180);b.fillStyle='white';b.font='bold 78px sans-serif';b.textAlign='center';b.fillText(i+' m',256,95);b.font='bold 38px sans-serif';b.fillText(i==25?'JALAN  ·  5 dtk':i==55?'LARI  ·  5 dtk':'KABIN UTARA',256,151)
- let tex=new T.CanvasTexture(t);tex.colorSpace=T.SRGBColorSpace;let m=new T.Mesh(new T.PlaneGeometry(2.4,.9),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));m.position.set(-2.9,1.65,-i);S.add(m);box(0xe99b39,0,.026,-i,5.8,.034,.15)}
+
 }
 for(let j=0;j<260;j++){let x=(rnd()-.5)*5,z=-rnd()*104;box(0x849db2,x,.024,z,.03+rnd()*.09,.012,.04+rnd()*.24)}
 
@@ -217,16 +225,16 @@ const geoCache={},matCache={};for(let key in batches){let type=key.split('_')[0]
 const ambient=S.children.find(o=>o.isHemisphereLight);
 const spawnGlow=new T.SpotLight(0xffcc8e,500,75,Math.PI/8,.85,1.4);
 spawnGlow.position.set(-20,36,-25);spawnGlow.target.position.set(0,0,0);S.add(spawnGlow,spawnGlow.target);
-let worldTime=0;const sunDirection=new T.Vector3(),fogNight=new T.Color(0x050607),fogDay=new T.Color(0x16191b);
+let worldTime=0;const sunDirection=new T.Vector3(),fogNight=new T.Color(0x030509),fogDay=new T.Color(0x10151c);
 function updateAtmosphere(dt,x,y,z){
  worldTime+=dt;
- const phase=.32+worldTime/1200*Math.PI*2;
+ const phase=-Math.PI/2+worldTime/1200*Math.PI*2;
  sunDirection.set(-.52*Math.cos(phase),Math.sin(phase),-Math.cos(phase)).normalize();
- const daylight=T.MathUtils.smoothstep(sunDirection.y,-.12,.24);
+ const daylight=T.MathUtils.smoothstep(sunDirection.y,.15,.83);
  sky.material.uniforms.sunDir.value.copy(sunDirection);sky.material.uniforms.daylight.value=daylight;sky.material.uniforms.cloudTime.value=worldTime;waterMap.offset.y=-(worldTime*.045)%1;
  S.fog.color.copy(fogNight).lerp(fogDay,daylight*.55);S.background.copy(S.fog.color);
- ambient.color.set(0xa4a9ad);ambient.groundColor.set(0x252525);ambient.intensity=.26+daylight*.47;sun.intensity=.10+daylight*.52;
- sun.color.set(daylight>.15?0xc6c6c3:0x8e9399);spawnGlow.intensity=500*daylight;
- sun.target.position.set(x,y,z);sun.position.copy(sun.target.position).addScaledVector(sunDirection.y>0?sunDirection:new T.Vector3(.4,.65,.4).normalize(),112);
+ ambient.color.set(0x8c9eae);ambient.groundColor.set(0x151a22);ambient.intensity=.13+daylight*.30;sun.intensity=.16+daylight*.28;
+ sun.color.set(daylight>.15?0xaeb8c0:0x9fb9de);spawnGlow.intensity=250*daylight;
+ sun.target.position.set(x,y,z);sun.position.copy(sun.target.position).addScaledVector(daylight>.15?sunDirection:sky.material.uniforms.moonDir.value,112);
 }
 window.taigaWorldReady=true;

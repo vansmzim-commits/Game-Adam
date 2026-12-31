@@ -142,3 +142,9 @@ Each hides one SCP: SCP-002 (6), SCP-1983 (6), SCP-3943 tacos (7), an SCP-643 ch
 - The operator panel can teleport to the nearest False Cabin of each kind.
 
 This replaces the 50/50 choice of 16.8 and the SCP-1983 exit in ordinary cabins.
+
+### Survival 16.12 – Moonlit Boreal Forest and River Cabin
+
+Normal gameplay starts at midnight, with a darker blue-black clouded sky, cooler and reduced ambient light, black distance fog and a full moon fixed in the southeast (+X, +Z, approximately 27° elevation). The existing day/night cycle remains, with a subdued daylight phase; red DayBreak/Blood Moon and blue-world sky overrides still apply. The moon and its glow are procedural shader effects, not external imagery. The old illuminated training posts, 25/55/100 m signs and orange ground markers leading north from the Watchtower are removed; the terrain trail, trees and cabin lights are retained.
+
+SCP-191 now stays inside the nearest mapped River Cabin (lake site 8, near X 43, Z -232.3), for every round seed. Older save locations migrate automatically; existing relationships, dialogue and inventory trade are unchanged.

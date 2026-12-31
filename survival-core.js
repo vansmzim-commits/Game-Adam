@@ -79,11 +79,10 @@ function useDoor(w,p,door){
 function addPlayer(w,id){w.players[id]=person(id);return w.players[id]}
 // Preserve old saves and keep the new NPC relationship individual in co-op.
 function ensureCyborg(w){
- if(w.cyborg?.locationVersion===2)return w.cyborg;
- const available=cabins.sites.filter(s=>['basic','basic2','lake'].includes(s.type));
- let mixed=(w.seed^0x191abbcc)>>>0;mixed=Math.imul(mixed^(mixed>>>16),0x45d9f3b);mixed=Math.imul(mixed^(mixed>>>16),0x45d9f3b);mixed=(mixed^(mixed>>>16))>>>0;
- const site=available[mixed%available.length], [x,z]=cabins.toWorld(site,0,-1.3);
- return w.cyborg={x,z,siteId:site.id,level:site.def.floor,locationVersion:2};
+ const site=cabins.sites.filter(s=>s.type==='lake').sort((a,b)=>Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1]))[0];
+ if(w.cyborg?.locationVersion===3&&w.cyborg.siteId===site.id)return w.cyborg;
+ const [x,z]=cabins.toWorld(site,0,-1.3);
+ return w.cyborg={x,z,siteId:site.id,level:site.def.floor,locationVersion:3};
 }
 function cyborgMood(p){return (p.cyborgTrust||0)>=2?'friendly':(p.cyborgTrust||0)<=-2?'hostile':'neutral'}
 function cyborgNear(w,p){const c=ensureCyborg(w),room=cabins.roomAt(p.x,p.z,p.level||0);return !p.blue&&p.status==='alive'&&Math.abs((p.level||0)-c.level)<1.2&&room.site?.id===c.siteId&&!room.yard&&dist(p,c)<5&&!apart(w,p,c,p.level||0)}

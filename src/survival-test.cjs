@@ -89,14 +89,14 @@ console.log('PASS: operator powers');
  const cabin=require('./cabins.js'),visited=new Set();
  for(let seed=1;seed<=100;seed++){
   const w=c.game(sites,seed),npc=w.cyborg,p=w.players.host,s=cabin.sites[npc.siteId];visited.add(s.id);
-  assert(['basic','basic2','lake'].includes(s.type));assert.equal(cabin.roomAt(npc.x,npc.z,npc.level).site.id,s.id);assert(!cabin.blocked(npc.x,npc.z,.45,{},npc.level,true));
+  assert.equal(s.type,'lake');assert.equal(s.id,cabin.sites.filter(q=>q.type==='lake').sort((a,b)=>Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1]))[0].id);assert.equal(cabin.roomAt(npc.x,npc.z,npc.level).site.id,s.id);assert(!cabin.blocked(npc.x,npc.z,.45,{},npc.level,true));
   assert(cabin.spots(s).every(i=>Math.hypot(i.x-npc.x,i.z-npc.z)>1));
   assert.deepEqual(c.game(sites,seed).cyborg,npc);
   Object.assign(p,{x:npc.x,z:npc.z,level:npc.level});assert(c.cyborgNear(w,p));
   let [x,z]=cabin.toWorld(s,0,s.def.rooms[0].z0-.2);Object.assign(p,{x,z});assert(c.dist(p,npc)<5);assert(!c.cyborgNear(w,p));assert(!c.action(w,'host','dialog','cyborg:kind',sites));
-  w.cyborg={x:-18,z:-13};assert.deepEqual(c.ensureCyborg(w),npc);
+  w.cyborg={x:0,z:-110,siteId:1,locationVersion:2};assert.deepEqual(c.ensureCyborg(w),npc);
  }
- assert.equal(visited.size,5);console.log('PASS SCP-191 secret cabin selection, repeatable co-op seed, clear interior placement, no dialogue through wall, legacy save migration');
+ assert.equal(visited.size,1);console.log('PASS SCP-191 nearest River Cabin, fixed across seeds, clear interior, no dialogue through wall, legacy save migration');
 }
 
 // Heat thaws the cold bar faster the higher it is, and lets the Wendigo notice a player from further away.
