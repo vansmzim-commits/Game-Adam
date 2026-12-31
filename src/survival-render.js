@@ -2,6 +2,7 @@
 const core=TaigaCore;let session=core.game(sites),localId='host',isHost=true,gameStarted=false,uiTimer=0,netOpen=false,dialogOpen=false,roundFinished=false,noticeText='',noticeUntil=0;
 const entities=new Map(),enemyMeshes=[],remotes=new Map(),fires=new Map(),decoyMeshes=new Map();
 const propFactory=TaigaProps.create(T),gameAudio=TaigaAudio.create();
+core.setRescueTerrain(h);
 core.setWeaponTerrain(h,(x,y,z)=>{if(y-h(x,z)>6)return false;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const t of treeCells.get(cellKey(x+i*12,z+j*12))||[])if(Math.hypot(t[0]-x,t[1]-z)<(t[3]||.25))return true;return false;});
 const iconMat=new T.MeshBasicMaterial({color:0xe6b96d}),hazardMat=new T.MeshBasicMaterial({color:0x9de9ff});
 function itemModel(i){let g=new T.Group(),m=propFactory.model(i.type);m.scale.setScalar(1.2);g.add(m);let diamond=new T.Mesh(new T.OctahedronGeometry(.065),iconMat);diamond.position.y=.71;g.add(diamond);S.add(g);return g;}
@@ -34,7 +35,7 @@ function syncLocal(){let p=lp();p.x=x;p.z=z;p.level=watchY;p.yaw=yaw;p.pitch=pit
 function movementScale(){if(!gameStarted)return 1;const p=lp();return p.status!=='alive'||p.hidden?0:((p.hand||p.bag.some(i=>i.type==='defib')) ? .72 : 1)*(p.injury?.68:1)*(p.shock?.48:1)*(p.shadowSlow>0?.55:1)*(p.tacoSlow>0?.6:1)}
 function gameplayAction(key,arg){if(!gameStarted||roundFinished)return;gameAudio.ready();if(key==='flashlight'){flashOn=!flashOn;syncLocal();update();return}syncLocal();let done=false;if(isHost){done=core.action(session,localId,key,arg,sites);if(done&&key==='sleep')checkpoint()}else {if(key==='fire')netSendMotion(lp(),.11);sendAction(key,arg)}beep(350,.06,.025);uiTimer=0;renderHUD();return done}
 // R asks twice; the core drops everything carried, then the local copy of the position follows.
-function returnToTower(){if(!gameplayAction('return'))return;x=z=yaw=0;pitch=-.08;fly=null;air=0;watchY=0;stamina=100;tired=false;running=false;update()}
+function returnToTower(){if(!gameplayAction('return'))return;({x,z,yaw,level:watchY}=TaigaRescue.WATCH_SPAWN);pitch=-.08;fly=null;air=0;stamina=100;tired=false;running=false;update()}
 function selectedName(p){return core.LABEL[core.getItem(p)?.type]||'Kosong'}
 // Door leaves swing locally towards the state shared by the session.
 const doorMats=new Map(),doorViews=TaigaCabins.doors.map(d=>{const view=TaigaCabins.doorModel(T,d,c=>{if(!doorMats.has(c))doorMats.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return doorMats.get(c)});S.add(view.g);return {...view,d,t:0,open:false}});
@@ -169,7 +170,7 @@ function survivalTick(dt){
  if(isHost)netBroadcast(dt);
 }
 function startSurvival(){gameAudio.ready();rescueView.ready();gameStarted=true;get('survivalHud').hidden=false;renderHUD();syncModels()}
-function newRound(){if(!isHost)return;const old=session.players;session=core.game(sites);session.players.host.name=old.host.name;for(const id of Object.keys(old))if(peers.has(id))core.addPlayer(session,id).name=old[id].name;roundFinished=false;lump.g.visible=false;lastSlam=0;x=z=yaw=air=watchY=0;flashOn=true;fly=null;stamina=100;tired=false;get('endScreen').hidden=true;startSurvival()}
+function newRound(){if(!isHost)return;const old=session.players;session=core.game(sites);session.players.host.name=old.host.name;for(const id of Object.keys(old))if(peers.has(id))core.addPlayer(session,id).name=old[id].name;roundFinished=false;lump.g.visible=false;lastSlam=0;({x,z,yaw,level:watchY}=TaigaRescue.WATCH_SPAWN);air=0;flashOn=true;fly=null;stamina=100;tired=false;get('endScreen').hidden=true;startSurvival()}
 get('retry').onclick=newRound;
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>gameplayAction(b.dataset.act);
 for(const b of document.querySelectorAll('[data-dialog]'))b.onclick=()=>{gameplayAction('dialog',b.dataset.dialog);dialogOpen=false;get('npcPanel').hidden=true;lock()};

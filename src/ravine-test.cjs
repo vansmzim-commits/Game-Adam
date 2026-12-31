@@ -15,7 +15,7 @@ for(let i=0;i<65;i++){p.x-=.2;const r=roads.impact(state,p,height(p.x,z),.05);st
 assert(dmg>20&&dmg<=80,'falls cause bounded damage');
 p={x:c,z,status:'alive',god:true};assert.equal(roads.impact(state,p,height(c,z),1).damage,0);
 console.log('PASS flat trench floor, stable wall, ramp exits, damage',dmg);
-const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('PRE-RELEASE 16.18'));assert(html.indexOf('src=roads-v32.js')<html.indexOf('src=world-v32-ravine.js'));assert(html.includes('ravineTick(dt)'));for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())new vm.Script(m[1]);
+const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('PRE-RELEASE 16.21'));assert(html.indexOf('src=roads-v32.js')<html.indexOf('src=world-v35-square-stairs.js'));assert(html.includes('ravineTick(dt)'));for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())new vm.Script(m[1]);
 const three=require('../three.js'),T={...three,WebGLRenderer:class{constructor(){this.shadowMap={}}setPixelRatio(){}setSize(){}}};
 const draw=new Proxy({},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 const ctx={THREE:T,TaigaRoads:roads,TaigaRiver:river,TaigaCabins:cabins,TaigaTrees:require('./tree-assets'),TaigaWatchtower:require('./watchtower'),can:{},devicePixelRatio:1,innerWidth:1280,innerHeight:720,document:{createElement:()=>({width:0,height:0,getContext:()=>draw})},console};

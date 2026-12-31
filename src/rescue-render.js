@@ -34,10 +34,10 @@ function create(T,S,ground){
   if(!visible){wash.visible=false;engine(false);return}
   age+=Math.max(0,dt);loopPhase+=Math.max(0,dt);g.position.set(p.x,p.y+.025,p.z);g.rotation.set(p.pitch,p.yaw,p.roll,'YXZ');if(main)main.rotation.y=age*37;if(tail)tail.rotation.z=age*61;
   light.visible=Math.hypot(local.x-p.x,local.z-p.z)<150;
-  const altitude=p.y-ground(p.x,p.z),strength=Math.max(0,Math.min(1,(31-altitude)/23)),near=Math.hypot(local.x-p.x,local.z-p.z)<220;wash.visible=strength>.015&&near;sm.uniforms.pointScale.value=Math.min(900,(root.innerHeight||700)*.75);
+  const altitude=p.y-root.TaigaRescue.surface(p.x,p.z,ground),strength=Math.max(0,Math.min(1,(31-altitude)/23)),near=Math.hypot(local.x-p.x,local.z-p.z)<220;wash.visible=strength>.015&&near;sm.uniforms.pointScale.value=Math.min(900,(root.innerHeight||700)*.75);
   if(wash.visible){
    for(let i=0;i<N;i++){const [offset,angle,speed,j,snowy]=seeds[i],t=(offset+age*speed*.42)%1,rad=1.2+t*(12+14*j)*strength,a=angle+age*.23,xx=p.x+Math.cos(a)*rad,zz=p.z+Math.sin(a)*rad;
-    pos[i*3]=xx;pos[i*3+1]=groundSample(xx,zz)+.15+Math.sin(Math.PI*t)*(1.8+4*j)*strength;pos[i*3+2]=zz;size[i]=(.7+3.7*j)*(.6+1.6*t);alpha[i]=strength*(snowy?.33:.24)*Math.sin(Math.PI*t)*(.5+.5*j)}
+    pos[i*3]=xx;pos[i*3+1]=root.TaigaRescue.surface(xx,zz,groundSample)+.15+Math.sin(Math.PI*t)*(1.8+4*j)*strength;pos[i*3+2]=zz;size[i]=(.7+3.7*j)*(.6+1.6*t);alpha[i]=strength*(snowy?.33:.24)*Math.sin(Math.PI*t)*(.5+.5*j)}
    for(const k of ['position','pointWidth','opacity'])geo.attributes[k].needsUpdate=true
   }
   engine(true,p,local,yaw);

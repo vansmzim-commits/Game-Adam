@@ -31,7 +31,7 @@ console.log('PASS snow: uniform field, independent respawns, world-space walking
 // Execute the actual generated boundary so automatic-semicolon-insertion regressions fail.
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8');
-const start=html.indexOf('let x=0,z=0,yaw=0'),end=html.indexOf('const snowField=',start);
+const start=html.indexOf('let x=TaigaRescue.WATCH_SPAWN.x'),end=html.indexOf('const snowField=',start);
 assert(start>=0&&end>start);
-vm.runInNewContext(html.slice(start,end)+'\nif(typeof TaigaSnowField.create!=="function")throw new Error("snow bootstrap missing");');
+vm.runInNewContext("const TaigaRescue={WATCH_SPAWN:{x:0,z:9,yaw:0,level:6.2}};"+html.slice(start,end)+'\nif(typeof TaigaSnowField.create!=="function")throw new Error("snow bootstrap missing");');
 console.log('PASS generated index snow bootstrap');

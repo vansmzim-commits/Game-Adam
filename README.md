@@ -193,3 +193,13 @@ Survival 16.16 — CALIBER weaponry: three fictional revolvers (6 rounds loaded 
 - Host-synchronized 24 s approach and swaying descent. Boarding is disabled until landed, then the full 120 s evacuation window starts. Only boarded players escape; legacy saves resume at the new pad.
 - Rotors render as spinning blurred discs; 1,150 soft snow/earth particles form rotor wash when close to the ground. Searchlight and spatial, distance-filtered loop of an original generated helicopter engine/rotor sound.
 - Run `node src/rescue-test.cjs` for exact GLB decoding, touchdown, co-op boarding, terrain elevation, tree clearance and VFX regression. This is a playtest update, not the official release.
+
+### Pre-release 16.20 — raised rescue platform and Watchtower spawn
+- Corrected helipad center to X -45.7, Y -1.7, Z -48.7 (top of steel deck). Ground is not raised; the original terrain is visible beneath the four legs and cross-braces.
+- 24 m deck, east-facing access stairs, perimeter rails, collision on the deck, stairs and support columns. Boarding requires standing on the deck after landing. Rotor wash uses the deck surface.
+- New rounds, co-op players and solo returns/respawns begin inside the main Watchtower at X 0, Y 6.2, Z 9; existing saved progress is preserved.
+- Playtest; not the official release. Run `node src/rescue-test.cjs` for platform, stair traversal, collision, boarding and spawn checks.
+
+### Pre-release 16.21 — rectangular wraparound helipad stairs
+- Replaces the straight access stair with four straight flights following the steel tower perimeter. Square 90° landings connect the flights, and a north bridge connects the final landing to the deck. Collision uses the identical stair path, including the landing and handrail limits; the only elevated entrance is the bridge.
+- Retains Y -1.7, raised steel deck, original terrain and Watchtower cabin spawn. Test build only.

@@ -1,7 +1,9 @@
 const assert=require('node:assert/strict'),c=require('./survival-core'),cabins=require('./cabins'),{sites}=cabins;
+// Ground-level scenario fixture; real cabin spawn is exercised by rescue-test.cjs.
+const groundGame=(...args)=>{const w=c.game(...args);Object.assign(w.players.host,{x:0,z:0,level:0,yaw:0});return w};
 const {slots}=cabins,f=slots[0],g=slots.slice(1).sort((a,b)=>Math.hypot(a[0]-f[0],a[1]-f[1])-Math.hypot(b[0]-f[0],b[1]-f[1]))[0],d=f.doors[0];
 const cabin=(w,kind)=>{w.falseCabins=[{id:f.id,kind},{id:g.id,kind:'doorway'}]};
-const make=(seed=5)=>{const w=c.game(sites,seed),p=w.players.host;w.enemies=[];w.beasts=[];p.god=true;return {w,p}};
+const make=(seed=5)=>{const w=groundGame(sites,seed),p=w.players.host;w.enemies=[];w.beasts=[];p.god=true;return {w,p}};
 function enter(s){const {w,p}=s;w.doors[d.id]=1;Object.assign(p,{x:f[0],z:f[1],level:.5});c.tick(w,.1,sites)}
 function open(s){const {w,p}=s;const [x,z]=cabins.toWorld(f,d.lx,d.lz-1);Object.assign(p,{x,z,level:.5,yaw:Math.atan2(x-d.x,z-d.z)});assert(c.action(w,'host','interact',null,sites),p.notice)}
 function trap(){const s=make();cabin(s.w,'living');enter(s);assert.equal(s.w.soloDay.stage,'armed');assert(!s.w.doors[d.id]);open(s);assert(c.soloTrap(s.w));assert.equal(s.w.event.left,300);return s}
@@ -17,4 +19,4 @@ function trap(){const s=make();cabin(s.w,'living');enter(s);assert.equal(s.w.sol
 assert.equal(seen.size,4);const {w,p}=make();Object.assign(p,{health:5,cold:88,heat:99,bleed:4,injury:true,shadowDark:5,tacoSlow:30});p.bag=[{id:'ch',type:'chocolate643'}];assert(c.action(w,'host','use',null,sites));assert.equal(p.health,100);for(let k of ['cold','heat','bleed','shadowDark','tacoSlow'])assert.equal(p[k],0);console.log('PASS four taco outcomes and chocolate cure')}
 {const {w,p}=make();Object.assign(p,{x:0,z:0});c.admin(w,'host','eventStart',{type:'blackout',duration:60,intensity:2});c.tick(w,.1,sites);assert.equal(w.eventCreatures.length,3);p.god=false;assert(!c.action(w,'host','sleep',null,sites));assert.equal(p.health,78);assert(c.action(w,'host','sleep',null,sites));assert.equal(w.eventCreatures.filter(a=>a.kind==='sleeper').length,1);c.admin(w,'host','eventStop');assert.equal(w.eventCreatures.length,0);console.log('PASS Blackout event roster, once-only SCP-966')}
 {const {w,p}=make();p.x=p.z=700;p.god=false;c.admin(w,'host','eventStart',{type:'daybreak',duration:120,intensity:3});for(let i=0;i<170;i++){p.health=100;c.tick(w,.1,sites)}assert.deepEqual(new Set(w.anomalies.map(a=>a.kind)),new Set(['melting','scp939','twoface']));console.log('PASS three DayBreak species')}
-{const s=make(),{w,p}=s;w.beasts=c.game(sites,5).beasts.filter(e=>e.type==='mimic');w.falseCabins=[{id:g.id,kind:'mimic'}];const [x,z]=cabins.toWorld(g,0,50);Object.assign(p,{x,z,god:false});c.tick(w,.1,sites);const e=w.beasts[0];assert.equal(e.mode,'disguise');assert(Math.hypot(e.x-g[0],e.z-g[1])<9);assert(w.falseCabins[0].used);console.log('PASS SCP-953 waits at its false cabin')}
+{const s=make(),{w,p}=s;w.beasts=groundGame(sites,5).beasts.filter(e=>e.type==='mimic');w.falseCabins=[{id:g.id,kind:'mimic'}];const [x,z]=cabins.toWorld(g,0,50);Object.assign(p,{x,z,god:false});c.tick(w,.1,sites);const e=w.beasts[0];assert.equal(e.mode,'disguise');assert(Math.hypot(e.x-g[0],e.z-g[1])<9);assert(w.falseCabins[0].used);console.log('PASS SCP-953 waits at its false cabin')}

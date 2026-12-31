@@ -1,18 +1,20 @@
 const assert=require('node:assert/strict'),c=require('./survival-core.js'),b=require('./scp-beasts.js'),{sites,blocked}=require('./cabins.js');
-const quiet=(seed=5)=>{const w=c.game(sites,seed),p=w.players.host;w.enemies=[];w.beasts=[];Object.assign(p,{x:900,z:900,yaw:0});return {w,p}};
+// Ground-level scenario fixture; real cabin spawn is exercised by rescue-test.cjs.
+const groundGame=(...args)=>{const w=c.game(...args);Object.assign(w.players.host,{x:0,z:0,level:0,yaw:0});return w};
+const quiet=(seed=5)=>{const w=groundGame(sites,seed),p=w.players.host;w.enemies=[];w.beasts=[];Object.assign(p,{x:900,z:900,yaw:0});return {w,p}};
 const run=(w,sec,each)=>{for(let i=0;i<sec*10;i++){for(const p of Object.values(w.players))p.cold=0;c.tick(w,.1,sites);if(each&&each()===false)break}};
 const call=(w,type)=>{assert(c.admin(w,'host','summon',{type}));const e=w.beasts.findLast(e=>e.type===type);e.free=type==='sleeper';return e};
 // Setup: one of each, clear of walls and the tower, and loot stays where the seed puts it.
-let gap=Infinity;for(let s=1;s<=60;s++){const w=c.game(sites,s);assert.deepEqual(w.beasts.map(e=>e.type),['sheriff','sheriff','sheriff','sheriff','bigfoot','mimic']);assert.equal(new Set(w.beasts.map(e=>e.id)).size,6);
+let gap=Infinity;for(let s=1;s<=60;s++){const w=groundGame(sites,s);assert.deepEqual(w.beasts.map(e=>e.type),['sheriff','sheriff','sheriff','sheriff','bigfoot','mimic']);assert.equal(new Set(w.beasts.map(e=>e.id)).size,6);
  const all=w.beasts.slice(0,4);assert.equal(new Set(all.map(e=>e.site)).size,4,'four different cabins');for(const e of all){assert(!blocked(e.x,e.z,.6,{},0,true));assert(Math.hypot(e.x,e.z)>120);for(const o of all)if(o!==e)gap=Math.min(gap,c.dist(e,o))}}
 assert(gap>250,'spread out: '+gap);console.log('PASS four sheriffs per round, closest pair',Math.round(gap),'m')
-{const w=JSON.parse(JSON.stringify(c.game(sites,3)));delete w.beasts;c.tick(w,.1,sites);assert.equal(w.beasts.length,6,'old saves get them')}
+{const w=JSON.parse(JSON.stringify(groundGame(sites,3)));delete w.beasts;c.tick(w,.1,sites);assert.equal(w.beasts.length,6,'old saves get them')}
 // A 16.6 save (one sheriff, no ids) is topped up once; a sheriff who was killed stays dead.
-{const old=()=>{const w=JSON.parse(JSON.stringify(c.game(sites,3)));delete w.beastCount;w.beasts=w.beasts.slice(3);for(const e of w.beasts)delete e.id;return w},count=w=>w.beasts.filter(e=>e.type==='sheriff').length;
+{const old=()=>{const w=JSON.parse(JSON.stringify(groundGame(sites,3)));delete w.beastCount;w.beasts=w.beasts.slice(3);for(const e of w.beasts)delete e.id;return w},count=w=>w.beasts.filter(e=>e.type==='sheriff').length;
  let w=old();for(let i=0;i<5;i++)c.tick(w,.1,sites);assert.equal(count(w),4);assert.equal(new Set(w.beasts.map(e=>e.id)).size,6);assert.equal(new Set(w.beasts.filter(e=>e.site).map(e=>e.site)).size,4);
  w=old();w.beasts.shift();c.tick(w,.1,sites);assert.equal(count(w),0)}
 // Summoning adds one to the four, dynamite kills only those nearby, a solo death moves only the near one to a free cabin.
-{const w=c.game(sites,5),p=w.players.host,n=()=>w.beasts.filter(e=>e.type==='sheriff').length;w.enemies=[];Object.assign(p,{x:900,z:900,yaw:0});
+{const w=groundGame(sites,5),p=w.players.host,n=()=>w.beasts.filter(e=>e.type==='sheriff').length;w.enemies=[];Object.assign(p,{x:900,z:900,yaw:0});
  assert(c.admin(w,'host','summon',{type:'sheriff'}));assert.equal(n(),5);assert(c.admin(w,'host','summon',{type:'sheriff'}));assert.equal(n(),5);
  const s=w.beasts.find(e=>e.type==='sheriff');b.blast(w,{x:s.x,z:s.z},10,60);assert.equal(n(),4);
  const t=w.beasts.find(e=>e.type==='sheriff'&&!e.free);b.retreat(w,{x:t.x,z:t.z});const homes=w.beasts.filter(e=>e.type==='sheriff'&&!e.free).map(e=>e.site);assert.equal(new Set(homes).size,homes.length);assert(c.dist(t,w.beasts.find(e=>e===t))===0);
@@ -38,11 +40,11 @@ for(const type of ['sheriff','bigfoot','mimic']){const {w,p}=quiet();p.x=34;p.z=
  ({w,p,e}=make());p.x=850;run(w,92);assert.equal(e.mode,'hidden');console.log('PASS SCP-966')}
 // Dynamite, DayBreak and the blue world.
 {let {w,p}=quiet();for(const t of ['sheriff','bigfoot','mimic'])call(w,t);p.bag=[{id:'d',type:'dynamite'}];assert(c.action(w,'host','use',null,sites));assert.equal(w.beasts.length,0);assert.match(p.notice,/SCP-352.*mati/);
- ({w,p}=quiet());for(const t of ['sheriff','bigfoot'])call(w,t);w.enemies=c.game(sites,1).enemies;Object.assign(w.enemies[0],{x:905,z:900});c.admin(w,'host','eventStart',{type:'daybreak',duration:20,intensity:1});run(w,15);assert.equal(p.health,100);
+ ({w,p}=quiet());for(const t of ['sheriff','bigfoot'])call(w,t);w.enemies=groundGame(sites,1).enemies;Object.assign(w.enemies[0],{x:905,z:900});c.admin(w,'host','eventStart',{type:'daybreak',duration:20,intensity:1});run(w,15);assert.equal(p.health,100);
  ({w,p}=quiet());for(const t of ['sheriff','bigfoot','mimic'])call(w,t);p.blue='host';w.blue={host:{doors:{},time:0,portal:{x:0,z:0,level:0,yaw:0},beast:null}};run(w,15);assert.equal(p.blue,'host');assert(!w.beasts.some(b.hostile));assert.equal(p.health,100)}
 // Whole missions by a simple simulated player, with and without the new SCPs. It walks through walls, keeps itself warm and turns its UV light on whatever hunts it.
 function mission(seed,on){
- const w=c.game(sites,seed),p=w.players.host;if(!on)w.beasts=[];let stamina=100,t=0;const met=new Set(),act=(k,a)=>c.action(w,'host',k,a,sites);
+ const w=groundGame(sites,seed),p=w.players.host;if(!on)w.beasts=[];let stamina=100,t=0;const met=new Set(),act=(k,a)=>c.action(w,'host',k,a,sites);
  const parts=()=>[...p.bag,p.hand].filter(i=>i&&c.NEED[i.type]).length;
  for(;t<3600&&!['won','lost'].includes(w.phase);t+=.1){
   for(const e of w.beasts)if(b.hostile(e)||e.mode==='warn'||e.mode==='possess'&&c.dist(e,p)<6)met.add(e.type);

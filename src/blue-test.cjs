@@ -1,5 +1,7 @@
 const assert=require('node:assert/strict'),c=require('./survival-core.js'),cabins=require('./cabins.js'),{sites}=cabins;
-const make=(seed=5)=>{const w=c.game(sites,seed),p=w.players.host,act=(k,a)=>c.action(w,'host',k,a,sites),run=(sec,each)=>{for(let i=0;i<sec*10;i++){p.cold=0;c.tick(w,.1,sites);each?.()}};return {w,p,act,run}};
+// Ground-level scenario fixture; real cabin spawn is exercised by rescue-test.cjs.
+const groundGame=(...args)=>{const w=c.game(...args);Object.assign(w.players.host,{x:0,z:0,level:0,yaw:0});return w};
+const make=(seed=5)=>{const w=groundGame(sites,seed),p=w.players.host,act=(k,a)=>c.action(w,'host',k,a,sites),run=(sec,each)=>{for(let i=0;i<sec*10;i++){p.cold=0;c.tick(w,.1,sites);each?.()}};return {w,p,act,run}};
 const give=(w,p,...types)=>{p.bag=types.map((type,i)=>type==='key860'?(k=>(w.items=w.items.filter(i=>i!==k),k))(w.items.find(i=>i.type===type)||{id:'key860',type}):{id:'t'+i,type,...(type==='lighter'?{fuel:300}:{})});p.selected=0};
 // Open a portal ahead (facing -z), walk in, and step off it.
 const cross=s=>{const {w,p,act}=s;p.selected=p.bag.findIndex(i=>i.type==='key860');assert(act('use'),p.notice);const g=w.portals.at(-1);p.x=g.x;p.z=g.z;c.tick(w,.1,sites);assert.equal(p.blue,p.id);p.z=g.z+4;c.tick(w,.1,sites);assert.equal(p.atPortal,false);return g};
@@ -29,7 +31,7 @@ const field=(seed)=>{const s=make(seed);Object.assign(s.p,{x:600,z:-100});s.w.en
  c.admin(w,'host','eventStart',{type:'heat',duration:60,intensity:3});const cool=p.heat;c.tick(w,1,sites);assert(p.heat<=cool,'events stay in the normal world');console.log('PASS separation: friends, items, doors, tower, evacuation, events');}
 
 // The Wendigo loses the player; items used there stay there.
-{const s=field(),{w,p,act,run}=s;w.enemies=c.game(sites,5).enemies;cross(s);const e=w.enemies[0];Object.assign(e,{x:p.x+1.5,z:p.z});const hp=p.health;c.tick(w,.1,sites);assert.equal(p.health,hp);assert.notEqual(e.mode,'hunt');
+{const s=field(),{w,p,act,run}=s;w.enemies=groundGame(sites,5).enemies;cross(s);const e=w.enemies[0];Object.assign(e,{x:p.x+1.5,z:p.z});const hp=p.health;c.tick(w,.1,sites);assert.equal(p.health,hp);assert.notEqual(e.mode,'hunt');
  p.bag.push({id:'d',type:'dynamite'},{id:'y',type:'decoy'},{id:'wd',type:'wood'});p.selected=3;p.hand={id:'l',type:'lighter',fuel:300};Object.assign(e,{x:p.x,z:p.z-22});p.selected=1;p.yaw=0;assert(act('use'));assert.equal(w.enemies.length,1);assert(!e.fear);console.log('PASS the Wendigo and dynamite do not cross worlds');}
 
 // The Guardian: quiet at first, closes in, charges, retreats from light, and never reaches the normal world.

@@ -1,5 +1,7 @@
 const assert=require('node:assert/strict'),c=require('./survival-core'),{sites}=require('./cabins');
-const make=()=>{const w=c.game(sites,77),p=w.players.host,e=w.enemies[0];w.beasts=[];w.items=[];Object.assign(p,{x:900,z:900,god:true,yaw:0,flashlight:false});Object.assign(e,{x:870,z:900,homeX:870,homeZ:900,fear:0,callTimer:99});return {w,p,e}}
+// Ground-level scenario fixture; real cabin spawn is exercised by rescue-test.cjs.
+const groundGame=(...args)=>{const w=c.game(...args);Object.assign(w.players.host,{x:0,z:0,level:0,yaw:0});return w};
+const make=()=>{const w=groundGame(sites,77),p=w.players.host,e=w.enemies[0];w.beasts=[];w.items=[];Object.assign(p,{x:900,z:900,god:true,yaw:0,flashlight:false});Object.assign(e,{x:870,z:900,homeX:870,homeZ:900,fear:0,callTimer:99});return {w,p,e}}
 const tick=(w,dt=.1)=>c.tick(w,dt,sites),start=(w,t)=>{assert(c.admin(w,'host','eventStart',{type:t,duration:200,intensity:2}));tick(w);return w.eventCreatures.find(a=>a.kind==='malo')};
 {const {w,p,e}=make();let m=start(w,'blackout');assert(m);c.addPlayer(w,'friend');Object.assign(w.players.friend,{x:-1000,z:-1000});p.x=900;p.z=900;Object.assign(e,{x:780,z:900,homeX:780,homeZ:900,interest:0});Object.assign(m,{x:875,z:900});w.duo.target=null;w.duo.memory=0;tick(w);
  assert.equal(w.duo.target,'host');assert.equal(w.duo.source,'MalO');assert.equal(e.mode,'hunt');assert(e.x>780,'Wendigo follows MalO sighting');assert.equal(w.eventCreatures.filter(x=>x.kind==='malo').length,1);

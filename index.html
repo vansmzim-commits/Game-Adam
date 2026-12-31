@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Seven Devils Taiga</title>
 <style>*{touch-action:none;user-select:none}body{margin:0;overflow:hidden;color:white;background:#142739;font:14px system-ui}header,footer,button,#pad{position:fixed}header{left:5%;top:5%;text-shadow:0 2px 7px #112538}b{font-size:21px;letter-spacing:5px}small{display:block;letter-spacing:2px;margin-top:5px}button,#pad{border:1px solid #ffffff66;background:#102536aa;color:white;border-radius:30px;padding:12px 17px;cursor:pointer}button{right:4%;top:5%}#pad{bottom:6%;left:5%;width:106px;height:106px;padding:0;border-radius:50%;background:#11273344}i{position:absolute;inset:32px;background:#fffc;border-radius:100%}footer{bottom:6%;right:4%;padding:10px 15px;background:#0a2034b0;border-radius:14px;text-align:right;max-width:48%}@media(pointer:fine){#pad{display:none}}header,footer{pointer-events:none}#menu{position:fixed;inset:0;z-index:2;background:linear-gradient(120deg,#081b33f5,#17455fba);display:grid;place-content:center;text-align:center;padding:20px}#menu[hidden]{display:none}h1{letter-spacing:.22em;font-size:clamp(42px,9vw,100px);margin:8px 0}p{line-height:1.8;color:#d9efff}#menu button{position:static;background:#ffc278;color:#132a40;font-weight:bold;font-size:16px;margin:16px auto;padding:15px 44px}#zone{max-width:51vw}#aim{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:white;box-shadow:0 0 4px #112233;pointer-events:none}</style>
 <header><b>SEVEN DEVILS TAIGA</b><small id=zone>HUTAN UTARA</small></header><button id=reset>Peta</button><div id=pad><i></i></div><footer>Geser layar untuk melihat<br>Gunakan tuas atau WASD</footer>
-<div id=aim hidden></div><section id=menu><small>ADAM &nbsp; / &nbsp; PRE-RELEASE 16.19</small><h1 id="sevenLogo" aria-label="Seven Devils Taiga"><span class="brandSeven" aria-hidden="true">7</span><span class="brandSeven mirror" aria-hidden="true">7</span><span class="brandWords"><span>SEVEN</span><span>DEVILS</span><span>TAIGA</span></span></h1>
+<div id=aim hidden></div><section id=menu><small>ADAM &nbsp; / &nbsp; PRE-RELEASE 16.21</small><h1 id="sevenLogo" aria-label="Seven Devils Taiga"><span class="brandSeven" aria-hidden="true">7</span><span class="brandSeven mirror" aria-hidden="true">7</span><span class="brandWords"><span>SEVEN</span><span>DEVILS</span><span>TAIGA</span></span></h1>
 <style>
 #menu #sevenLogo{position:relative;isolation:isolate;display:grid;place-items:center;width:min(80vw,420px);margin:8px auto 15px;letter-spacing:0;font-size:clamp(35px,7vw,61px);line-height:.95;text-shadow:0 3px 12px #000;animation:logoBreath 6s ease-in-out infinite}
 .brandWords{display:grid;gap:.15em;position:relative;letter-spacing:.13em;color:#e3e7e7;font-weight:900}
@@ -120,7 +120,7 @@ body.thunderstorm #forest{filter:blur(.7px)}@media(prefers-reduced-motion:reduce
 </style>
 <canvas id=map width=600 height=600 hidden></canvas><canvas id=forest></canvas>
 <script src=three.js></script><script>const can=document.getElementById('forest');window.onerror=()=>{if(window.taigaWorldReady)return;document.getElementById("menu").hidden=false;document.querySelector("#menu p").textContent="Grafis 3D belum tersedia. Aktifkan akselerasi grafis di browser untuk masuk hutan.";document.getElementById('start').innerText='Buka dataran uji';document.getElementById('start').onclick=()=>location.href='latihan.html'}</script>
-<script src=tree-assets-v14.js></script><script src=watchtower-v16.js></script><script src=river-v16.js></script><script src=cabins-v32-terrain.js></script><script src=roads-v32.js></script><script src=rescue-v33.js></script><script src=heli-model-v33.js></script><script src=rescue-render-v33.js></script><script src=world-v33-helipad.js></script><script src=blue-world-v30-weapons.js></script><script src=scp-beasts-v30-weapons.js></script><script src=survival-core-v33-rescue.js></script><script src=creatures-v28-malo.js></script><script src=props-v30-weapons.js></script><script src=scream-v19.js></script><script src=survival-audio-v19-scream.js></script><script src=firebase-config.js></script><script>if(window.taigaWorldReady){
+<script src=tree-assets-v14.js></script><script src=watchtower-v16.js></script><script src=river-v16.js></script><script src=cabins-v32-terrain.js></script><script src=roads-v32.js></script><script src=rescue-v35.js></script><script src=heli-model-v33.js></script><script src=rescue-render-v34.js></script><script src=world-v35-square-stairs.js></script><script src=blue-world-v30-weapons.js></script><script src=scp-beasts-v30-weapons.js></script><script src=survival-core-v34-platform.js></script><script src=creatures-v28-malo.js></script><script src=props-v30-weapons.js></script><script src=scream-v19.js></script><script src=survival-audio-v19-scream.js></script><script src=firebase-config.js></script><script>if(window.taigaWorldReady){
 let air=0,fly=null,stamina=100,tired=false,running=false,askJump=false
 function move(dt,u,v,shift,scale=1,boost=1){
  let len=Math.hypot(u,v),run=!!(len&&shift&&!tired)
@@ -141,7 +141,7 @@ get('sprint').onlostpointercapture=()=>keys.ShiftLeft=0
 get('hop').onpointerdown=()=>askJump=true
 function energy(){document.querySelector('meter').value=stamina;get('pct').textContent=Math.round(stamina)+'%'+(tired?' · Pulih':'')}
 const menu=get('menu'),pad=get('pad'),btn=get('reset'),foot=document.querySelector('footer'),zone=get('zone'),aim=get('aim')
-let x=0,z=0,yaw=0,pitch=-.08,keys={},dx=0,dz=0,look=null,topView=false,watchY=0
+let x=TaigaRescue.WATCH_SPAWN.x,z=TaigaRescue.WATCH_SPAWN.z,yaw=TaigaRescue.WATCH_SPAWN.yaw,pitch=-.08,keys={},dx=0,dz=0,look=null,topView=false,watchY=TaigaRescue.WATCH_SPAWN.level
 // Pure precipitation simulation. World-space movement in a small camera-relative volume;
 // independent random coordinates avoid the diagonal bands caused by a linear index hash.
 ;(function(root){
@@ -228,7 +228,7 @@ function update(){
 }
 function clearAt(a,b){
  if(!TaigaRoads.ravineStep(x,z,a,b,(u,v)=>walkHeight(u,v,0)))return false;
- const nextLevel=hypot(a,b)<20?watch.resolve(a,b,watchY):TaigaCabins.resolve(a,b,watchY,h);if(nextLevel===null||TaigaCabins.blocked(a,b,.3,core.doorsFor(session,lp()),watchY)||abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
+ const padLevel=core.blueRealm(session,lp())?undefined:TaigaRescue.resolve(x,z,a,b,watchY,h);const nextLevel=padLevel!==undefined?padLevel:hypot(a,b)<20?watch.resolve(a,b,watchY):TaigaCabins.resolve(a,b,watchY,h);if(nextLevel===null||TaigaCabins.blocked(a,b,.3,core.doorsFor(session,lp()),watchY)||abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){for(const t of treeCells.get(cellKey(a+i*12,b+j*12))||[])if(hypot(t[0]-a,t[1]-b)<(t[3]||.25)+.30)return false}watchY=nextLevel;return true
 }
 
@@ -295,6 +295,7 @@ function placePlayer(y){
 const core=TaigaCore;let session=core.game(sites),localId='host',isHost=true,gameStarted=false,uiTimer=0,netOpen=false,dialogOpen=false,roundFinished=false,noticeText='',noticeUntil=0;
 const entities=new Map(),enemyMeshes=[],remotes=new Map(),fires=new Map(),decoyMeshes=new Map();
 const propFactory=TaigaProps.create(T),gameAudio=TaigaAudio.create();
+core.setRescueTerrain(h);
 core.setWeaponTerrain(h,(x,y,z)=>{if(y-h(x,z)>6)return false;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const t of treeCells.get(cellKey(x+i*12,z+j*12))||[])if(Math.hypot(t[0]-x,t[1]-z)<(t[3]||.25))return true;return false;});
 const iconMat=new T.MeshBasicMaterial({color:0xe6b96d}),hazardMat=new T.MeshBasicMaterial({color:0x9de9ff});
 function itemModel(i){let g=new T.Group(),m=propFactory.model(i.type);m.scale.setScalar(1.2);g.add(m);let diamond=new T.Mesh(new T.OctahedronGeometry(.065),iconMat);diamond.position.y=.71;g.add(diamond);S.add(g);return g;}
@@ -327,7 +328,7 @@ function syncLocal(){let p=lp();p.x=x;p.z=z;p.level=watchY;p.yaw=yaw;p.pitch=pit
 function movementScale(){if(!gameStarted)return 1;const p=lp();return p.status!=='alive'||p.hidden?0:((p.hand||p.bag.some(i=>i.type==='defib')) ? .72 : 1)*(p.injury?.68:1)*(p.shock?.48:1)*(p.shadowSlow>0?.55:1)*(p.tacoSlow>0?.6:1)}
 function gameplayAction(key,arg){if(!gameStarted||roundFinished)return;gameAudio.ready();if(key==='flashlight'){flashOn=!flashOn;syncLocal();update();return}syncLocal();let done=false;if(isHost){done=core.action(session,localId,key,arg,sites);if(done&&key==='sleep')checkpoint()}else {if(key==='fire')netSendMotion(lp(),.11);sendAction(key,arg)}beep(350,.06,.025);uiTimer=0;renderHUD();return done}
 // R asks twice; the core drops everything carried, then the local copy of the position follows.
-function returnToTower(){if(!gameplayAction('return'))return;x=z=yaw=0;pitch=-.08;fly=null;air=0;watchY=0;stamina=100;tired=false;running=false;update()}
+function returnToTower(){if(!gameplayAction('return'))return;({x,z,yaw,level:watchY}=TaigaRescue.WATCH_SPAWN);pitch=-.08;fly=null;air=0;stamina=100;tired=false;running=false;update()}
 function selectedName(p){return core.LABEL[core.getItem(p)?.type]||'Kosong'}
 // Door leaves swing locally towards the state shared by the session.
 const doorMats=new Map(),doorViews=TaigaCabins.doors.map(d=>{const view=TaigaCabins.doorModel(T,d,c=>{if(!doorMats.has(c))doorMats.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return doorMats.get(c)});S.add(view.g);return {...view,d,t:0,open:false}});
@@ -462,7 +463,7 @@ function survivalTick(dt){
  if(isHost)netBroadcast(dt);
 }
 function startSurvival(){gameAudio.ready();rescueView.ready();gameStarted=true;get('survivalHud').hidden=false;renderHUD();syncModels()}
-function newRound(){if(!isHost)return;const old=session.players;session=core.game(sites);session.players.host.name=old.host.name;for(const id of Object.keys(old))if(peers.has(id))core.addPlayer(session,id).name=old[id].name;roundFinished=false;lump.g.visible=false;lastSlam=0;x=z=yaw=air=watchY=0;flashOn=true;fly=null;stamina=100;tired=false;get('endScreen').hidden=true;startSurvival()}
+function newRound(){if(!isHost)return;const old=session.players;session=core.game(sites);session.players.host.name=old.host.name;for(const id of Object.keys(old))if(peers.has(id))core.addPlayer(session,id).name=old[id].name;roundFinished=false;lump.g.visible=false;lastSlam=0;({x,z,yaw,level:watchY}=TaigaRescue.WATCH_SPAWN);air=0;flashOn=true;fly=null;stamina=100;tired=false;get('endScreen').hidden=true;startSurvival()}
 get('retry').onclick=newRound;
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>gameplayAction(b.dataset.act);
 for(const b of document.querySelectorAll('[data-dialog]'))b.onclick=()=>{gameplayAction('dialog',b.dataset.dialog);dialogOpen=false;get('npcPanel').hidden=true;lock()};
@@ -576,7 +577,7 @@ function watchLoss(c,p){p.addEventListener('connectionstatechange',()=>{if(p.con
 function hostWire(c,id,p,name){
  watchLoss(c,p);
  c.onopen=()=>{if(['armed','active'].includes(session.soloDay?.stage)){c.close();p.close();netMessage('DayBreak solo sedang berlangsung. Teman dapat masuk setelah keluar.');return}const old=peers.get(id);peers.set(id,{c,p});if(old)old.p.close();const back=session.players[id]||core.addPlayer(session,id);if(name)back.name=name;if(back.offline){back.status=back.offline;back.offline=null}if(pending?.id===id)pending=null;send(c,{type:'state',world:session,started:gameStarted});netMessage('Teman tersambung.');netStatus()};
- c.onmessage=e=>{try{let msg=JSON.parse(e.data),a=session.players[id];if(!a)return;if(msg.type==='admin'&&isOperator(id))adminAction(id,msg.key,msg.arg);else if(msg.type==='motion'&&a.status==='alive'){if((msg.warp||0)!==(a.warp||0))return;if([msg.x,msg.z,msg.yaw].every(Number.isFinite)&&Math.abs(msg.x)<=1500&&Math.abs(msg.z)<=1500&&(a.flying||a.speed||Math.hypot(msg.x-a.x,msg.z-a.z)<40)){a.x=msg.x;a.z=msg.z;a.level=Number.isFinite(msg.level)&&msg.level>=0&&msg.level<=(a.flying?100:Math.hypot(msg.x,msg.z-8)<6?6.2:TaigaCabins.near(msg.x,msg.z).some(s=>s.type==='armory')&&TaigaCabins.resolve(msg.x,msg.z,msg.level,h)!==null?11.2:3.2)?msg.level:0;a.yaw=msg.yaw;a.pitch=Number.isFinite(msg.pitch)?Math.max(-1.5,Math.min(1.5,msg.pitch)):0;a.flashlight=!!msg.flashlight;a.run=!!msg.run;a.moving=!!msg.moving}}else if(msg.type==='action'&&['select','radio','uv','hide','drop','dialog','sleep','install','interact','use','vanish','fire','reload'].includes(msg.key))core.action(session,id,msg.key,msg.arg,sites)}catch{}};
+ c.onmessage=e=>{try{let msg=JSON.parse(e.data),a=session.players[id];if(!a)return;if(msg.type==='admin'&&isOperator(id))adminAction(id,msg.key,msg.arg);else if(msg.type==='motion'&&a.status==='alive'){if((msg.warp||0)!==(a.warp||0))return;if([msg.x,msg.z,msg.yaw].every(Number.isFinite)&&Math.abs(msg.x)<=1500&&Math.abs(msg.z)<=1500&&(a.flying||a.speed||Math.hypot(msg.x-a.x,msg.z-a.z)<40)){a.x=msg.x;a.z=msg.z;a.level=Number.isFinite(msg.level)&&msg.level>=0&&(!a.flying&&(TaigaRescue.deck(msg.x,msg.z)||TaigaRescue.stairs(msg.x,msg.z))?TaigaRescue.validLevel(msg.x,msg.z,msg.level,h):msg.level<=(a.flying?100:Math.hypot(msg.x,msg.z-8)<6?6.2:TaigaCabins.near(msg.x,msg.z).some(s=>s.type==='armory')&&TaigaCabins.resolve(msg.x,msg.z,msg.level,h)!==null?11.2:3.2))?msg.level:0;a.yaw=msg.yaw;a.pitch=Number.isFinite(msg.pitch)?Math.max(-1.5,Math.min(1.5,msg.pitch)):0;a.flashlight=!!msg.flashlight;a.run=!!msg.run;a.moving=!!msg.moving}}else if(msg.type==='action'&&['select','radio','uv','hide','drop','dialog','sleep','install','interact','use','vanish','fire','reload'].includes(msg.key))core.action(session,id,msg.key,msg.arg,sites)}catch{}};
  // A player with an account keeps their place and items, and gets them back when they rejoin.
  c.onclose=()=>{if(pending?.id===id)pending=null;if(peers.get(id)?.c!==c)return;peers.delete(id);const a=session.players[id];if(a&&!gameStarted)delete session.players[id];else if(a&&a.status!=='escaped'){a.offline=a.status;a.status='dead'}showAccount();netMessage((name||'Teman')+' terputus.')};
 }

@@ -1,5 +1,5 @@
 const menu=get('menu'),pad=get('pad'),btn=get('reset'),foot=document.querySelector('footer'),zone=get('zone'),aim=get('aim')
-let x=0,z=0,yaw=0,pitch=-.08,keys={},dx=0,dz=0,look=null,topView=false,watchY=0
+let x=TaigaRescue.WATCH_SPAWN.x,z=TaigaRescue.WATCH_SPAWN.z,yaw=TaigaRescue.WATCH_SPAWN.yaw,pitch=-.08,keys={},dx=0,dz=0,look=null,topView=false,watchY=TaigaRescue.WATCH_SPAWN.level
 let snow=new T.BufferGeometry(),particles=new Float32Array(2700)
 for(let i=0;i<particles.length;i++)particles[i]=rnd()*32-16
 snow.setAttribute('position',new T.BufferAttribute(particles,3))
@@ -33,7 +33,7 @@ function update(){
 }
 function clearAt(a,b){
  if(!TaigaRoads.ravineStep(x,z,a,b,(u,v)=>walkHeight(u,v,0)))return false;
- const nextLevel=hypot(a,b)<20?watch.resolve(a,b,watchY):TaigaCabins.resolve(a,b,watchY,h);if(nextLevel===null||TaigaCabins.blocked(a,b,.3,core.doorsFor(session,lp()),watchY)||abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
+ const padLevel=core.blueRealm(session,lp())?undefined:TaigaRescue.resolve(x,z,a,b,watchY,h);const nextLevel=padLevel!==undefined?padLevel:hypot(a,b)<20?watch.resolve(a,b,watchY):TaigaCabins.resolve(a,b,watchY,h);if(nextLevel===null||TaigaCabins.blocked(a,b,.3,core.doorsFor(session,lp()),watchY)||abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){for(const t of treeCells.get(cellKey(a+i*12,b+j*12))||[])if(hypot(t[0]-a,t[1]-b)<(t[3]||.25)+.30)return false}watchY=nextLevel;return true
 }
 
