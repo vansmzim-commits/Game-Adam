@@ -3,6 +3,7 @@
 .board ol{list-style:none;margin:0;padding:0}.board li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
 .board span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board em{flex:none;font-style:normal;color:#9fb6c6}
 .board .me span{font-weight:bold;color:#fff}.board .operator em{color:#ff8f7a;font-weight:bold}
+@media(min-width:681px){.board:has(.operator){width:292px}}
 #menu .board{position:absolute;right:20px;top:16px}
 /* One column on the right, so a longer list pushes the rest down instead of covering it. */
 #side{position:fixed;right:3%;top:4%;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}

@@ -1,7 +1,7 @@
 from pathlib import Path
 r=lambda f:Path(f).read_text()
 s=r('dist/latihan.html')
-head=s.split('<script>')[0].replace('UJI MEDAN 05','PRE-RELEASE 16.22').replace('DATARAN KOSONG &nbsp; / &nbsp; 100 HEKTARE','<a href="latihan.html">Buka dataran uji</a>').replace('Mulai jelajah','Masuk hutan').replace('1.000 × 1.000 METER','BOREAL FOREST &nbsp; / &nbsp; 9 KM²').replace('Ke menara','Peta').replace('Spasi · Lompat','Spasi · Lompat · F Senter').replace('R untuk kembali ke tengah','R dua kali untuk kembali ke tower tanpa barang')
+head=s.split('<script>')[0].replace('UJI MEDAN 05','PRE-RELEASE 16.22.1').replace('DATARAN KOSONG &nbsp; / &nbsp; 100 HEKTARE','<a href="latihan.html">Buka dataran uji</a>').replace('Mulai jelajah','Masuk hutan').replace('1.000 × 1.000 METER','BOREAL FOREST &nbsp; / &nbsp; 9 KM²').replace('Ke menara','Peta').replace('Spasi · Lompat','Spasi · Lompat · F Senter').replace('R untuk kembali ke tengah','R dua kali untuk kembali ke tower tanpa barang')
 head=head.replace('<title>Taiga • Adam</title>','<title>Seven Devils Taiga</title>').replace('<b>TAIGA</b>','<b>SEVEN DEVILS TAIGA</b>').replace('<h1>TAIGA</h1>',r('src/brand.html'))
 head=head.replace('<button id=start>Masuk hutan</button>','<button id=continue hidden>Lanjutkan</button><button id=start>Masuk hutan</button><small id=saveInfo></small><button id=coop>Main bersama · akun</button><small><a href="bestiary.html">Galeri karakter 3D</a> · <a href="props.html">Galeri perlengkapan 3D</a> · <a href="trees.html">Galeri pohon 3D</a></small>')+r('src/survival-ui.html')+r('src/admin.html')
 # Notice in the bottom-left corner of the main menu.
@@ -23,7 +23,7 @@ ctrl=ctrl[:i]+"if(e.code==='KeyR'&&isHost&&Object.keys(session.players).length==
 loop=s[s.index('let last=performance'):s.index('x=Math.max(-500')].replace('if(topView)return','if(!gameStarted)return;if(roundFinished){if(isHost&&!["won","lost"].includes(session.phase))survivalTick(dt);else if(isHost)netBroadcast(dt);return}if(core.activating(session)){topView=false;running=false;keys={};dx=dz=0;fly=null;air=0;survivalTick(dt);update();return}if(topView||netOpen||dialogOpen){running=false;keys={};dx=dz=0;survivalTick(dt);update();return}').replace('keys.ShiftLeft||keys.ShiftRight)','keys.ShiftLeft||keys.ShiftRight,movementScale(),lp().tacoBoost>0?1.35:1)')
 loop=loop.replace('particles[i]-=dt*1.3','particles[i]-=dt*(core.eventFor(session,lp())?.type==="blizzard"?4.5:1.3)')
 # Replace the training scaffold's old snow emitter with the independently testable field.
-play=r('dist/play.js').replace('SURVIVAL 16','PRE-RELEASE 16.22')
+play=r('dist/play.js').replace('SURVIVAL 16','PRE-RELEASE 16.22.1')
 snowStart=play.index('let snow=new T.BufferGeometry()')
 snowEnd=play.index('const treeCells=',snowStart)
 play=play[:snowStart]+r('src/snow-field.js')+"""

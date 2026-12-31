@@ -210,3 +210,6 @@ Survival 16.16 — CALIBER weaponry: three fictional revolvers (6 rounds loaded 
 - All seven installed components trigger a 6.6-second host-authoritative camera sequence; the generator starts with positional procedural engine audio, its panel lights up, and the camera rises toward the bright red radio beacon. A brief PROTECT THE TOWER title begins the 30-second defense progress. Existing Wendigo and at most one Bigfoot and one Sheriff approach; repel them or defeat them with available equipment.
 - A grey buried metal crate is present next to the generator from the start. Its lid opens automatically when generator power comes on. The shared finite reserve contains 16 dynamite items, available through E with inventory/hand capacity; no refill by repeated interaction or reloading a save. It remains available to players with or without a revolver.
 - Node tests: `node src/defense-test.cjs`, `node src/rescue-test.cjs`, `node src/survival-test.cjs`, `node src/scp-test.cjs`. Playtest only, not the official release.
+
+### Pre-release 16.22.1 — Operator badge
+- Fixed display text for the existing Operator account: `Operator (-135,502,400 WINS)`. Cosmetic only: real Firebase win counts, ranking rules, and operator privileges are unchanged.

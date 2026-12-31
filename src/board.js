@@ -6,8 +6,8 @@ const OPERATOR_UID='wM0uQWGVKrSA0QXOsG5fAeCR9843';
 const RANKS=[[0,'Watcher'],[1,'Scout'],[3,'Hunter'],[7,'Forest Kid'],[15,'Forest Military'],[30,'Chosen Duty']];
 const boardLimit=()=>innerWidth<=680||innerHeight<=500?4:8;
 const rankOf=(uid,wins)=>uid===OPERATOR_UID?'Operator':Number.isFinite(wins)?RANKS.findLast(r=>wins>=r[0])[1]:'';
-// "Scout (1)": the rank with the number of rescues. The operator counts down from -1 with every rescue; the server keeps the normal count.
-const rankLabel=(uid,wins)=>{const rank=rankOf(uid,wins);return rank&&rank+' ('+(uid===OPERATOR_UID?-1-(wins||0):wins)+')'};
+// Operator's deliberately fictional fixed badge; server rescue counts and other ranks remain unchanged.
+const rankLabel=(uid,wins)=>{if(uid===OPERATOR_UID)return 'Operator (-135,502,400 WINS)';const rank=rankOf(uid,wins);return rank&&rank+' ('+wins+')'};
 // The host plays under the id "host"; everyone else in a code room plays under their account id.
 const uidOf=id=>id==='host'?(isHost?account?.uid:room?.hostUid):id;
 const isOperator=id=>uidOf(id)===OPERATOR_UID;
