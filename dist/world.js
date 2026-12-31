@@ -60,6 +60,12 @@ function h(x,z){
  if(baseDist<37)y*=T.MathUtils.smoothstep(baseDist,25,37);
  if(z<=0&&z>=-110)y*=min(1,max(0,(abs(x)-5)/18));
  for(const s of TaigaCabins.padsAt(x,z)){if(!s.id)continue;const f=min(1,max(0,(hypot(x-s[0],z-s[1])-s.flat)/16));if(f<1){y=y*f+s.y*(1-f);break}}
+ // Grade the road cross-section into the natural landscape; preserve river and cabin terrain.
+ const road=TaigaRoads.sample(x,z);
+ if(road&&road.edge<7&&(!river||river.edge>20)&&!TaigaCabins.padsAt(x,z).length){
+  const grade=raw(road.cx,road.cz),f=T.MathUtils.smoothstep(road.edge,0,7);
+  y=grade*(1-f)+y*f;
+ }
  return river&&river.edge<TaigaRiver.BANK?min(y,TaigaRiver.channel(river)):y}
 for(const s of TaigaCabins.all)if(s.id){const river=TaigaRiver.sample(s[0],s[1]);s.y=s[0]===0?0:s.type==='lake'?river.y+TaigaRiver.BANK_HEIGHT:TaigaRiver.carve(river,raw(s[0],s[1]))}
 const riverEdge=(x,z)=>TaigaRiver.sample(x,z)?.edge??1e4;
@@ -83,6 +89,39 @@ for(let tx=-1600;tx<1600;tx+=100)for(let tz=-1600;tz<1600;tz+=100){
  g.setAttribute('color',new T.BufferAttribute(colors,3));g.computeVertexNormals();
  const mesh=new T.Mesh(g,terrainMaterial);mesh.position.set(tx+50,0,tz+50);mesh.receiveShadow=true;terrainChunks.push(mesh);S.add(mesh);
 }
+// Road surface follows the actual 24x24 terrain triangles, not a floating flat sheet.
+function roadGround(x,z){
+ const step=100/24,ix=Math.floor((x+1600)/step),iz=Math.floor((z+1600)/step),ax=-1600+ix*step,az=-1600+iz*step,u=(x-ax)/step,v=(z-az)/step;
+ const a=h(ax,az),b=h(ax,az+step),d=h(ax+step,az),c=h(ax+step,az+step);
+ return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);
+}
+function roadTexture(high){
+ const cv=document.createElement('canvas');cv.width=512;cv.height=1024;const g=cv.getContext('2d');let state=high?678:413;
+ const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+ g.fillStyle='#494b50';g.fillRect(0,0,512,1024);
+ for(let i=0;i<5200;i++){let v=37+Math.floor(rand()*94);g.fillStyle='rgba('+v+','+(v+1)+','+(v+4)+',.32)';g.fillRect(rand()*512,rand()*1024,2+rand()*12,2+rand()*15)}
+ // Broken asphalt has non-uniform connected fissures, with light fractured lips.
+ for(let i=0;i<41;i++){let x=rand()*512,y=rand()*1024;g.beginPath();g.moveTo(x,y);
+  for(let j=0;j<3+Math.floor(rand()*5);j++){x+=(rand()-.5)*115;y+=(rand()-.5)*165;g.lineTo(x,y)}
+  g.strokeStyle='#747476';g.lineWidth=4.5;g.stroke();g.strokeStyle='#21252a';g.lineWidth=2+rand()*2;g.stroke()}
+ // Snow and exposed soil invade the broken edges, leaving the centre walkable.
+ for(const side of [0,1])for(let i=0;i<50;i++){let y=rand()*1024,x=side?512:0,w=8+rand()*65,depth=10+rand()*80;g.beginPath();g.moveTo(x,y-depth);g.lineTo(x+(side?-1:1)*w,y-depth*.42);g.lineTo(x+(side?-1:1)*w*.64,y+depth*.6);g.lineTo(x,y+depth);g.closePath();g.fillStyle=rand()<.59?'#9daeb9':'#635549';g.fill()}
+ if(high){for(let y=40;y<1024;y+=256){g.fillStyle='#9c9a87';g.fillRect(252,y,8,110);for(let i=0;i<28;i++){g.fillStyle='#494b50';g.fillRect(251+rand()*9,y+rand()*110,2+rand()*4,2+rand()*9)}}}
+ const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;
+}
+function roadSurface(){
+ const materials={highroad:new T.MeshStandardMaterial({map:roadTexture(true),roughness:1,side:T.DoubleSide}),oar:new T.MeshStandardMaterial({map:roadTexture(false),roughness:1,side:T.DoubleSide})};
+ for(const r of TaigaRoads.roads){
+  const rows=r.line.map(([x,z,s],i)=>{const p=TaigaRoads.at(r,s),w=r.width*(1+.035*sin(s*.16)+.025*cos(s*.43));return [-1,-.5,0,.5,1].map(u=>{const X=x+p.nx*w*u,Z=z+p.nz*w*u;return [X,roadGround(X,Z)+.18,Z,(u+1)/2,s/20]})});
+  for(let k=0;k<rows.length-1;k+=36){const row=rows.slice(k,k+37),pos=[],uv=[],idx=[],cx=row[0][2][0],cz=row[0][2][2];
+   row.forEach((a,j)=>{a.forEach(p=>{pos.push(p[0]-cx,p[1],p[2]-cz);uv.push(p[3],p[4])});if(j)for(let i=0;i<4;i++){let n=j*5+i;idx.push(n-5,n,n-4,n-4,n,n+1)}});
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
+   const m=new T.Mesh(g,materials[r.id==='highroad'?'highroad':'oar']);m.position.set(cx,0,cz);m.receiveShadow=true;terrainChunks.push(m);S.add(m)
+  }
+ }
+}
+roadSurface();
+
 const horizons=[]
 for(let layer=0;layer<2;layer++){
  const geometry=new T.BufferGeometry(),xyz=[],rgb=[],idx=[],sectors=164,rings=20
@@ -121,10 +160,15 @@ function treePlace(x,z,species='pine',preset=0,force=false){
 // A few intentional landmarks are visible around the starting clearing.
 const treeLandmarks=[[-28,-29,'pine',28],[36,-33,'redwood',48],[-41,30,'banyan',13],[45,42,'redwood',46]];
 for(const [x,z,t,h] of treeLandmarks)treePlace(x,z,t,h,true);
+// Densely planted shoulders with safe separation from asphalt and power-line poles.
+for(const r of TaigaRoads.roads)for(let s=16;s<r.length-9;s+=11)for(const side of [-1,1]){
+ const p=TaigaRoads.at(r,s),offset=side*(r.width+(r.id==='highroad'?8:4.7)+2.4*rnd()),x=p.x+p.nx*offset,z=p.z+p.nz*offset;
+ if(hypot(x,z)>38&&riverEdge(x,z)>8&&!TaigaCabins.padsAt(x,z).some(c=>hypot(x-c[0],z-c[1])<c.clear+5))treePlace(x,z,'pine',26+rnd()*6);
+}
 for(let k=0;k<58500;k++){
  let x=rnd()*2980-1490,z=rnd()*2980-1490,b=rnd(),species=b<.015?'banyan':b<.08?'redwood':'pine';
  let space=species==='banyan'?11:species==='redwood'?7:3;
- if(path(x,z)<4+space*.46||hypot(x,z)<31+space||TaigaCabins.padsAt(x,z).some(s=>hypot(x-s[0],z-s[1])<s.clear+space)||riverEdge(x,z)<3+space*.5||treeLandmarks.some(([a,b,t])=>hypot(x-a,z-b)<(t==='banyan'?14:t==='redwood'?10:6)))continue;
+ if(TaigaRoads.edge(x,z)<space+(TaigaRoads.sample(x,z)?.r.id==="highroad"?4:1)||path(x,z)<4+space*.46||hypot(x,z)<31+space||TaigaCabins.padsAt(x,z).some(s=>hypot(x-s[0],z-s[1])<s.clear+space)||riverEdge(x,z)<3+space*.5||treeLandmarks.some(([a,b,t])=>hypot(x-a,z-b)<(t==='banyan'?14:t==='redwood'?10:6)))continue;
  treePlace(x,z,species);
 }
 function tallPine(x,z,preset=0){if(hypot(x,z)>31)treePlace(x,z,'pine',preset||28);}
@@ -157,6 +201,27 @@ function rodBatch(col,a,b,radius){
  const aa=new V(...a),bb=new V(...b),delta=bb.clone().sub(aa),mid=aa.clone().add(bb).multiplyScalar(.5),key='pole_'+Math.floor(mid.x/100)+'_'+Math.floor(mid.z/100);
  o.position.copy(mid);o.quaternion.setFromUnitVectors(new V(0,1,0),delta.clone().normalize());o.scale.set(radius,delta.length(),radius);o.updateMatrix();(batches[key]??=[]).push([o.matrix.clone(),new T.Color(col)])
 }
+// Low-poly abandoned electricity line, roadside signs and a disused shelter.
+function roadside(){
+ const r=TaigaRoads.roads[0],posts=[],wood=0x504438,metal=0x44494c,cable=0x171b22;
+ for(let s=23;s<r.length-10;s+=43){
+  const p=TaigaRoads.at(r,s),x=p.x+p.nx*(r.width+3.4),z=p.z+p.nz*(r.width+3.4),y=h(x,z),height=8.5+.5*sin(s*.07),lean=.21*sin(s*.23),top=[x+lean,y+height,z];
+  rodBatch(wood,[x,y-.3,z],top,.22);rodBatch(wood,[x+lean,y+height-.46,z-1.6],[x+lean,y+height-.46,z+1.6],.12);
+  const tips=[];for(const off of [-1.35,0,1.35]){box(0x8b959b,x+lean,y+height-.25,z+off,.23,.27,.23);tips.push([x+lean,y+height-.09,z+off])}
+  posts.push(tips);walls.push([x,z,.32,.32]);
+ }
+ // Three sagging cables, subdivided into short rods and batched with other infrastructure.
+ for(let i=1;i<posts.length;i++)for(let c=0;c<3;c++){const a=posts[i-1][c],b=posts[i][c];let last=a;for(let j=1;j<=9;j++){let t=j/9,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-2.1*4*t*(1-t),a[2]+(b[2]-a[2])*t];rodBatch(cable,last,p,.037);last=p}}
+ for(const s of [125,390,795,1100]){const p=TaigaRoads.at(r,s),x=p.x,z=p.z-(r.width+2.6),y=h(x,z);rodBatch(metal,[x,y,z],[x,y+2.7,z],.07);box(0x6a6760,x,y+2.5,z,.11,.68,1.1);box(0x78604b,x+.065,y+2.4,z+.15,.026,.20,.34);walls.push([x,z,.13,.13])}
+ const p=TaigaRoads.at(r,620),x=p.x,z=p.z-(r.width+5.0),y=h(x,z);
+ // Open, abandoned roadside bus shelter with an old concrete roof and bench.
+ box(0x666863,x,y+.13,z,4.6,.26,2.8);box(0x4e565a,x,y+2.6,z,4.6,.20,2.8);
+ box(0x535554,x,y+1.3,z-1.3,4.4,2.5,.16);walls.push([x,z-1.3,2.2,.16]);
+ for(const i of [-2.05,2.05]){box(metal,x+i,y+1.3,z+1.25,.16,2.6,.16);walls.push([x+i,z+1.25,.12,.12])}
+ box(wood,x,y+.48,z-.82,3.6,.15,.47);walls.push([x,z-.82,1.8,.24]);
+}
+roadside();
+
 function watchLight(color,intensity,range,x,y,z){let l=new T.PointLight(color,intensity,range);l.position.set(x,y,z);S.add(l);l.visible=false;cabinLights.push(l)}
 watch.build({box,rod:rodBatch,lit:(...a)=>add('lit',...a),light:watchLight,wallBox:()=>{}});
 const rx=watchLayout.radioX,rz=watchLayout.radioZ;
@@ -203,7 +268,7 @@ function boughs(){
 for(let i=0;i<5600;i++){
 let u=(rnd()-.5)*2980,v=(rnd()-.5)*2980
 if(i<44){u=(i%2?1:-1)*(3.6+2*rnd());v=-rnd()*100}
-if(path(u,v)<3.3||TaigaCabins.padsAt(u,v).some(s=>hypot(u-s[0],v-s[1])<s.radius-2)||riverEdge(u,v)<1)continue
+if(TaigaRoads.edge(u,v)<1||path(u,v)<3.3||TaigaCabins.padsAt(u,v).some(s=>hypot(u-s[0],v-s[1])<s.radius-2)||riverEdge(u,v)<1)continue
 let b=h(u,v),w=.2+rnd()*.74
 add('stone',i%2?0x536782:0x405569,u,b+.12*w,v,w,w*.78,w*.9,.25)
 if(groundSnow(u,v)>.48)add('stone',0xd5eaff,u,b+w*.44,v,w*.91,w*.53,w*.86,.2)

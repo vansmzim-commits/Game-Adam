@@ -1,0 +1,11 @@
+<h1 id="sevenLogo" aria-label="Seven Devils Taiga"><span class="brandSeven" aria-hidden="true">7</span><span class="brandSeven mirror" aria-hidden="true">7</span><span class="brandWords"><span>SEVEN</span><span>DEVILS</span><span>TAIGA</span></span></h1>
+<style>
+#menu #sevenLogo{position:relative;isolation:isolate;display:grid;place-items:center;width:min(80vw,420px);margin:8px auto 15px;letter-spacing:0;font-size:clamp(35px,7vw,61px);line-height:.95;text-shadow:0 3px 12px #000;animation:logoBreath 6s ease-in-out infinite}
+.brandWords{display:grid;gap:.15em;position:relative;letter-spacing:.13em;color:#e3e7e7;font-weight:900}
+.brandWords span:nth-child(2){font-size:.65em;color:#b44148;letter-spacing:.25em}
+.brandSeven{position:absolute;left:2%;top:0;font-size:2.9em;line-height:1;color:#89929870;z-index:-1;transform:rotate(-4deg)}
+.brandSeven.mirror{left:auto;right:2%;top:auto;bottom:0;transform:scaleX(-1) rotate(-4deg)}
+@keyframes logoBreath{0%{opacity:.18}32%,66%{opacity:1}100%{opacity:.18}}
+@media(prefers-reduced-motion:reduce){#menu #sevenLogo{animation:none}}
+@media(max-height:500px){#menu #sevenLogo{font-size:30px;margin:4px auto}}
+</style>

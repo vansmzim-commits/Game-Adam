@@ -342,3 +342,6 @@ swap('sun.color.set(daylight>.15?0xc6c6c3:0x8e9399);spawnGlow.intensity=500*dayl
 swap('sunDirection.y>0?sunDirection:new T.Vector3(.4,.65,.4).normalize()', 'daylight>.15?sunDirection:sky.material.uniforms.moonDir.value')
 swap('fogNight=new T.Color(0x050607),fogDay=new T.Color(0x16191b)', 'fogNight=new T.Color(0x10182b),fogDay=new T.Color(0x23364d)')
 Path('dist/world.js').write_text(s)
+
+# Road geometry, vegetation corridors, and disused infrastructure.
+exec(Path('src/road-world.py').read_text())
