@@ -203,3 +203,10 @@ Survival 16.16 — CALIBER weaponry: three fictional revolvers (6 rounds loaded 
 ### Pre-release 16.21 — rectangular wraparound helipad stairs
 - Replaces the straight access stair with four straight flights following the steel tower perimeter. Square 90° landings connect the flights, and a north bridge connects the final landing to the deck. Collision uses the identical stair path, including the landing and handrail limits; the only elevated entrance is the bridge.
 - Retains Y -1.7, raised steel deck, original terrain and Watchtower cabin spawn. Test build only.
+
+### Pre-release 16.22 — PROTECT THE TOWER and physical rescue boarding
+- Thin windblown snow patches across the steel helipad, with snow-biased rotor wash on the deck and mixed soil/snow beside it. Original pad coordinates, square wrapping stairs and spawn are unchanged.
+- SAR-07 deploys six passenger steps at touchdown; movement collision uses the GLB's open side door, cabin floor and wall limits. Automatic crouched eye height fits the passenger cabin. Enter the cabin, then press E to evacuate. Standing under the aircraft or on the pad alone no longer counts.
+- All seven installed components trigger a 6.6-second host-authoritative camera sequence; the generator starts with positional procedural engine audio, its panel lights up, and the camera rises toward the bright red radio beacon. A brief PROTECT THE TOWER title begins the 30-second defense progress. Existing Wendigo and at most one Bigfoot and one Sheriff approach; repel them or defeat them with available equipment.
+- A grey buried metal crate is present next to the generator from the start. Its lid opens automatically when generator power comes on. The shared finite reserve contains 16 dynamite items, available through E with inventory/hand capacity; no refill by repeated interaction or reloading a save. It remains available to players with or without a revolver.
+- Node tests: `node src/defense-test.cjs`, `node src/rescue-test.cjs`, `node src/survival-test.cjs`, `node src/scp-test.cjs`. Playtest only, not the official release.

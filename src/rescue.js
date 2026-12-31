@@ -37,6 +37,35 @@ function resolve(ax,az,bx,bz,level,ground){
  for(const u of [-10,10])for(const v of [-10,10])if(Math.abs(bx-PAD.x-u)<.55&&Math.abs(bz-PAD.z-v)<.55)return null;
  return 0;
 }
+// SAR cabin coordinates correspond to the actual open door and passenger floor of the GLB.
+const CABIN_Y=1.265,YAW=2.35,STEP_X=-.23,STEP_HALF=.85,STEP_END=3.6,STEP_TOP=1.35;
+const local=(x,z)=>{const a=x-PAD.x,b=z-PAD.z,c=Math.cos(YAW),s=Math.sin(YAW);return {u:c*a-s*b,v:s*a+c*b}};
+const world=(u,v)=>({x:PAD.x+Math.cos(YAW)*u+Math.sin(YAW)*v,z:PAD.z-Math.sin(YAW)*u+Math.cos(YAW)*v});
+const cabin=(u,v)=>u>=-1.82&&u<=1.1&&v>=-.23&&v<=1.25;
+const entrance=(u,v)=>Math.abs(u-STEP_X)<=STEP_HALF&&v>=1.05&&v<=STEP_END;
+const stairY=v=>PAD.y+CABIN_Y*clamp((STEP_END-v)/(STEP_END-STEP_TOP),0,1);
+const flightFloor=(u,v)=>cabin(u,v)?PAD.y+CABIN_Y:entrance(u,v)?stairY(v):null;
+const hull=(u,v)=>u>-4.8&&u<3.5&&Math.abs(v)<1.65;
+function inCabin(p,ground){const {u,v}=local(p.x,p.z);return !p.flying&&cabin(u,v)&&v<1.04&&(!ground||Math.abs(ground(p.x,p.z)+(p.level||0)-PAD.y-CABIN_Y)<.42)}
+function crouch(p,ground,w){if(!ready(w))return false;const {u,v}=local(p.x,p.z);return flightFloor(u,v)!==null&&v<1.8&&ground(p.x,p.z)+(p.level||0)>PAD.y+.78}
+function flightValid(p,ground,w){if(!ready(w)||p.flying)return false;const {u,v}=local(p.x,p.z),f=flightFloor(u,v);return f!==null&&Math.abs(ground(p.x,p.z)+(p.level||0)-f)<.42}
+function resolveCabin(ax,az,bx,bz,level,ground,w){
+ if(!ready(w))return undefined;
+ const a=local(ax,az),b=local(bx,bz),y=ground(ax,az)+level,g=ground(bx,bz),af=flightFloor(a.u,a.v),bf=flightFloor(b.u,b.v);
+ const inFlight=af!==null&&Math.abs(y-af)<.46,onPad=Math.abs(y-PAD.y)<.48;
+ if(!inFlight&&!onPad)return undefined; // Ground beneath the elevated helipad stays walkable.
+ const door=(p)=>Math.abs(p.u-STEP_X)<=STEP_HALF&&p.v>1.03;
+ if(bf!==null){
+  // Only enter from the bottom of the stairs, then through the open cabin door.
+  if(cabin(b.u,b.v)&&!cabin(a.u,a.v)&&!door(a))return null;
+  if(entrance(b.u,b.v)&&cabin(a.u,a.v)&&!door(b)&&!cabin(b.u,b.v))return null;
+  if((inFlight||entrance(b.u,b.v)&&b.v>STEP_END-.80)&&Math.abs(bf-y)<.6)return Math.max(0,bf-g);
+  return hull(b.u,b.v)?null:undefined;
+ }
+ if(inFlight&&af>PAD.y+.18)return null;
+ if(hull(b.u,b.v))return null; // fuselage, cockpit and closed side
+ return undefined;
+}
 function cleared(x,z,radius=0){return distance(x,z)<CLEAR+radius}
 function ensure(w){if(!w.evac||w.evac.x!==PAD.x||w.evac.y!==PAD.y||w.evac.z!==PAD.z)w.evac={...PAD};if(!Number.isFinite(w.evacArrival))w.evacArrival=['evac','won'].includes(w.phase)?ARRIVAL:0}
 function ready(w){return w.phase==='evac'&&w.evacArrival>=ARRIVAL}
@@ -47,5 +76,5 @@ function pose(time){if(time>=ARRIVAL)return {...PAD,yaw:2.35,pitch:0,roll:0,land
  yaw:2.35,pitch:(Math.sin(a*2.0)*.048*hover)+.075*sin01(approach),roll:Math.cos(a*1.7)*.055*hover,landed:a>=ARRIVAL,rotor: a*37};
 }
 function sin01(x){return Math.sin(Math.PI*x)}
-root.TaigaRescue={PAD,WATCH_SPAWN,HALF,STAIR_WIDTH,PATH,FLIGHTS,route,heightAt,deck,stairs,stairHeight,surface,validLevel,onDeck,resolve,ARRIVAL,BOARD,FLAT,SHOULDER,CLEAR,distance,grade,cleared,ensure,ready,start,advance,pose};if(typeof module!=='undefined')module.exports=root.TaigaRescue;
+root.TaigaRescue={PAD,WATCH_SPAWN,CABIN_Y,YAW,STEP_X,STEP_HALF,STEP_END,STEP_TOP,local,world,cabin,entrance,stairY,flightFloor,inCabin,crouch,flightValid,resolveCabin,HALF,STAIR_WIDTH,PATH,FLIGHTS,route,heightAt,deck,stairs,stairHeight,surface,validLevel,onDeck,resolve,ARRIVAL,BOARD,FLAT,SHOULDER,CLEAR,distance,grade,cleared,ensure,ready,start,advance,pose};if(typeof module!=='undefined')module.exports=root.TaigaRescue;
 })(typeof window!=='undefined'?window:globalThis);

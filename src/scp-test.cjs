@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),c=require('./survival-core.js'),b=require('./scp-beasts.js'),{sites,blocked}=require('./cabins.js');
 // Ground-level scenario fixture; real cabin spawn is exercised by rescue-test.cjs.
 const groundGame=(...args)=>{const w=c.game(...args);Object.assign(w.players.host,{x:0,z:0,level:0,yaw:0});return w};
-const quiet=(seed=5)=>{const w=groundGame(sites,seed),p=w.players.host;w.enemies=[];w.beasts=[];Object.assign(p,{x:900,z:900,yaw:0});return {w,p}};
+const rescue=require('./rescue');const quiet=(seed=5)=>{const w=groundGame(sites,seed),p=w.players.host;w.enemies=[];w.beasts=[];Object.assign(p,{x:900,z:900,yaw:0});return {w,p}};
 const run=(w,sec,each)=>{for(let i=0;i<sec*10;i++){for(const p of Object.values(w.players))p.cold=0;c.tick(w,.1,sites);if(each&&each()===false)break}};
 const call=(w,type)=>{assert(c.admin(w,'host','summon',{type}));const e=w.beasts.findLast(e=>e.type===type);e.free=type==='sleeper';return e};
 // Setup: one of each, clear of walls and the tower, and loot stays where the seed puts it.
@@ -49,10 +49,10 @@ function mission(seed,on){
  for(;t<3600&&!['won','lost'].includes(w.phase);t+=.1){
   for(const e of w.beasts)if(b.hostile(e)||e.mode==='warn'||e.mode==='possess'&&c.dist(e,p)<6)met.add(e.type);
   const beast=w.enemies[0],hunted=beast&&c.dist(beast,p)<40||w.beasts.some(e=>b.hostile(e)&&c.dist(e,p)<70),want=w.items.filter(i=>c.NEED[i.type]).sort((a,b)=>c.dist(a,p)-c.dist(b,p))[0];
-  let goal=w.phase==='evac'?w.evac:w.phase==='signal'?{x:0,z:0}:parts()>=4||!want?{x:0,z:0}:want;
+  let goal=w.phase==='evac'?rescue.world(-.25,.5):w.phase==='signal'?c.CRATE:parts()>=4||!want?{x:0,z:0}:want;
   const d=c.dist(goal,p);p.flashlight=true;p.level=goal===want&&d<1?want.level||0:0;
   if(d>.15){const fast=(hunted||d>60)&&stamina>5,l=Math.min(d,(fast?11:5)*(p.injury?.68:1)*.1);stamina=Math.max(0,Math.min(100,stamina+(fast?-1.2:1)));p.run=fast;p.moving=true;p.yaw=Math.atan2(p.x-goal.x,p.z-goal.z);p.x+=(goal.x-p.x)/d*l;p.z+=(goal.z-p.z)/d*l}
-  else{p.moving=p.run=false;if(goal===want){if(b.cursed(w,want))act('vanish');else act('interact')}else if(w.phase==='evac')act('interact');else if(parts())act('install');else if(p.health<70)act('sleep')}
+  else{p.moving=p.run=false;if(goal===want){if(b.cursed(w,want))act('vanish');else act('interact')}else if(w.phase==='evac')act('interact');else if(w.phase==='signal'){const e=[...w.enemies,...w.beasts.filter(e=>e.defend)].sort((a,b)=>c.dist(a,p)-c.dist(b,p))[0];const i=p.bag.findIndex(i=>i.type==='dynamite');if(e&&c.dist(e,p)<30&&c.dist(e,p)>11&&i>=0){p.selected=i;p.yaw=Math.atan2(p.x-e.x,p.z-e.z);act('use')}else if(i<0)act('interact')}else if(parts())act('install');else if(p.health<70)act('sleep')}
   p.cold=Math.min(p.cold,60);if(d<2&&!goal.x)p.uvPower=100;
   const threat=[...(beast?[beast]:[]),...w.beasts.filter(e=>b.hostile(e)||e.mode==='warn')].map(e=>({e,d:c.dist(e,p)})).filter(q=>q.d<38).sort((a,b)=>a.d-b.d)[0];p.uv=!!threat&&p.uvPower>0;if(threat)p.yaw=Math.atan2(p.x-threat.e.x,p.z-threat.e.z);
   c.tick(w,.1,sites);

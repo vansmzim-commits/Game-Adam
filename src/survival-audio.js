@@ -39,7 +39,18 @@ function create(){
    const n=ctx.createBufferSource(),nf=ctx.createBiquadFilter(),ng=ctx.createGain();n.buffer=noise;nf.type='bandpass';nf.frequency.value=820;nf.Q.value=2.2;ng.gain.setValueAtTime(.001,start);ng.gain.linearRampToValueAtTime(.13,start+d*.2);ng.gain.exponentialRampToValueAtTime(.001,start+d);n.connect(nf);nf.connect(ng);ng.connect(deerBus);n.start(start);n.stop(start+d);
   }
  }
- return {ready,radio,blast,shot,roar,scream,deer,resetDeer};
+ // Original procedural mechanical generator: starter chatter, diesel pulse and bearing hiss.
+ let generatorBus,generatorFilter,generatorPan,generatorSource;
+ function generator(on,distance,drive=1,pan=0){
+  if(!on){if(generatorBus&&ctx)generatorBus.gain.setTargetAtTime(0,ctx.currentTime,.18);return}
+  if(!ready())return;
+  if(!generatorBus){const sr=ctx.sampleRate,n=sr*4,b=ctx.createBuffer(1,n,sr),a=b.getChannelData(0);let rnd=773,brown=0;
+   for(let i=0;i<n;i++){const t=i/sr;rnd=Math.imul(rnd,1664525)+1013904223>>>0;const white=rnd/2147483648-1;brown=(brown+.15*white)/1.15;const phase=2*Math.PI*25*t,pulse=Math.pow((1+Math.cos(phase))/2,9);a[i]=.30*Math.sin(phase)+.14*Math.sin(2*phase)+.09*Math.sin(4*phase)+.17*brown+.13*pulse*white+.035*Math.sin(2*Math.PI*175*t)}
+   generatorSource=ctx.createBufferSource();generatorSource.buffer=b;generatorSource.loop=true;generatorFilter=ctx.createBiquadFilter();generatorFilter.type='lowpass';generatorBus=ctx.createGain();generatorBus.gain.value=0;generatorPan=ctx.createStereoPanner?.();generatorSource.connect(generatorFilter);generatorFilter.connect(generatorBus);if(generatorPan){generatorBus.connect(generatorPan);generatorPan.connect(ctx.destination)}else generatorBus.connect(ctx.destination);generatorSource.start();
+  }
+  const near=Math.max(0,1-distance/125),now=ctx.currentTime;generatorBus.gain.setTargetAtTime(.34*near*near*Math.min(1,Math.max(.08,drive)),now,.10);generatorFilter.frequency.setTargetAtTime(220+3600*near*near,now,.18);generatorSource.playbackRate.setTargetAtTime(.30+.70*Math.max(.15,drive),now,.12);if(generatorPan)generatorPan.pan.setTargetAtTime(pan,now,.1);
+ }
+ return {ready,radio,blast,shot,roar,scream,deer,resetDeer,generator};
 
 }
 root.TaigaAudio={create};

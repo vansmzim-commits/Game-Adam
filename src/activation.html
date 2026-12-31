@@ -1,0 +1,10 @@
+<style>
+#activationOverlay{position:fixed;inset:0;pointer-events:none;z-index:8;display:flex;justify-content:center;align-items:center;flex-direction:column}
+#activationOverlay[hidden]{display:none}
+#activationOverlay.cinematic:before,#activationOverlay.cinematic:after{content:"";background:#080a0c;position:absolute;left:0;right:0;height:10vh}
+#activationOverlay.cinematic:before{top:0}#activationOverlay.cinematic:after{bottom:0}
+#activationOverlay.cinematic strong{display:none}
+#activationOverlay.protect{justify-content:flex-start;padding-top:22vh}
+#activationOverlay strong{font:900 clamp(22px,5.5vw,80px)/1.2 system-ui,sans-serif;color:#ff5549;letter-spacing:.12em;text-align:center;text-shadow:0 2px 8px #000,0 0 28px #680000;filter:drop-shadow(0 2px 3px #000);animation:protectReveal 3.5s both}
+@keyframes protectReveal{0%{opacity:0;transform:scale(.92)}15%,72%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.04)}}
+</style><div id=activationOverlay hidden><strong>PROTECT THE TOWER</strong></div>

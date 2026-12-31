@@ -53,7 +53,7 @@ function step(w,dt,alive,ctx){
  const moon=ev?.type==='bloodmoon'?1+.25*ev.intensity:1;
  // Same body-heat rule as the Wendigo: 1 when cool, about 1.6 at full heat.
  const keen=p=>ctx.senseRange(p)/ctx.senseRange({heat:0})*moon;
- const prey=(e,p)=>p.status==='alive'&&!p.hidden&&!p.flying&&!p.blue&&(p.level||0)<3&&(e.free||dist(p,TOWER)>SAFE);
+ const prey=(e,p)=>p.status==='alive'&&!p.hidden&&!p.flying&&!p.blue&&(p.level||0)<3&&(e.free||w.phase==='signal'&&e.defend||dist(p,TOWER)>SAFE);
  const apart=(a,b)=>cabins.separated(a.x,a.z,b.x,b.z,w.doors,Math.max(a.level||0,b.level||0));
  // One hunter per player at a time.
  const busy=(p,self)=>w.enemies.some(e=>e.mode==='hunt'&&dist(e,p)<30)||w.beasts.some(e=>e!==self&&e.victim===p.id&&hostile(e));
@@ -73,7 +73,7 @@ function step(w,dt,alive,ctx){
   if(p.health<=0){p.health=0;p.status='down';p.downTime=0}
  }
  const kinds={sheriff,bigfoot,mimic,sleeper};
- for(const e of w.beasts){e.fear=Math.max(0,e.fear-dt);e.cooldown=Math.max(0,e.cooldown-dt);e.attack=Math.max(0,e.attack-dt);kinds[e.type](e)}
+ for(const e of w.beasts){e.fear=Math.max(0,e.fear-dt);e.cooldown=Math.max(0,e.cooldown-dt);e.attack=Math.max(0,e.attack-dt);if(w.phase==='signal'&&e.defend&&e.fear<=0&&!hostile(e)&&!e.warn&&dist(e,{x:-8,z:8})>12){const glare=uvOn(e)||fireNear(e);if(glare){scare(e,glare,4);kinds[e.type](e);continue}e.mode='patrol';walk(e,{x:-8,z:8},e.type==='bigfoot'?5.8:4.2);continue}kinds[e.type](e)}
 
  // SCP-352: each one guards its own cabin and shoots what it sees. Walls, distance, running and UV light spoil the shot.
  function sheriff(e){

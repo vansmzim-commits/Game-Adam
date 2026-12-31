@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'), c=require('./survival-core.js');
 // Ground-level scenario fixture; real cabin spawn is exercised by rescue-test.cjs.
 const groundGame=(...args)=>{const w=c.game(...args);Object.assign(w.players.host,{x:0,z:0,level:0,yaw:0});return w};
-const {sites}=require('./cabins.js');
+const {sites}=require('./cabins.js');const rescue=require('./rescue');
 let w=groundGame(sites,123),p=w.players.host;const act=(key,arg)=>c.action(w,'host',key,arg,sites);
 const at=(i)=>{p.x=i.x;p.z=i.z;p.level=i.level||0};const tower=()=>{p.x=p.z=p.level=0};const supply=(type)=>{const i=w.items.find(i=>i.type===type);at(i);assert(act('interact'));return i};
 assert.equal(w.enemies.length,1);assert.equal(w.enemies[0].name,'Wendigo');
@@ -10,10 +10,10 @@ for(let t of ['fuse','fuse','fuse','cable','cable'])supply(t);
 assert.equal(c.slots(p),4);assert.equal(p.hand.type,'cable');
 act('select',p.bag.length);assert.equal(c.getItem(p).type,'cable');
 tower();assert(act('install'));assert.equal(w.installed.fuse,3);assert.equal(w.installed.cable,2);
-supply('cable');supply('large');tower();assert(act('install'));assert.equal(w.phase,'signal');
+supply('cable');supply('large');tower();w.beasts=[];assert(act('install'));assert.equal(w.phase,'signal');for(let i=0;i<70;i++)c.tick(w,.1,sites);
 supply('decoy');tower();p.yaw=0;act('select',0);assert(act('use'));assert.equal(w.decoys.length,1);
 w.enemies[0].x=0;w.enemies[0].z=-45;tower();for(let i=0;i<400&&w.phase==='signal';i++)c.tick(w,.1,sites);
-assert.equal(w.phase,'evac');at(w.evac);assert(!act('interact'));p.god=true;for(let i=0;i<250;i++)c.tick(w,.1,sites);assert(act('interact'));c.tick(w,.1,sites);assert.equal(w.phase,'won');
+assert.equal(w.phase,'evac');Object.assign(p,rescue.world(-.25,.5));p.level=0;assert(!act('interact'));p.god=true;for(let i=0;i<250;i++)c.tick(w,.1,sites);assert(act('interact'));c.tick(w,.1,sites);assert.equal(w.phase,'won');
 w=groundGame(sites,32);p=w.players.host;supply('bandage');p.bleed=25;assert(act('use'));assert.equal(p.bleed,0);
 supply('lighter');supply('wood');act('select',1);assert(act('use'));assert.equal(w.fire.length,1);
 p.cold=80;at(w.fire[0]);c.tick(w,1,sites);assert(p.cold<80);
@@ -63,7 +63,7 @@ console.log('PASS: map-wide Wendigo patrol, hiding breaks the trail, items lost 
 // Dynamite kills within 10 m of the blast; the mission still finishes and a new round has a new Wendigo.
 for(const [z,dies] of [[-13,true],[-31,true],[-33,false],[-8,false]]){const w=groundGame(sites,3),p=w.players.host,e=w.enemies[0];p.x=p.z=p.yaw=0;e.x=0;e.z=z;p.bag=[{id:'d',type:'dynamite'}];assert(c.action(w,'host','use',null,sites));assert.equal(w.enemies.length,dies?0:1,'blast at '+z);if(!dies){assert.equal(e.fear,18);continue}
  for(let i=0;i<3000;i++){p.cold=0;c.tick(w,.1,sites)}assert.equal(w.enemies.length,0,'stays dead');assert.equal(p.health,100);assert.equal(c.warningStrength(c.proximity(w,p)),0);assert(c.action(w,'host','sleep'));
- p.bag=[{id:'k',type:'large'}];w.installed={fuse:3,cable:3,large:0};assert(c.action(w,'host','install',null,sites));for(let i=0;i<310;i++)c.tick(w,.1,sites);assert.equal(w.phase,'evac');p.x=w.evac.x;p.z=w.evac.z;assert(!c.action(w,'host','interact',null,sites));for(let i=0;i<250;i++)c.tick(w,.1,sites);assert(c.action(w,'host','interact',null,sites));c.tick(w,.1,sites);assert.equal(w.phase,'won');assert.equal(groundGame(sites,4).enemies.length,1);}
+ p.bag=[{id:'k',type:'large'}];w.beasts=[];w.installed={fuse:3,cable:3,large:0};assert(c.action(w,'host','install',null,sites));for(let i=0;i<380;i++)c.tick(w,.1,sites);assert.equal(w.phase,'evac');Object.assign(p,rescue.world(-.25,.5));p.level=0;assert(!c.action(w,'host','interact',null,sites));for(let i=0;i<250;i++)c.tick(w,.1,sites);assert(c.action(w,'host','interact',null,sites));c.tick(w,.1,sites);assert.equal(w.phase,'won');assert.equal(groundGame(sites,4).enemies.length,1);}
 console.log('PASS: dynamite kills the Wendigo for the round and the rescue can still be finished');
 // Operator powers: called by the host only after it has checked the account.
 {const w=groundGame(sites,5),p=w.players.host,q=c.addPlayer(w,'q');q.name='Q';const ad=(k,a)=>c.admin(w,'host',k,a),run=n=>{for(let i=0;i<n;i++)c.tick(w,.1,sites)};

@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),c=require('./survival-core'),r=require('./rescue'),{sites}=require('./cabins');
+const w=c.game(sites,13),p=w.players.host,q=c.addPlayer(w,'friend');const act=(id,key,arg)=>c.action(w,id,key,arg,sites);
+Object.assign(p,c.CRATE,{level:0,yaw:0,god:true});assert(!c.crateOpen(w));assert.equal(w.defenseStock,c.CRATE_STOCK);assert(!act('host','interact'));assert.equal(p.bag.length,0);
+Object.assign(p,{x:0,z:0,level:0});w.installed={fuse:3,cable:3,large:0};p.bag=[{id:'last',type:'large'}];
+assert(act('host','install'));assert(c.activating(w));assert(!c.powered(w));assert.equal(w.beasts.filter(e=>e.defend).length,2);assert(!act('host','interact'));const original=w.enemies[0].x;
+c.tick(w,1,sites);assert(!c.powered(w));c.tick(w,.3,sites);assert(c.powered(w));assert(c.crateOpen(w));assert.equal(w.enemies[0].x,original);assert.equal(w.signal,0);
+c.tick(w,5.4,sites);assert(!c.activating(w));assert.equal(w.activation.title,3.5);assert.equal(w.signal,0);
+Object.assign(p,c.CRATE,{level:0});Object.assign(q,c.CRATE,{level:0});q.bag=[{id:'gun',type:'revolver',rounds:6}];assert(act('host','interact'));assert.equal(p.bag[0].type,'dynamite');assert(act('friend','interact'));assert.equal(w.defenseStock,c.CRATE_STOCK-2);
+const restored=JSON.parse(JSON.stringify(w));c.arrange(restored);assert.equal(restored.defenseStock,c.CRATE_STOCK-2);
+const e=w.beasts.find(e=>e.defend&&e.type==='bigfoot'),before=c.dist(e,{x:-8,z:8});p.god=q.god=true;c.tick(w,.5,sites);assert(c.dist(e,{x:-8,z:8})<before,'reinforcement approaches tower');
+p.bag=Array.from({length:4},(_,i)=>({id:'f'+i,type:'fuse'}));p.hand={id:'hand',type:'dynamite'};assert(!act('host','interact'));assert.equal(w.defenseStock,c.CRATE_STOCK-2);
+w.enemies=[];w.beasts=[];for(let i=0;i<310;i++)c.tick(w,.1,sites);assert.equal(w.phase,'evac','defense completes after threats cleared');assert.equal(w.defenseStock,c.CRATE_STOCK-2);console.log('PASS locked persistent crate, activation timing, shared stock, full inventory, defense approach, and evacuation phase');
+// Run the actual generated camera and power presentation with Three.js scene objects, without a GPU.
+const fs=require('node:fs'),vm=require('node:vm'),T=require('../three.js'),html=fs.readFileSync('dist/index.html','utf8');
+const from=html.indexOf('function syncPower(dt)'),end=html.indexOf('let toneContext=',from);
+assert(from>=0&&end>from);const dom=new Map(),get=id=>{if(!dom.has(id))dom.set(id,{hidden:false,classList:{classes:new Set(),toggle(k,v){if(v)this.classes.add(k);else this.classes.delete(k)}}});return dom.get(id)};
+const reset=c.game(sites,99),local=reset.players.host;Object.assign(local,{x:0,z:0,level:0});reset.installed={fuse:3,cable:3,large:0};local.bag=[{id:'f',type:'large'}];assert(c.action(reset,'host','install',null,sites));
+const scene={core:c,session:reset,lp:()=>local,gameStarted:true,roundFinished:false,crate:new T.Group(),gen:new T.Group(),signalBeacon:new T.Mesh(),towerRed:new T.PointLight(),indicator:new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial()),beaconMat:new T.MeshStandardMaterial(),crateLid:new T.Group(),crateContents:Array.from({length:16},()=>new T.Group()),lidAngle:0,powerSeed:null,performance:{now:()=>20},gameAudio:{generator(...args){scene.sound=args}},C:new T.PerspectiveCamera(),yaw:0,h:()=>0,watchLayout:{radioX:-8,radioZ:8},get,heldRig:new T.Group(),torch:new T.PointLight(),nearLight:new T.PointLight(),Math};
+vm.createContext(scene);vm.runInContext(html.slice(from,end),scene);
+scene.syncPower(0);assert.equal(scene.crateLid.rotation.x,0);assert.equal(scene.towerRed.intensity,0);assert(scene.activationCamera());assert.equal(scene.C.position.y,1.55);
+c.tick(reset,1.6,sites);scene.syncPower(1.6);assert(scene.crateLid.rotation.x<0);assert(scene.sound[0]);assert.equal(scene.towerRed.intensity,0);assert(scene.activationCamera());
+c.tick(reset,3.2,sites);scene.syncPower(3.2);assert(scene.towerRed.intensity>0);assert(scene.activationCamera());assert(scene.C.position.y>3);
+c.tick(reset,2,sites);assert(!scene.activationCamera());assert(get('activationOverlay').classList.classes.has('protect'));assert(!get('activationOverlay').hidden);
+console.log('PASS real generated camera transitions, red beacon, lid animation, generator audio control and protect overlay');

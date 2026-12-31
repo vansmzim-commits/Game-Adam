@@ -9,6 +9,7 @@ def swap(a,b):
 swap('y=TaigaRoads.ravineHeight(x,z,y,raw);','y=TaigaRoads.ravineHeight(x,z,y,raw);\n y=TaigaRescue.grade(x,z,y);')
 swap('if(!force){for(let i=-1;', 'if(TaigaRescue.cleared(x,z,radius+3))return false;\n if(!force){for(let i=-1;')
 swap('if(TaigaRoads.ravineSample(u,v)?.edge<1||','if(TaigaRescue.distance(u,v)<19||TaigaRoads.ravineSample(u,v)?.edge<1||')
+swap("add('lit',0xff3e2d,rx,34.1,rz,.26,.36,.26);","box(0x4c3432,rx,34.1,rz,.26,.36,.26);")
 swap('const horizons=[]', '''// A permanent level landing zone with painted H, skid-safe slab and low marker lights.
 const helipad=new T.Group(),hp=TaigaRescue.PAD;helipad.position.set(hp.x,hp.y,hp.z);
 const hpPart=(w,d,y,c,x=0,z=0,th=.055)=>{const m=new T.Mesh(new T.BoxGeometry(w,th,d),new T.MeshStandardMaterial({color:c,roughness:1,flatShading:true}));m.position.set(x,y,z);m.receiveShadow=true;helipad.add(m);return m};
@@ -35,6 +36,14 @@ for(const x of [-11.85,11.85]){hpPart(.10,24,1,steel,x,0,.10);for(let z=-11.9;z<
 for(let x=-11.9;x<=12;x+=2)if(Math.abs(x)>rw)hpPart(.11,.11,.5,steel,x,-11.85,1);
 for(const k of [-1,1]){hpPart(.24,22,.016,0xb9b6a2,k*10.8,0,.025);hpPart(22,.24,.016,0xb9b6a2,0,k*10.8,.025);hpPart(.75,6.2,.025,0xd9dad2,k*1.65,0,.033)}
 hpPart(3.3,.70,.025,0xd9dad2,0,0,.033);
+// Uneven low-poly snow islands, thin enough to keep markings and skids visible.
+const sv=[],sc=[],snowMat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1});
+let sr=811;const snowRnd=()=>((sr=Math.imul(sr,1664525)+1013904223>>>0)/4294967296);
+for(let i=0;i<84;i++){const a=snowRnd()*Math.PI*2,r=3.8+snowRnd()*8.2,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)>11.45||Math.abs(z)>11.45)continue;
+ const rad=.35+snowRnd()*1.22,n=5+Math.floor(snowRnd()*3),mid=.026+snowRnd()*.035,rim=[];for(let j=0;j<n;j++){const ang=j*Math.PI*2/n,rr=rad*(.62+.38*snowRnd());rim.push([Math.max(-11.65,Math.min(11.65,x+Math.cos(ang)*rr)),.008,Math.max(-11.65,Math.min(11.65,z+Math.sin(ang)*rr))])}
+ for(let j=0;j<n;j++){sv.push(x,mid,z,...rim[(j+1)%n],...rim[j]);const c=new T.Color([0xb5c5d1,0xc5d1d7,0xa4b5c0][Math.floor(snowRnd()*3)]);for(let k=0;k<3;k++)sc.push(c.r,c.g,c.b)}
+}
+const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sv,3));sg.setAttribute('color',new T.Float32BufferAttribute(sc,3));sg.computeVertexNormals();const snowDeck=new T.Mesh(sg,snowMat);snowDeck.name='Helipad windblown snow';snowDeck.receiveShadow=true;helipad.add(snowDeck);
 const ring=new T.Mesh(new T.RingGeometry(7.25,7.50,48),new T.MeshBasicMaterial({color:0xe0a450,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;helipad.add(ring);
 for(const x of [-11.5,0,11.5])for(const z of [-11.5,11.5]){const m=hpPart(.36,.36,.12,0x616660,x,z,.23);const a=new T.Mesh(new T.BoxGeometry(.2,.1,.2),new T.MeshBasicMaterial({color:0xfbb34c}));a.position.set(x,.29,z);helipad.add(a)}
 S.add(helipad);

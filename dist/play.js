@@ -23,8 +23,8 @@ function update(){
  get('coord').textContent=['X','Y','Z'].map((k,i)=>k+' '+(+[x,y,z][i].toFixed(1))).join('   ')
  energy();map.hidden=!topView;pad.hidden=aim.hidden=topView;btn.textContent=topView?'Tutup peta':'Peta · M'
  if(topView){drawMap();return}
- C.position.set(x,y+1.7,z);C.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(C.position);flakes.position.copy(C.position);placePlayer(y)
- for(const m of terrainChunks)m.visible=Math.abs(m.position.x-x)<550&&Math.abs(m.position.z-z)<550;
+ const crouched=TaigaRescue.crouch(lp(),h,session);C.position.set(x,y+(crouched?1.22:1.7),z);C.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(C.position);flakes.position.copy(C.position);placePlayer(y)
+ const cinema=activationCamera();const cx=cinema?C.position.x:x,cz=cinema?C.position.z:z;sky.position.copy(C.position);flakes.position.copy(C.position);player.visible=!cinema;player.scale.y=crouched?.77:1;for(const m of terrainChunks)m.visible=Math.abs(m.position.x-cx)<550&&Math.abs(m.position.z-cz)<550;
  for(const light of cabinLights)light.visible=light.position.distanceTo(C.position)<42;
  for(let m of chunks){let b=m.boundingSphere,d=b.center.distanceTo(C.position)-b.radius;m.visible=d<500;if(m.userData.treeFull)m.geometry=d<105?m.userData.treeFull:m.userData.treeFar}
  zone.textContent='SEVEN DEVILS TAIGA  /  '+(lp().flying?'TERBANG':lp().speed?'SPEED  ·  '+lp().speed+' m/s':running?'LARI  ·  '+(lp().tacoBoost>0?'14.85':'11')+' m/s':(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||dx||dz)?'JALAN  ·  5 m/s':'DIAM')
@@ -33,7 +33,7 @@ function update(){
 }
 function clearAt(a,b){
  if(!TaigaRoads.ravineStep(x,z,a,b,(u,v)=>walkHeight(u,v,0)))return false;
- const padLevel=core.blueRealm(session,lp())?undefined:TaigaRescue.resolve(x,z,a,b,watchY,h);const nextLevel=padLevel!==undefined?padLevel:hypot(a,b)<20?watch.resolve(a,b,watchY):TaigaCabins.resolve(a,b,watchY,h);if(nextLevel===null||TaigaCabins.blocked(a,b,.3,core.doorsFor(session,lp()),watchY)||abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
+ if(!lp().blue&&watchY<.8&&Math.abs(a-core.CRATE.x)<1.0&&Math.abs(b-core.CRATE.z)<.65)return false;const planeLevel=lp().blue?undefined:TaigaRescue.resolveCabin(x,z,a,b,watchY,h,session);const padLevel=planeLevel!==undefined?planeLevel:core.blueRealm(session,lp())?undefined:TaigaRescue.resolve(x,z,a,b,watchY,h);const nextLevel=padLevel!==undefined?padLevel:hypot(a,b)<20?watch.resolve(a,b,watchY):TaigaCabins.resolve(a,b,watchY,h);if(nextLevel===null||TaigaCabins.blocked(a,b,.3,core.doorsFor(session,lp()),watchY)||abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){for(const t of treeCells.get(cellKey(a+i*12,b+j*12))||[])if(hypot(t[0]-a,t[1]-b)<(t[3]||.25)+.30)return false}watchY=nextLevel;return true
 }
 
