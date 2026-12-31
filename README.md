@@ -152,3 +152,11 @@ SCP-191 now stays inside the nearest mapped River Cabin (lake site 8, near X 43,
 ### Survival 16.13 – Steel-blue winter sky
 
 Original five-color ink/navy/steel/slate/ice palette (#050810, #10182B, #23364D, #49647C, #9CB6CD), two moving procedural cloud decks, a diffuse cold horizon, and a larger bright full moon in the southeast. Moonlight casts cooler directional shadows. The normal snow effect now has 3,000 flakes moving diagonally with wind; Blizzard uses 4,500 faster flakes. Heat, storm, DayBreak and blue-world visual treatments remain separate. This is cosmetic and does not change temperature, movement, monster AI, map, save data, or the 500 m render distance.
+
+### Survival 16.14 – Natural snowfall and isolated Watchtower
+
+Replaced the linear-index snow emitter with independent pseudorandom X/Y/Z positions and individual drift/fall rates. A 40 × 36 × 40 m precipitation volume recycles only at its boundaries, maintains world-space continuity as players walk/jump, and re-seeds horizontal positions when flakes recycle from the bottom. Normal winter retains 3,000 visible flakes and the Blizzard event retains 4,500; their density is no longer concentrated in one repeating column. The snow simulation is cosmetic and has dedicated automated tests.
+
+Removed the ordinary Watchtower scout (spawn, model, old dialog and monster-repelling effect). Old saves and room snapshots discard the retired NPC on arrangement; SCP-191 and its independent relationships in the nearest River Cabin remain unchanged. Refresh all co-op clients together to avoid mixing old and new NPC state.
+
+Tests: `node src/snow-field-test.cjs`, `node src/survival-test.cjs`, `node src/event-test.cjs` and `node src/duo-test.cjs`.

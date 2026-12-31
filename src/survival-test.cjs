@@ -81,7 +81,7 @@ console.log('PASS: operator powers');
  assert.equal(c.cyborgMood(p),'neutral');assert(!a('kind'));Object.assign(p,{...w.cyborg,level:0});assert(c.cyborgNear(w,p));assert(a('kind'));assert.equal(p.cyborgTrust,1);assert(a('kind'));assert.equal(p.cyborgTrust,1);assert(!a('battery'));
  const i=w.items.find(i=>i.type==='small');w.items=w.items.filter(v=>v!==i);p.bag.push(i);assert(a('battery'));assert(!p.bag.includes(i));assert.equal(c.cyborgMood(p),'friendly');assert(a('hint'));assert.match(p.notice,/X -?\d+ Z -?\d+/);assert.equal(c.cyborgMood(q),'neutral');
  assert(a('threat'));assert(a('threat'));p.radio=true;assert(a('rude'));assert.equal(c.cyborgMood(p),'hostile');assert.equal(p.radio,false);assert.equal(p.radioJam,10);assert(!c.action(w,'host','radio',null,sites));c.tick(w,11,sites);assert.equal(p.radioJam,0);assert(c.action(w,'host','radio',null,sites));
- assert(!a('invalid'));delete w.cyborg;assert(c.ensureCyborg(w));delete p.cyborgTrust;assert.equal(c.cyborgMood(p),'neutral');assert.equal(w.npc.x,14);
+ assert(!a('invalid'));delete w.cyborg;assert(c.ensureCyborg(w));delete p.cyborgTrust;assert.equal(c.cyborgMood(p),'neutral');assert(!('npc' in w));w.npc={x:14,z:13,trust:2};c.arrange(w);assert(!('npc' in w));Object.assign(p,{x:14,z:13,level:0});assert(!c.action(w,'host','dialog','help',sites));
  console.log('PASS SCP-191 range, migration, independent trust, inventory trade, genuine clue and timed radio disruption');
 }
 

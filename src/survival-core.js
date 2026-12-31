@@ -30,7 +30,7 @@ function game(sites,seed=Date.now()>>>0){
  for(let site of cabinSites)for(let type of ['bandage','wood','small','decoy','lighter','uv','charcoal','dynamite'])spawn(type,site);
  for(let type of ['medkit','defib','large','decoy','lighter','wood','uv','dynamite'])spawn(type,sites[0]);
  world.enemies.push(wendigo());
- beasts.spawn(world);world.npc={x:14,z:13,trust:0};ensureCyborg(world);blue.ensureKey(world);ensureSpecialLoot(world);world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
+ beasts.spawn(world);ensureCyborg(world);blue.ensureKey(world);ensureSpecialLoot(world);world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
 }
 function slots(p){return p.bag.reduce((n,i)=>n+(SLOT[i.type]||1),0)}
 function getItem(p){return p.bag[p.selected]||p.hand}
@@ -117,7 +117,7 @@ function action(w,id,key,arg,sites){
  if(key==='hide'){if(p.hidden||nearCover(p)){p.hidden=!p.hidden;note(p,p.hidden?'Bersembunyi. Diam untuk menurunkan panas.':'Keluar dari persembunyian.');return true}note(p,'Masuk ke dalam kabin yang masih utuh untuk bersembunyi.');return false}
  if(key==='drop'){drop(w,p);return true}
  if(key==='vanish')return beasts.vanish(w,p,note);
- if(key==='dialog'){if(typeof arg==='string'&&arg.startsWith('cyborg:'))return cyborgDialog(w,p,arg.slice(7));if(p.blue||dist(p,w.npc)>5)return false;w.npc.trust=clamp(w.npc.trust+(arg==='help'?1:-1),-3,3);p.trust=w.npc.trust;note(p,w.npc.trust>0?'NPC membantu: komponen sering ada di dekat kabin.': 'NPC menjauh, tidak mempercayaimu.');return true}
+ if(key==='dialog')return typeof arg==='string'&&arg.startsWith('cyborg:')?cyborgDialog(w,p,arg.slice(7)):false;
  if(key==='sleep'){if(!nearTower(p))return false;if(sleepAttack(w,p))return false;if(w.enemies.some(e=>dist(e,p)<45)){note(p,'Tidak bisa tidur: ancaman dekat.');return false}p.health=100;p.cold=0;p.heat=0;p.injury=false;p.bleed=0;note(p,'Pulih setelah istirahat.');w.checkpoint={installed:{...w.installed}};return true}
  if(key==='install'){if(soloTrap(w)){note(p,'Cari SCP-1983 untuk keluar dari DayBreak.');return false}if(!nearTower(p)){note(p,'Kembali ke tower untuk memasang komponen.');return false}let n=0;for(let i of [...p.bag,...(p.hand?[p.hand]:[])])if(NEED[i.type]&&w.installed[i.type]<NEED[i.type]){w.installed[i.type]++;remove(p,i);n++}
   if(n){note(p,n+' komponen terpasang.');if(Object.keys(NEED).every(k=>w.installed[k]===NEED[k])){w.phase='signal';w.signal=0;note(p,w.enemies.length?'Sinyal menyala! Jauhkan Wendigo dengan pemikat audio atau cahaya.':'Sinyal menyala! Tunggu bantuan datang.');}}else note(p,'Tidak ada komponen yang perlu dipasang.');return !!n}
@@ -155,6 +155,8 @@ const at=s=>({x:s[0],z:s[1]});
 function falseCabin(w,site){return site&&(w.falseCabins||[]).find(f=>f.id===site.id)}
 // Choose the cabins of a round once, from its seed, then show them to the collision and steering code.
 function arrange(w){
+ // Migrate old saves and host snapshots: the Watchtower scout is retired.
+ if(Object.prototype.hasOwnProperty.call(w,'npc'))delete w.npc;
  if(!w.falseCabins)placeFalse(w);
  cabins.arrange(w.falseCabins.map(f=>f.id));
 }
@@ -448,7 +450,6 @@ function tick(w,dt,sites){
    if(litLighter(p)&&d<4&&!apart(w,p,e))scare(p,1);
   }
   for(const f of w.fire)if(!f.blue&&dist(f,e)<12)scare(f,3);
-  if(w.npc&&dist(w.npc,e)<5)scare(w.npc,1);
   if(light){e.fear=Math.max(e.fear,light.strength===4?4:2.2);e.fearX=light.source.x;e.fearZ=light.source.z;e.interest=0;e.callLeft=0;e.ambushLeft=0;}
   if(e.fear>0){let a=e.x-e.fearX,b=e.z-e.fearZ,d=Math.hypot(a,b);if(d<.01){a=1;b=0;d=1}target={x:e.x+a/d*80,z:e.z+b/d*80};mode='flee';e.interest=0;e.callLeft=0;e.ambushLeft=0;}
   // Lose interest for a while after an attack or a fright, then pick up the trail again. Hidden players leave none.
