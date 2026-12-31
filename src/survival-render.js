@@ -2,6 +2,7 @@
 const core=TaigaCore;let session=core.game(sites),localId='host',isHost=true,gameStarted=false,uiTimer=0,netOpen=false,dialogOpen=false,roundFinished=false,noticeText='',noticeUntil=0;
 const entities=new Map(),enemyMeshes=[],remotes=new Map(),fires=new Map(),decoyMeshes=new Map();
 const propFactory=TaigaProps.create(T),gameAudio=TaigaAudio.create();
+core.setWeaponTerrain(h,(x,y,z)=>{if(y-h(x,z)>6)return false;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const t of treeCells.get(cellKey(x+i*12,z+j*12))||[])if(Math.hypot(t[0]-x,t[1]-z)<(t[3]||.25))return true;return false;});
 const iconMat=new T.MeshBasicMaterial({color:0xe6b96d}),hazardMat=new T.MeshBasicMaterial({color:0x9de9ff});
 function itemModel(i){let g=new T.Group(),m=propFactory.model(i.type);m.scale.setScalar(1.2);g.add(m);let diamond=new T.Mesh(new T.OctahedronGeometry(.065),iconMat);diamond.position.y=.71;g.add(diamond);S.add(g);return g;}
 const heldRig=new T.Group();C.add(heldRig);S.add(C);
@@ -9,10 +10,11 @@ const heldModels=new Map(),lighterLight=new T.PointLight(0xffa04a,0,5,2),flame=n
 const fxSeen=new Set(),blastModels=new Map();let lastSeed=session.seed;
 function held(type){if(!heldModels.has(type)){let g=propFactory.model(type);g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});heldRig.add(g);heldModels.set(type,g);}return heldModels.get(type)}
 function syncHeld(p){
- const lit=core.litLighter(p),selected=core.getItem(p),type=lit?'lighter':p.radio?'radio':p.uv?'uv':selected?.type||(flashOn?'flashlight':null);
+ const lit=core.litLighter(p),selected=core.getItem(p),type=selected?.type==='revolver'?'revolver':lit?'lighter':p.radio?'radio':p.uv?'uv':selected?.type||(flashOn?'flashlight':null);
  for(let g of heldModels.values())g.visible=false;
  heldRig.visible=!topView&&p.status==='alive'&&!roundFinished;
- if(type&&heldRig.visible){const g=held(type);g.visible=true;let scale=['medkit','defib','large','wood','charcoal'].includes(type)?.34:type==='key860'?.42:.65;g.scale.setScalar(scale);g.position.set(type==='lighter'?-.23:.22,type==='key860'?-.24:-.38,-.6);g.rotation.set(-.24,.22,Math.sin(gait)*.025*gaitBlend);if(type==='lighter'){flame.position.set(-.23,-.22,-.61);lighterLight.position.copy(flame.position);}}
+ if(type&&heldRig.visible){const g=held(type);g.visible=true;let scale=['medkit','defib','large','wood','charcoal'].includes(type)?.34:type==='key860'?.42:.65;g.scale.setScalar(scale);g.position.set(type==='lighter'?-.23:.22,type==='key860'?-.24:-.38,-.6);g.rotation.set(-.24,.22,Math.sin(gait)*.025*gaitBlend);if(type==='revolver'){const recoil=Math.max(0,(p.fireCooldown||0)-.30)/.35;g.scale.setScalar(.95);g.position.set(.11,-.31,-.47+recoil*.09);g.rotation.set(-recoil*.25,p.reloadId?.55:0,p.reloadId?-.65:0);const drum=g.getObjectByName('weapon-drum');if(drum)drum.rotation.z=p.reloadId?session.elapsed*5:0;}
+ if(type==='lighter'){flame.position.set(-.23,-.22,-.61);lighterLight.position.copy(flame.position);}}
  flame.visible=!!lit&&heldRig.visible;flame.scale.y=.7+Math.random()*.5;lighterLight.intensity=flame.visible?7+Math.random()*3:0;
 }
 const stoneMat=mat(0x353c46),darkMat=mat(0x202a36),eyeMat=new T.MeshBasicMaterial({color:0xa1e1e2}),violetMat=new T.MeshBasicMaterial({color:0xc190ff}),emberMat=new T.MeshBasicMaterial({color:0xff9860});
@@ -30,7 +32,7 @@ const portalViews=new Map();
 function lp(){return session.players[localId]||session.players.host}
 function syncLocal(){let p=lp();p.x=x;p.z=z;p.level=watchY;p.yaw=yaw;p.pitch=pitch;p.flashlight=flashOn;p.run=running;p.moving=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||dx||dz)}
 function movementScale(){if(!gameStarted)return 1;const p=lp();return p.status!=='alive'||p.hidden?0:((p.hand||p.bag.some(i=>i.type==='defib')) ? .72 : 1)*(p.injury?.68:1)*(p.shock?.48:1)*(p.shadowSlow>0?.55:1)*(p.tacoSlow>0?.6:1)}
-function gameplayAction(key,arg){if(!gameStarted||roundFinished)return;gameAudio.ready();if(key==='flashlight'){flashOn=!flashOn;syncLocal();update();return}syncLocal();let done=false;if(isHost){done=core.action(session,localId,key,arg,sites);if(done&&key==='sleep')checkpoint()}else sendAction(key,arg);beep(350,.06,.025);uiTimer=0;renderHUD();return done}
+function gameplayAction(key,arg){if(!gameStarted||roundFinished)return;gameAudio.ready();if(key==='flashlight'){flashOn=!flashOn;syncLocal();update();return}syncLocal();let done=false;if(isHost){done=core.action(session,localId,key,arg,sites);if(done&&key==='sleep')checkpoint()}else {if(key==='fire')netSendMotion(lp(),.11);sendAction(key,arg)}beep(350,.06,.025);uiTimer=0;renderHUD();return done}
 // R asks twice; the core drops everything carried, then the local copy of the position follows.
 function returnToTower(){if(!gameplayAction('return'))return;x=z=yaw=0;pitch=-.08;fly=null;air=0;watchY=0;stamina=100;tired=false;running=false;update()}
 function selectedName(p){return core.LABEL[core.getItem(p)?.type]||'Kosong'}
@@ -42,7 +44,8 @@ function renderHUD(){
  get('condition').textContent=[p.bleed>0?'Pendarahan':'',p.injury?'Cedera':'',p.heat>70?'Kepanasan · mudah terdeteksi':'',p.shock>0?'Tersengat':'',p.tacoBoost>0?'Boost lari '+Math.ceil(p.tacoBoost)+' dtk':'',p.tacoSlow>0?'Diare '+Math.ceil(p.tacoSlow)+' dtk':'',p.shadowSlow>0?'Following Shadow':'',p.uv?'UV '+Math.round(p.uvPower)+'%':'',p.hidden?'Sembunyi':'',core.litLighter(p)?'Korek menyala · '+Math.ceil((core.litLighter(p).fuel??300)/3)+'%':'',p.status!=='alive'?p.status.toUpperCase():''].filter(Boolean).join(' · ');
  get('parts').textContent='Sekring '+session.installed.fuse+'/3 · Kabel '+session.installed.cable+'/3 · Baterai '+session.installed.large+'/1';
  const away=core.blueRealm(session,p);get('objective').textContent=core.soloTrap(session)?'DAYBREAK · Temukan kabin palsu SCP-1983. Cahaya biru: '+exitDistance(p)+' m':away?'Dunia lain · SCP-860. Portal pulang: '+Math.round(core.dist(p,away.portal))+' m, X '+Math.round(away.portal.x)+' Z '+Math.round(away.portal.z)+'. Ikuti pilar cahaya.':session.phase==='search'?'Cari komponen di dalam kabin. T untuk pasang di generator dekat menara radio.':session.phase==='signal'?(session.enemies.length?'Jauhkan Wendigo dari tower':'Tunggu bantuan')+' · sinyal '+Math.floor(session.signal)+'/30 dtk':session.phase==='evac'?'Kendaraan tiba · '+Math.round(core.dist(p,session.evac))+' m · '+Math.ceil(session.evacTime)+' dtk. Tekan E saat dekat.':session.phase==='won'?'Evakuasi berhasil.':'Ronde berakhir.';
- let inv=get('inventory');inv.replaceChildren();let idx=0;for(let i=0;i<p.bag.length;i++){let item=p.bag[i],slot=document.createElement('div');slot.className='slot'+(i===p.selected?' active':'');slot.style.width=(72*core.SLOT[item.type]+(core.SLOT[item.type]-1)*5)+'px';slot.textContent=core.LABEL[item.type]+(item.type==='lighter'?' · '+Math.ceil((item.fuel??300)/3)+'%':'');let k=document.createElement('b');k.textContent=(i+1)+' · '+core.SLOT[item.type]+' slot';slot.prepend(k);inv.append(slot);idx+=core.SLOT[item.type]}while(idx<4){let slot=document.createElement('div');slot.className='slot';slot.textContent='—';inv.append(slot);idx++}if(p.hand){let slot=document.createElement('div');slot.className='slot hand'+(p.selected===p.bag.length?' active':'');slot.textContent='5 · Tangan: '+core.LABEL[p.hand.type]+(p.hand.type==='lighter'?' · '+Math.ceil((p.hand.fuel??300)/3)+'%':'');inv.append(slot)}
+ const weapon=core.getItem(p);get('weaponInfo').hidden=weapon?.type!=='revolver';get('weaponInfo').textContent=weapon?.type==='revolver'?'CALIBER  ·  '+(weapon.rounds??0)+'/6  |  Cadangan '+core.ammoCount(p)+(p.reloadId?'  ·  RELOAD…':'  ·  Klik kiri / J reload'):'';
+ let inv=get('inventory');inv.replaceChildren();let idx=0;for(let i=0;i<p.bag.length;i++){let item=p.bag[i],slot=document.createElement('div');slot.className='slot'+(i===p.selected?' active':'');slot.style.width=(72*core.SLOT[item.type]+(core.SLOT[item.type]-1)*5)+'px';slot.textContent=core.LABEL[item.type]+(item.type==='lighter'?' · '+Math.ceil((item.fuel??300)/3)+'%':['ammo','revolver'].includes(item.type)?' · '+(item.rounds??0):'');let k=document.createElement('b');k.textContent=(i+1)+' · '+core.SLOT[item.type]+' slot';slot.prepend(k);inv.append(slot);idx+=core.SLOT[item.type]}while(idx<4){let slot=document.createElement('div');slot.className='slot';slot.textContent='—';inv.append(slot);idx++}if(p.hand){let slot=document.createElement('div');slot.className='slot hand'+(p.selected===p.bag.length?' active':'');slot.textContent='5 · Tangan: '+core.LABEL[p.hand.type]+(p.hand.type==='lighter'?' · '+Math.ceil((p.hand.fuel??300)/3)+'%':['ammo','revolver'].includes(p.hand.type)?' · '+(p.hand.rounds??0):'');inv.append(slot)}
  const target=core.reach(session,p);let item=target?.item,hint='';let peer=Object.values(session.players).find(a=>a.id!==localId&&core.sameWorld(a,p)&&['dead','down'].includes(a.status)&&core.dist(a,p)<3);
  if(!away&&session.phase==='evac'&&core.dist(p,session.evac)<5)hint='E · Naik kendaraan';else if(peer)hint='E · Tolong '+(peer.name||'teman');else if(!away&&beastRules.curseNear(session,p))hint='V · Vanish SCP-966';else if(target?.door)hint='E · '+(target.open?'Tutup ':'Buka ')+(target.door.kind==='gate'?'gerbang':'pintu');else if(item)hint='E · Ambil '+core.LABEL[item.type];else if(core.nearTower(p))hint='T · Pasang komponen  |  B · Istirahat di watchtower';
  else if(core.cyborgNear(session,p))hint='N · Periksa sosok misterius';else if(core.getItem(p)?.type==='key860'&&!away)hint=(session.portals||[]).some(g=>core.dist(g,p)<8)?'Masuk ke portal':'Q · Buka portal dengan kunci biru';else if(core.nearCover(p))hint='H · Bersembunyi';get('hint').hidden=!hint;get('hint').textContent=hint;
@@ -121,6 +124,22 @@ function updateInterference(strength,dt){
  for(let i=0;i<4;i++){g.fillStyle='rgba(190,190,190,.20)';g.fillRect(0,Math.random()*height,width,1+Math.random()*2);}
 }
 
+const weaponFX=new Map(),weaponSeen=new Set();let weaponSeed=session.seed;
+function syncWeaponFX(){
+ if(weaponSeed!==session.seed){weaponSeed=session.seed;weaponSeen.clear();}
+ const seen=new Set(),p=lp();
+ for(const s of session.weaponShots||[]){if(!core.sameWorld(s,p))continue;seen.add(s.id);if(weaponSeen.has(s.id))continue;weaponSeen.add(s.id);
+  const a=new T.Vector3(s.x,s.y,s.z),b=new T.Vector3(s.tx,s.ty,s.tz),g=new T.Group(),line=new T.Line(new T.BufferGeometry().setFromPoints([a,b]),new T.LineBasicMaterial({color:0xffc16c,transparent:true,opacity:.7}));g.add(line);
+  const light=new T.PointLight(0xffb34e,18,5);light.position.copy(a);g.add(light);
+  if(s.hit){const spark=new T.Mesh(new T.IcosahedronGeometry(.09,0),new T.MeshBasicMaterial({color:0xffc46d}));spark.position.copy(b);g.add(spark);}
+  S.add(g);weaponFX.set(s.id,g);gameAudio.shot(core.dist(s,{x,z}));
+  if(s.by===localId&&s.hit){get('weaponHit').textContent=s.dead?'✕':'×';get('weaponHit').style.color=s.dead?'#ffc371':'#fff';get('weaponHit').style.opacity='1';setTimeout(()=>get('weaponHit').style.opacity='0',300);}
+ }
+ for(const [id,g] of weaponFX)if(!seen.has(id)){S.remove(g);g.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});weaponFX.delete(id);}
+ // Bound memory while keeping current shots deduplicated.
+ if(weaponSeen.size>2000){weaponSeen.clear();for(const id of seen)weaponSeen.add(id)}
+}
+can.addEventListener('mousedown',e=>{if(e.button===0&&document.pointerLockElement===can&&gameStarted&&!netOpen&&!dialogOpen&&!topView&&!roundFinished&&core.getItem(lp())?.type==='revolver')gameplayAction('fire');});
 function survivalTick(dt){
  if(!gameStarted)return;
  let p=lp();syncLocal();if(isHost){core.tick(session,dt,sites);p=lp();x=p.x;z=p.z;watchY=p.level||0;if(p.status!=='alive')air=0}else netSendMotion(p,dt);
@@ -135,7 +154,7 @@ function survivalTick(dt){
  updateInterference(on?closeStatic:0,dt);
  prowlSound(on?core.blueRealm(session,p)?.beast:null,beastDistance,dt);
 
- syncDoors(dt);flakes.visible=!TaigaCabins.sheltered(x,z,watchY);syncModels();uiTimer-=dt;if(uiTimer<=0){uiTimer=.12;renderHUD()}
+ syncWeaponFX();syncDoors(dt);flakes.visible=!TaigaCabins.sheltered(x,z,watchY);syncModels();uiTimer-=dt;if(uiTimer<=0){uiTimer=.12;renderHUD()}
  if(isHost)netBroadcast(dt);
 }
 function startSurvival(){gameAudio.ready();gameStarted=true;get('survivalHud').hidden=false;renderHUD();syncModels()}

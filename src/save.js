@@ -2,13 +2,13 @@
 const SAVE_KEY='taigaSolo',SAVE_VERSION=1;
 // A save only fits the map it was made on: moved cabins would leave items and players inside walls.
 // False cabins are left out: each save lists its own (world.falseCabins).
-const saveMap=JSON.stringify([sites.map(s=>[s[0],s[1],s.type]),sites.flatMap(s=>s.doors.map(d=>d.id))]).split('').reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7);
+const mapKey=legacy=>JSON.stringify([sites.map(s=>[s[0],s[1],s.type]),sites.flatMap(s=>s.doors.filter(d=>!legacy||s.type!=='armory'||d.kind!=='gate').map(d=>d.id))]).split('').reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7);const saveMap=mapKey(false),legacyMap=mapKey(true);
 // Only a round that started as solo may replace the saved one, so hosting friends never erases it.
 let soloRun=false,saveFailed=false;
 function readSave(){
  try{
   const s=JSON.parse(localStorage.getItem(SAVE_KEY)),w=s?.world,p=w?.players?.host;
-  if(s?.v!==SAVE_VERSION||s.map!==saveMap||!p||!['search','signal','evac'].includes(w.phase))return null;
+  if(s?.v!==SAVE_VERSION||![saveMap,legacyMap].includes(s.map)||!p||!['search','signal','evac'].includes(w.phase))return null;
   if(![p.x,p.z,p.health,w.elapsed,w.seed].every(Number.isFinite)||![w.items,p.bag,w.enemies].every(Array.isArray))return null;
   return s;
  }catch{return null}
@@ -25,7 +25,7 @@ function saveProgress(){
 function checkpoint(){if(saveProgress())lp().notice='Pulih. Checkpoint tersimpan di browser ini.'}
 function loadProgress(s){
  const old=session.players,fresh=core.game(sites,s.world.seed);
- session={...fresh,...s.world,keySite:s.world.keySite,falseCabins:s.world.falseCabins,specialLoot:s.world.specialLoot,players:{host:{...fresh.players.host,...s.world.players.host,name:old.host.name,moving:false,run:false}}};
+ session={...fresh,...s.world,keySite:s.world.keySite,falseCabins:s.world.falseCabins,specialLoot:s.world.specialLoot,weaponLoot:s.world.weaponLoot,players:{host:{...fresh.players.host,...s.world.players.host,name:old.host.name,moving:false,run:false}}};
  // Friends who already joined from the menu come along; the round then counts as co-op and is not saved.
  for(const id of Object.keys(old))if(peers.has(id))core.addPlayer(session,id).name=old[id].name;
  const p=session.players.host;

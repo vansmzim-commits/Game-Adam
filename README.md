@@ -8,7 +8,7 @@ https://vansmzim-commits.github.io/Game-Adam/
 [3D character gallery](https://vansmzim-commits.github.io/Game-Adam/bestiary.html) — original animated creature models shared with the game.
 
 - WASD 5 m/s, Shift 11 m/s, Space jump, mouse look, F flashlight, M map, R twice returns to the tower and leaves everything carried behind (solo only, not while the Wendigo is within 50 m), Esc release mouse.
-- E open / close door or gate, pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, V vanish a cursed item, P co-op.
+- E open / close door or gate, pick up / assist / board vehicle, T install at tower, 1–4 select inventory, 5 hand item, Q use, G drop, H hide, B sleep, X radio, U UV, N talk, V vanish a cursed item, P co-op. Select CALIBER then left click to fire; J or Q reloads one round at a time.
 - Collect 3 fuses, 3 cables and 1 large battery, repair the generator, lure Wendigo away for 30 seconds of signal, reach the rescue vehicle before departure.
 - Four inventory slots plus a hand item. Heavy gear slows movement. Cold, heat, injury, bleeding, fire, electric hazards and one Wendigo influence survival.
 - Co-op (experimental): up to 3 players with an account and room code, or manually exchanged WebRTC invites. The host runs the simulation. No TURN relay; connectivity depends on networks. Tested with several browsers on one machine, not yet across different networks.
@@ -27,6 +27,7 @@ node src/blue-test.cjs
 node src/creatures-test.cjs
 node src/wendigo-audio-test.cjs
 node src/props-test.cjs
+node src/weapons-test.cjs
 node src/forest-assets-test.cjs
 cp dist/* .
 ```
@@ -170,3 +171,5 @@ No change to survival core or MalO/Wendigo targeting, shared reports, pincer att
 Tests: `node src/creatures-test.cjs`, `node src/duo-test.cjs`, `node src/event-test.cjs`, `node src/snow-field-test.cjs`.
 
 Armory compound update: the existing armory at X 520, Z -390 now has a 28 × 22 m steel perimeter with a working double gate, plus an olive-green 11 m elevated lookout with internal spiral stairs (roof about 14.2 m). Existing door IDs and loot spots are preserved. Weapon gameplay is not part of this update.
+
+Survival 16.16 — CALIBER weaponry: three fictional revolvers (6 rounds loaded each) and three reserve ammo boxes (18 rounds each) spawn on the Armory Compound weapon racks, nowhere else. Host-authoritative aim and approximate species-oriented hit volumes, limited ammunition, interruptible individual-round reload, recoil, sound, tracer, hit marker, and cumulative limb penalties. Base game damage: head 36, body 18, limb 14; each leg/arm hit reduces movement/attack respectively by 20 percentage points to a 40% minimum. Defeated Blackout actors stay defeated for the event; DayBreak protectors and other players cannot be harmed by CALIBER. The dormant item curse is still removed via V. In-game balance values subject to playtesting.

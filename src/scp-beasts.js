@@ -65,7 +65,7 @@ function step(w,dt,alive,ctx){
  function walk(e,q,speed){
   const d=dist(e,q);e.speed=0;if(d<.5)return;
   const way=cabins.route(e,q,w.doors),u=way.x-e.x,v=way.z-e.z,l=Math.hypot(u,v);if(l<.05){face(e,q);return}
-  const move=Math.min(l,dt*speed);cabins.step(e,u/l*move,v/l*move,w.doors);e.x=clamp(e.x,-1490,1490);e.z=clamp(e.z,-1490,1490);e.angle=Math.atan2(-u,-v);e.speed=speed;
+  speed*=Math.max(.4,1-(e.legHits||0)*.2);const move=Math.min(l,dt*speed);cabins.step(e,u/l*move,v/l*move,w.doors);e.x=clamp(e.x,-1490,1490);e.z=clamp(e.z,-1490,1490);e.angle=Math.atan2(-u,-v);e.speed=speed;
  }
  function flee(e,speed){let a=e.x-e.fearX,b=e.z-e.fearZ,d=Math.hypot(a,b);if(d<.01){a=1;b=0;d=1}e.mode='flee';walk(e,{x:limit(e.x+a/d*40),z:limit(e.z+b/d*40)},speed)}
  function hurt(p,amount,bleed,text){
@@ -87,7 +87,7 @@ function step(w,dt,alive,ctx){
    const d=dist(e,p),chance=clamp(.95-.35*d/reach(p)-(p.run&&p.moving?.4:p.moving?.2:0),.15,.95),hit=roll(w)<chance,off=hit?0:1.4;
    w.shots.push({id:'s'+(w.shotCount=(w.shotCount||0)+1),x:e.x,z:e.z,tx:p.x+off,tz:p.z-off,level:p.level||0,life:.35});
    e.attack=.5;e.cooldown=SHERIFF.reload;
-   if(hit)hurt(p,SHERIFF.damage,20,'SCP-352 menembakmu! Cari dinding untuk berlindung.');else ctx.note(p,'Tembakan SCP-352 meleset! Terus bergerak.');
+   if(hit)hurt(p,SHERIFF.damage*Math.max(.4,1-(e.armHits||0)*.2),20,'SCP-352 menembakmu! Cari dinding untuk berlindung.');else ctx.note(p,'Tembakan SCP-352 meleset! Terus bergerak.');
    return;
   }
   const p=alive.filter(p=>sees(p)&&!busy(p,e)).sort((a,b)=>dist(a,e)-dist(b,e))[0];
@@ -108,7 +108,7 @@ function step(w,dt,alive,ctx){
    const p=w.players[e.victim];e.charge=Math.max(0,e.charge-dt);
    if(!p||!prey(e,p)||e.charge===0||dist(e,p)>70){e.charge=0;e.victim=null;e.cooldown=BIGFOOT.rest;e.mode='patrol';return}
    e.mode='charge';walk(e,p,BIGFOOT.speed);
-   if(dist(e,p)<2.7&&!apart(e,p)){e.attack=.5;e.charge=0;e.victim=null;e.cooldown=BIGFOOT.rest;e.homeX=limit(e.x+(e.x-p.x)*30);e.homeZ=limit(e.z+(e.z-p.z)*30);if(!p.god)p.injury=true;hurt(p,BIGFOOT.damage,0,'Bigfoot (SCP-1000) menghantammu!')}
+   if(dist(e,p)<2.7&&!apart(e,p)){e.attack=.5;e.charge=0;e.victim=null;e.cooldown=BIGFOOT.rest;e.homeX=limit(e.x+(e.x-p.x)*30);e.homeZ=limit(e.z+(e.z-p.z)*30);if(!p.god)p.injury=true;hurt(p,BIGFOOT.damage*Math.max(.4,1-(e.armHits||0)*.2),0,'Bigfoot (SCP-1000) menghantammu!')}
    return;
   }
   const p=nearest(e),d=p?dist(e,p):Infinity,close=p?BIGFOOT.warn*keen(p):0;
@@ -144,7 +144,7 @@ function step(w,dt,alive,ctx){
    const p=w.players[e.victim];e.hunt=Math.max(0,e.hunt-dt);
    if(!p||!prey(e,p)||e.hunt===0){scare(e,p||e,2.5);return}
    walk(e,p,MIMIC.speed);e.mode='hunt';
-   if(dist(e,p)<2.1&&!apart(e,p)&&e.cooldown===0){e.attack=.5;hurt(p,MIMIC.damage,30,'SCP-953 mencakarmu!');scare(e,p,3)}
+   if(dist(e,p)<2.1&&!apart(e,p)&&e.cooldown===0){e.attack=.5;hurt(p,MIMIC.damage*Math.max(.4,1-(e.armHits||0)*.2),30,'SCP-953 mencakarmu!');scare(e,p,3)}
    return;
   }
   const p=nearest(e),d=p?dist(e,p):Infinity;if(d<90)e.stay=60;else e.stay-=dt;

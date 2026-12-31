@@ -75,11 +75,11 @@ function create({cabins,dist,clamp,rng,note,inBeam,litLighter,blast}){
   else if(prey&&ring<BEAST.charge){goal=p;speed=BEAST.run;e.mode='hunt'}
   else{const a=Math.atan2(e.x-p.x,e.z-p.z)+e.side*.35,r=Math.max(ring,BEAST.charge);goal={x:p.x+Math.sin(a)*r,z:p.z+Math.cos(a)*r};if(d>r+25)speed=BEAST.catchUp}
   goal={level:0,...goal,x:clamp(goal.x,-1490,1490),z:clamp(goal.z,-1490,1490)};
-  const way=cabins.route(e,goal,here.doors),u=way.x-e.x,v=way.z-e.z,l=Math.hypot(u,v);e.speed=0;
+  speed*=Math.max(.4,1-(e.legHits||0)*.2);const way=cabins.route(e,goal,here.doors),u=way.x-e.x,v=way.z-e.z,l=Math.hypot(u,v);e.speed=0;
   if(l>.3){const s=Math.min(l,dt*speed);cabins.step(e,u/l*s,v/l*s,here.doors);e.x=clamp(e.x,-1490,1490);e.z=clamp(e.z,-1490,1490);e.angle=Math.atan2(-u,-v);e.speed=speed}
   else e.angle=Math.atan2(e.x-p.x,e.z-p.z);
   if(e.mode==='hunt'&&!p.god&&e.cooldown===0&&dist(e,p)<BEAST.reach&&!apart(w,e,p)){
-   p.health-=BEAST.damage;p.bleed=30;Object.assign(e,{cooldown:3,attack:.5,bold:0,fear:BEAST.rest,fearX:p.x,fearZ:p.z});note(p,'Penjaga hutan biru menyerang!');
+   p.health-=BEAST.damage*Math.max(.4,1-(e.armHits||0)*.2);p.bleed=30;Object.assign(e,{cooldown:3,attack:.5,bold:0,fear:BEAST.rest,fearX:p.x,fearZ:p.z});note(p,'Penjaga hutan biru menyerang!');
    if(p.health<=0){p.health=0;p.status='down';p.downTime=0}
   }
  }

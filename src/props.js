@@ -28,6 +28,19 @@ b(g,brass,0,.085,0,.125,.16,.065);b(g,steel,0,.174,0,.12,.033,.06);cy(g,black,.0
 case 'wood':case 'charcoal':{let char=type==='charcoal';for(let j=0;j<(char?2:3);j++){let x=(j-1)*.13,z=j%2*.09;let o=cy(g,m(char?0x282629:0x63452e),x,.11+j*.025,z,.105,.68-j*.08,.08);o.rotation.set(Math.PI/2,0,j*.15);for(let s of [-1,1]){let c=cy(g,m(char?0x3b302d:0xc09a64),x,.11+j*.025,z+s*(.34-j*.04),.078,.015);c.rotation.x=Math.PI/2}for(let k=0;k<3;k++)mesh(g,ico,m(char?0x484043:0x806044),x+.09*Math.sin(k*2),.18+j*.025,z+(k-1)*.17,.045,.05,.14)}break;}
 case 'uv':case 'flashlight':{let uv=type==='uv';a=new T.Group();g.add(a);cy(a,rubber,0,0,0,.072,.31);for(let j=0;j<5;j++)cy(a,black,0,-.12+j*.048,0,.08,.018);cy(a,steel,0,.19,0,.092,.09,.12);cy(a,uv?violet:m(0xd6e1dc,.2,0x78858a),0,.241,0,.092,.014);b(a,uv?violet:black,0,.08,.08,.067,.075,.02);a.rotation.x=-Math.PI/2;a.position.y=.12;break;}
 case 'radio':case 'decoy':{let radio=type==='radio',w=radio?.20:.39,h=radio?.32:.35;b(g,olive,0,h/2,0,w,h,.15);for(let s of [-1,1])b(g,black,s*w*.47,h/2,0,.035,h,.17);if(radio){b(g,screen,0,.245,.083,.14,.067,.019);for(let j=0;j<4;j++)b(g,black,0,.055+j*.028,.083,.13,.013,.018);rod(g,black,[.06,h,0],[.06,h+.22,0],.016);cy(g,steel,-.05,h+.018,0,.032,.04)}else{let grill=cy(g,black,-.043,.18,.091,.123,.026);grill.rotation.x=Math.PI/2;for(let k=0;k<13;k++){let t=k*2.4,r=.10*Math.sqrt(k/13);b(g,steel,-.043+Math.cos(t)*r,.18+Math.sin(t)*r,.107,.018,.017,.006)}b(g,black,.139,.14,.09,.06,.085,.02);b(g,screen,.139,.23,.09,.036,.037,.02);handle(g,black,.20,.4,0)}break;}
+case 'revolver':{
+// Stylised low-poly game prop: barrel points away from camera (-Z).
+const gun=m(0x454b4e,.65),wood=m(0x49382c),trim=m(0x777e80,.55);
+b(g,gun,0,.155,-.035,.10,.12,.22);b(g,gun,0,.175,-.205,.078,.075,.24);
+const barrel=cy(g,steel,0,.177,-.25,.039,.24);barrel.rotation.x=Math.PI/2;
+const bore=cy(g,black,0,.177,-.375,.022,.008);bore.rotation.x=Math.PI/2;
+const grip=b(g,wood,0,.063,.075,.10,.16,.095);grip.rotation.x=.28;
+b(g,trim,0,.225,-.29,.018,.025,.022);b(g,trim,0,.215,.06,.077,.025,.028);
+const drum=cy(g,gun,0,.151,-.005,.069,.095);drum.rotation.x=Math.PI/2;drum.name='weapon-drum';
+for(let q=0;q<6;q++){const a=q*Math.PI/3;let o=cy(g,black,Math.cos(a)*.045,.151+Math.sin(a)*.045,.045,.012,.006);o.rotation.x=Math.PI/2;}
+const guard=tube(g,gun,0,.078,-.042,.038,.011);guard.rotation.y=Math.PI/2;
+break;}
+case 'ammo':{b(g,olive,0,.065,0,.23,.13,.16);b(g,off,0,.137,0,.21,.016,.14);b(g,black,0,.08,-.084,.13,.045,.015);for(let i=0;i<3;i++)b(g,brass,(i-1)*.054,.148,0,.035,.015,.07);break;}
 case 'dynamite':for(let j=0;j<3;j++){let o=cy(g,red,(j-1)*.074,.07,0,.042,.28);o.rotation.x=Math.PI/2;}for(let z of [-.075,.075])b(g,black,0,.074,z,.24,.107,.04);b(g,off,0,.135,0,.10,.022,.10);break;
 case 'key860':{const navy=m(0x1d3f8f,.55,0x0b2a78),edge=m(0x3f6fd0,.6,0x1c49b0);a=new T.Group();g.add(a);
 for(let k=0;k<8;k++){const u=k*Math.PI/4,o=b(a,k%2?navy:edge,Math.cos(u)*.085-.2,Math.sin(u)*.085,0,.075,.036,.036);o.rotation.z=u+Math.PI/2}
@@ -43,7 +56,7 @@ case 'evac':b(g,olive,0,.82,0,2.1,.87,4.0);b(g,olive,0,1.45,.46,2.05,.65,2.5);b(
 }
 return g;
 }
-return {model(type){if(!cache[type])cache[type]=build(type);return cache[type].clone(true)},types:['fuse','cable','large','small','bandage','medkit','defib','lighter','wood','charcoal','uv','flashlight','radio','decoy','dynamite','key860','taco3943','chocolate643','portal','generator','evac']};
+return {model(type){if(!cache[type])cache[type]=build(type);return cache[type].clone(true)},types:['fuse','cable','large','small','bandage','medkit','defib','lighter','wood','charcoal','uv','flashlight','radio','decoy','dynamite','revolver','ammo','key860','taco3943','chocolate643','portal','generator','evac']};
 }
 root.TaigaProps={create};if(typeof module!=='undefined')module.exports={create};
 })(typeof window!=='undefined'?window:globalThis);
