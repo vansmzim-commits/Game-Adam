@@ -3,8 +3,9 @@
 const cabins=root.TaigaCabins||require('./cabins.js'),beasts=root.TaigaBeasts||require('./scp-beasts.js');
 const blueWorld=root.TaigaBlue||require('./blue-world.js');
 const rescue=root.TaigaRescue||require('./rescue.js');
-const SLOT={fuse:1,cable:1,large:1,small:1,bandage:1,medkit:2,defib:3,lighter:1,wood:1,charcoal:1,uv:1,decoy:1,dynamite:1,key860:1,taco3943:1,chocolate643:1,revolver:1,ammo:1,trv26:1};
-const LABEL={fuse:'Sekring',cable:'Kabel',large:'Baterai besar',small:'Baterai kecil',bandage:'Perban',medkit:'Medkit',defib:'Defibrillator',lighter:'Korek',wood:'Kayu kering',charcoal:'Kayu bekas',uv:'Senter UV',decoy:'Pemikat audio',dynamite:'Dynamite',key860:'Kunci biru',taco3943:'SCP-3943 · Taco',chocolate643:'SCP-643 · Coklat',revolver:'Revolver CALIBER',ammo:'Amunisi CALIBER',trv26:'TR-V2.6'};
+const mine=root.TaigaMine||require('./mine.js');
+const SLOT={fuse:1,cable:1,large:1,small:1,bandage:1,medkit:2,defib:3,lighter:1,wood:1,charcoal:1,uv:1,decoy:1,dynamite:1,key860:1,taco3943:1,chocolate643:1,revolver:1,ammo:1,trv26:1,chip1:1,chip2:1,chip3:1,chip4:1,chip5:1};
+const LABEL={fuse:'Sekring',cable:'Kabel',large:'Baterai besar',small:'Baterai kecil',bandage:'Perban',medkit:'Medkit',defib:'Defibrillator',lighter:'Korek',wood:'Kayu kering',charcoal:'Kayu bekas',uv:'Senter UV',decoy:'Pemikat audio',dynamite:'Dynamite',key860:'Kunci biru',taco3943:'SCP-3943 · Taco',chocolate643:'SCP-643 · Coklat',revolver:'Revolver CALIBER',ammo:'Amunisi CALIBER',trv26:'TR-U#5',chip1:'TR-U#1',chip2:'TR-U#2',chip3:'TR-U#3',chip4:'TR-U#4',chip5:'TR-U#5'};
 const RADIO_SITE={x:-8,z:8};
 const GENERATOR={x:-10.55,z:5.85},CRATE={x:-13.25,z:5.85},CUT_DURATION=6.6,CRATE_STOCK=16;
 const activating=w=>!!w.activation&&w.activation.time<CUT_DURATION;
@@ -41,6 +42,22 @@ const speedFactor=e=>Math.max(.4,1-(e.legHits||0)*.2),attackFactor=e=>Math.max(.
 let weaponGround=()=>0,rescueGround=null,weaponObstacle=()=>false;
 function setRescueTerrain(ground){rescueGround=ground;}
 function setWeaponTerrain(ground,obstacle=()=>false){weaponGround=ground;weaponObstacle=obstacle;}
+function chipLoot(w,n,at){const i={id:'chip'+w.nextId++,type:mine.type(n),...at};(soloTrap(w)?w.soloDay.saved.items:w.items).push(i);return i}
+function ensureNocturnal(w){
+ if(w.nocturnal)return w.nocturnal;
+ const all=[...w.items,...Object.values(w.players).flatMap(p=>[...p.bag,p.hand].filter(Boolean)),...(w.soloDay?.saved?.items||[])];
+ for(const i of all)if(i.type==='trv26')i.type='chip5';
+ const state=w.nocturnal={installed:{},sheriffDropped:all.some(i=>i.type==='chip3'),reward5:all.some(i=>i.type==='chip5')||Object.values(w.players).some(p=>p.cyborgReward)};
+ for(const [n,t] of [[1,'armory'],[2,'supply']]){const site=cabins.sites.find(s=>s.type===t);if(site&&!all.some(i=>i.type===mine.type(n))){const [x,z]=cabins.toWorld(site,0,-1.7);chipLoot(w,n,{x,z,level:site.def.floor||0})}}
+ if(!all.some(i=>i.type==='chip4'))chipLoot(w,4,{...mine.skull,level:0});
+ return state;
+}
+function sheriffChip(w,e){const state=ensureNocturnal(w);if(state.sheriffDropped||soloTrap(w))return false;state.sheriffDropped=true;chipLoot(w,3,{x:e.x,z:e.z,level:e.level||0});return true}
+function mineInstall(w,p){const state=ensureNocturnal(w);if(!mine.near(p,mine.machine,3.6)||soloTrap(w))return false;let count=0;
+ for(const i of [...p.bag,p.hand].filter(Boolean)){const n=i.type==='trv26'?5:Number(i.type.startsWith('chip')?i.type.slice(4):0);if(n>=1&&n<=5&&!state.installed[n]){state.installed[n]=true;remove(p,i);count++}}
+ const total=Object.keys(state.installed).length;note(p,total===5?'GFR1132 · 5/5 HardDisk installed. Awaiting authorization.':count?'GFR1132 · '+total+'/5 HardDisk installed.':'GFR1132 · '+total+'/5 · Dekati mesin dengan chip.');
+ return !!count;
+}
 function ensureWeapons(w){
  if(w.weaponLoot===1)return;
  const s=cabins.sites.find(s=>s.type==='armory');if(!s)return;
@@ -75,7 +92,7 @@ function weaponTick(p,dt){
 function weaponTargets(w,p){
  if(p.blue){const r=blue.realm(w,p);return r?.beast?[{e:r.beast,kind:'guardian',kill:()=>{r.beast=null;r.slain=true}}]:[]}
  const ev=eventActive(w),out=[];
- const add=(key,kind,allowed)=>{for(const e of w[key]||[])if(allowed(e))out.push({e,kind:kind(e),kill:()=>{w[key]=w[key].filter(a=>a!==e);if(key==='eventCreatures'&&ev){(ev.defeated??={})[e.id]=true}}})};
+ const add=(key,kind,allowed)=>{for(const e of w[key]||[])if(allowed(e))out.push({e,kind:kind(e),kill:()=>{w[key]=w[key].filter(a=>a!==e);if(key==='beasts'&&e.type==='sheriff')sheriffChip(w,e);if(key==='eventCreatures'&&ev){(ev.defeated??={})[e.id]=true}}})};
  add('enemies',()=> 'wendigo',()=>ev?.type!=='daybreak');
  add('beasts',e=>e.type,e=>ev?.type!=='daybreak'&&e.mode!=='hidden'&&e.type!=='sleeper');
  add('eventCreatures',e=>e.kind,e=>!(ev?.type==='daybreak'&&e.kind==='malo'));
@@ -137,7 +154,7 @@ function game(sites,seed=Date.now()>>>0){
  for(let site of cabinSites)for(let type of ['bandage','wood','small','decoy','lighter','uv','charcoal','dynamite'])spawn(type,site);
  for(let type of ['medkit','defib','large','decoy','lighter','wood','uv','dynamite'])spawn(type,sites[0]);
  world.enemies.push(wendigo());
- beasts.spawn(world);ensureCyborg(world);blue.ensureKey(world);ensureSpecialLoot(world);ensureWeapons(world);world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
+ beasts.spawn(world);ensureCyborg(world);blue.ensureKey(world);ensureSpecialLoot(world);ensureWeapons(world);ensureNocturnal(world);world.hazards=[{x:-12,z:15,big:false},{x:12,z:-20,big:true}];return world;
 }
 function slots(p){return p.bag.reduce((n,i)=>n+(SLOT[i.type]||1),0)}
 function getItem(p){return p.bag[p.selected]||p.hand}
@@ -168,7 +185,7 @@ function inBeam(p,e,range,threshold){
 function nearTower(p){return !p.blue&&dist(p,{x:0,z:0})<13}
 // Hiding works inside any intact cabin; the ruined cabin and the open supply yard give no cover.
 function nearCover(p){return cabins.sheltered(p.x,p.z,p.level||0)}
-function apart(w,a,b,level=0){return cabins.separated(a.x,a.z,b.x,b.z,blue.doors(w,a),level)}
+function apart(w,a,b,level=0){return (!a.blue&&!b.blue&&(mine.weight(a.x,a.z)>0||mine.weight(b.x,b.z)>0)&&mine.separated(a,b))||cabins.separated(a.x,a.z,b.x,b.z,blue.doors(w,a),level)}
 // What E acts on: the item or door that is closest and best aligned with the view.
 function reach(w,p){
  const level=p.level||0;let best=null;
@@ -202,11 +219,11 @@ function cyborgDialog(w,p,choice){
   const battery=p.bag.find(i=>i.type==='small')||(p.hand?.type==='small'?p.hand:null);if(!battery){note(p,'[191] Tidak ada baterai kecil di inventori.');return false}
   remove(p,battery);delta=2;
   p.cyborgBatteries=Math.min(3,Math.max(0,Number(p.cyborgBatteries)||0)+1);
-  if(p.cyborgBatteries===3&&!p.cyborgReward){
-   const item={id:'trv'+w.nextId++,type:'trv26'};
+  if(p.cyborgBatteries===3&&!p.cyborgReward&&!ensureNocturnal(w).reward5){
+   const item={id:'trv'+w.nextId++,type:'chip5'};
    if(slots(p)<4)p.bag.push(item);else if(!p.hand)p.hand=item;else w.items.push({...item,x:p.x,z:p.z,level:p.level||0});
-   p.cyborgReward=true;msg='[191] Tiga baterai diterima. Ini untukmu. TR-V2.6 diperoleh!';
-  }else msg='[191] Daya diterima. Terima kasih.'+(p.cyborgReward?'':' ('+p.cyborgBatteries+'/3)');
+   p.cyborgReward=true;w.nocturnal.reward5=true;msg='[191] Tiga baterai diterima. Ini untukmu. TR-U#5 diperoleh!';
+  }else msg='[191] Daya diterima. Terima kasih.'+(p.cyborgReward?'':w.nocturnal.reward5?' TR-U#5 sudah diberikan.':' ('+p.cyborgBatteries+'/3)');
  }
  if(choice==='rude'){delta=-1;msg='[191] Aku tidak menyukai perlakuan itu.'}
  if(choice==='threat'){delta=-2;msg='[191] Ancaman terdeteksi. Jangan mendekat.'}
@@ -218,7 +235,7 @@ function cyborgDialog(w,p,choice){
  note(p,msg);return true;
 }
 function action(w,id,key,arg,sites){
- arrange(w);
+ arrange(w);ensureNocturnal(w);
  const p=w.players[id];if(!p||p.status!=='alive'||activating(w))return false;
  if(key==='fire')return fireWeapon(w,p);if(key==='reload')return beginReload(p);
  if(key==='select'){cancelReload(p);p.selected=clamp(Number(arg)||0,0,Math.max(0,p.bag.length-(p.hand?0:1)));return true}
@@ -236,7 +253,7 @@ function action(w,id,key,arg,sites){
  if(key==='vanish')return beasts.vanish(w,p,note);
  if(key==='dialog')return typeof arg==='string'&&arg.startsWith('cyborg:')?cyborgDialog(w,p,arg.slice(7)):false;
  if(key==='sleep'){if(!nearTower(p))return false;if(sleepAttack(w,p))return false;if(w.enemies.some(e=>dist(e,p)<45)){note(p,'Tidak bisa tidur: ancaman dekat.');return false}p.health=100;p.cold=0;p.heat=0;p.injury=false;p.bleed=0;note(p,'Pulih setelah istirahat.');w.checkpoint={installed:{...w.installed}};return true}
- if(key==='install'){if(soloTrap(w)){note(p,'Cari SCP-1983 untuk keluar dari DayBreak.');return false}if(!nearTower(p)){note(p,'Kembali ke tower untuk memasang komponen.');return false}let n=0;for(let i of [...p.bag,...(p.hand?[p.hand]:[])])if(NEED[i.type]&&w.installed[i.type]<NEED[i.type]){w.installed[i.type]++;remove(p,i);n++}
+ if(key==='install'){if(mine.near(p,mine.machine,3.6))return mineInstall(w,p);if(soloTrap(w)){note(p,'Cari SCP-1983 untuk keluar dari DayBreak.');return false}if(!nearTower(p)){note(p,'Kembali ke tower untuk memasang komponen.');return false}let n=0;for(let i of [...p.bag,...(p.hand?[p.hand]:[])])if(NEED[i.type]&&w.installed[i.type]<NEED[i.type]){w.installed[i.type]++;remove(p,i);n++}
   if(n){note(p,n+' komponen terpasang.');if(Object.keys(NEED).every(k=>w.installed[k]===NEED[k])){beginDefense(w);note(p,'Generator sedang dinyalakan.');}}else note(p,'Tidak ada komponen yang perlu dipasang.');return !!n}
  if(key==='interact'){
   if(!soloTrap(w)&&!p.blue&&w.phase==='evac'&&dist(p,w.evac)<9){if(!rescue.ready(w)){note(p,'Helikopter masih mendarat. Tunggu hingga aman.');return false}if(!rescue.inCabin(p,rescueGround)){note(p,'Masuk melalui tangga dan pintu samping SAR-07.');return false}p.status='escaped';note(p,'Berhasil naik SAR-07!');return true}
@@ -250,14 +267,14 @@ function action(w,id,key,arg,sites){
  if(key==='use'){
   const i=getItem(p);if(!i){note(p,'Pilih barang terlebih dahulu.');return false}
   if(i.type==='revolver')return beginReload(p);
-  if(i.type==='trv26'){note(p,'TR-V2.6 · fungsi belum diketahui.');return false;}
+  if(i.type==='trv26'||/^chip[1-5]$/.test(i.type)){if(mine.near(p,mine.machine,3.6))return mineInstall(w,p);note(p,LABEL[i.type]+' · Pasang di GFR1132.');return false;}
   if(i.type==='taco3943'||i.type==='chocolate643')return specialFood(w,p,i);if(i.type===blue.KEY){if(soloTrap(w)||w.soloDay?.stage==='armed'){note(p,'Kunci biru tidak dapat memotong jalur SCP-1983.');return false}return blue.open(w,p);}
   if(i.type==='bandage'){p.bleed=0;remove(p,i);note(p,'Pendarahan berhenti.');return true}
   if(i.type==='medkit'&&w.medCharges>0){w.medCharges--;p.health=100;p.injury=false;p.bleed=0;if(!w.medCharges)remove(p,i);note(p,'Darah pulih.');return true}
   if(i.type==='large'&&w.defibCharge<3&&p.bag.some(a=>a.type==='defib')){w.defibCharge=3;remove(p,i);note(p,'Defibrillator terisi.');return true}
   if(i.type==='small'){p.uvPower=100;remove(p,i);note(p,'Baterai kecil diganti.');return true}
   if(i.type==='lighter'){if(p.lighterId===i.id){p.lighterId=null;note(p,'Korek dimatikan.');return true}if((i.fuel??300)<=0){note(p,'Bensin korek habis.');return false}p.lighterId=i.id;note(p,'Korek menyala. Q pada korek untuk mematikan.');return true}
-  if(i.type==='dynamite'){const blast={id:'b'+w.nextId++,x:clamp(p.x-Math.sin(p.yaw)*BLAST.throw,-1490,1490),z:clamp(p.z-Math.cos(p.yaw)*BLAST.throw,-1490,1490),life:1.1,blue:p.blue||undefined};w.blasts.push(blast);remove(p,i);if(p.blue){blue.explode(w,p,blast);return true}const before=w.enemies.length;if(!isDaybreak(w))w.enemies=w.enemies.filter(e=>dist(e,blast)>BLAST.kill);const killed=w.enemies.length<before;let scared=false;for(const e of w.enemies)if(dist(e,blast)<BLAST.scare){scared=true;e.fear=18;e.fearX=blast.x;e.fearZ=blast.z;e.interest=0;}const others=beasts.blast(w,blast,BLAST.kill,BLAST.scare),extra=(others.dead.length?' '+others.dead.join(' dan ')+' mati.':'')+(others.scared.length?' '+others.scared.join(' dan ')+' mundur.':'');for(const q of killed||others.dead.length?Object.values(w.players):[p])note(q,extra&&!killed&&!scared?'Ledakan!'+extra:(killed?'Wendigo mati terkena ledakan. Hutan ini aman darinya.':scared?'Ledakan! Wendigo mundur. Ledakkan lebih dekat untuk membunuhnya.':'Ledakan! Tidak ada yang terkena.')+(extra&&(killed||scared)?extra:''));return true}
+  if(i.type==='dynamite'){const blast={id:'b'+w.nextId++,x:clamp(p.x-Math.sin(p.yaw)*BLAST.throw,-1490,1490),z:clamp(p.z-Math.cos(p.yaw)*BLAST.throw,-1490,1490),life:1.1,blue:p.blue||undefined};w.blasts.push(blast);remove(p,i);if(p.blue){blue.explode(w,p,blast);return true}const before=w.enemies.length;if(!isDaybreak(w))w.enemies=w.enemies.filter(e=>dist(e,blast)>BLAST.kill);const killed=w.enemies.length<before;let scared=false;for(const e of w.enemies)if(dist(e,blast)<BLAST.scare){scared=true;e.fear=18;e.fearX=blast.x;e.fearZ=blast.z;e.interest=0;}const sheriffs=(w.beasts||[]).filter(e=>e.type==='sheriff'),others=beasts.blast(w,blast,BLAST.kill,BLAST.scare);for(const e of sheriffs)if(!(w.beasts||[]).includes(e))sheriffChip(w,e);const extra=(others.dead.length?' '+others.dead.join(' dan ')+' mati.':'')+(others.scared.length?' '+others.scared.join(' dan ')+' mundur.':'');for(const q of killed||others.dead.length?Object.values(w.players):[p])note(q,extra&&!killed&&!scared?'Ledakan!'+extra:(killed?'Wendigo mati terkena ledakan. Hutan ini aman darinya.':scared?'Ledakan! Wendigo mundur. Ledakkan lebih dekat untuk membunuhnya.':'Ledakan! Tidak ada yang terkena.')+(extra&&(killed||scared)?extra:''));return true}
   if(i.type==='decoy'){w.decoys.push({x:p.x-Math.sin(p.yaw)*48,z:p.z-Math.cos(p.yaw)*48,life:65,blue:p.blue||undefined});remove(p,i);note(p,'Pemikat audio aktif. Segera menjauh.');return true}
   if(i.type==='wood'||i.type==='charcoal'){let lighter=p.bag.find(a=>a.type==='lighter'&&(a.fuel??300)>0)||(p.hand?.type==='lighter'&&(p.hand.fuel??300)>0?p.hand:null),ember=w.fire.find(f=>blue.same(f,p)&&dist(f,p)<4&&f.life>0);if(!lighter&&!ember){note(p,'Butuh korek atau bara.');return false}if(lighter){lighter.fuel=Math.max(0,(lighter.fuel??300)-5);if(!lighter.fuel&&p.lighterId===lighter.id)p.lighterId=null}w.fire.push({...beside(w,p,1.4),life:i.type==='wood'?90:24});remove(p,i);note(p,'Api menyala. Kehangatan menolong dan cahaya mengusir '+(p.blue?'makhluk hutan.':'Wendigo.'));return true}
   if(i.type==='uv')return action(w,id,'uv',null,sites);
@@ -476,7 +493,7 @@ function stepDaybreak(w,dt,alive,e){
 }
 // Operator powers. The caller has already checked who is asking; places arrive as free standing spots.
 function admin(w,id,key,arg){
- arrange(w);
+ arrange(w);ensureNocturnal(w);
  const p=w.players[id];if(!p||w.phase==='won'||w.phase==='lost')return false;
  if(['eventStart','eventStop'].includes(key)&&soloTrap(w)){note(p,'DayBreak solo hanya bisa diakhiri melalui SCP-1983.');return false}if(key==='eventStart')return startEvent(w,arg?.type,arg?.duration,arg?.intensity);if(key==='eventStop')return finishEvent(w);
  const t=w.players[arg?.id]||p,who=t===p?'Kamu':t.name||'Pemain';
@@ -510,7 +527,7 @@ function tick(w,dt,sites){
  if(w.phase==='won'||w.phase==='lost')return;
  if(activating(w)){w.activation.time=Math.min(CUT_DURATION,w.activation.time+dt);if(!activating(w)){w.activation.title=3.5;for(const p of Object.values(w.players))if(p.status==='alive')note(p,'PROTECT THE TOWER · Dinamit tersedia di peti generator.')}return}
  if(w.activation)w.activation.title=Math.max(0,(w.activation.title||0)-dt);
- arrange(w);ensureCyborg(w);blue.ensureKey(w);ensureSpecialLoot(w);ensureWeapons(w);w.elapsed+=dt;w.weaponShots=(w.weaponShots||[]).filter(s=>(s.life-=dt)>0);let ev=eventActive(w);if(ev){ev.age=(ev.age||0)+dt;ev.left=Math.max(0,ev.left-dt);if(ev.left===0){if(ev.soloTrap&&soloTrap(w)){failSoloDay(w,Object.values(w.players)[0]);return}finishEvent(w);ev=null}}else if(w.event)finishEvent(w);
+ arrange(w);ensureCyborg(w);blue.ensureKey(w);ensureSpecialLoot(w);ensureWeapons(w);ensureNocturnal(w);w.elapsed+=dt;w.weaponShots=(w.weaponShots||[]).filter(s=>(s.life-=dt)>0);let ev=eventActive(w);if(ev){ev.age=(ev.age||0)+dt;ev.left=Math.max(0,ev.left-dt);if(ev.left===0){if(ev.soloTrap&&soloTrap(w)){failSoloDay(w,Object.values(w.players)[0]);return}finishEvent(w);ev=null}}else if(w.event)finishEvent(w);
  w.blasts=w.blasts.filter(f=>(f.life-=dt)>0);w.fire=w.fire.filter(f=>(f.life-=dt)>0);w.decoys=w.decoys.filter(f=>(f.life-=dt)>0);
  const players=Object.values(w.players),alive=players.filter(p=>p.status==='alive');
  for(const p of players){
@@ -612,7 +629,7 @@ function tick(w,dt,sites){
   note(p,'Kamu tumbang dan terbangun di tower. '+lost+(cut?' Sinyal terputus, ulangi dari awal.':''));}
  if(w.grave&&players.some(p=>p.status==='alive'&&!p.blue&&dist(p,w.grave)<4))w.grave=null;
 }
-const api={GENERATOR,CRATE,CUT_DURATION,CRATE_STOCK,activating,powered,crateOpen,crateNear,WEAPON,ammoCount,ensureWeapons,setWeaponTerrain,setRescueTerrain,volumes,weaponTargets,speedFactor,attackFactor,FALSE_KINDS,EXIT_RANGE,arrange,game,person,addPlayer,action,admin,tick,slots,SLOT,LABEL,NEED,dist,nearTower,nearCover,reach,getItem,litLighter,interference,screenStatic,proximity,warningStrength,inBeam,senseRange,ensureCyborg,cyborgMood,cyborgNear,EVENTS,eventActive,eventFor,daySafe,DAY_SAFE,threats,sameWorld:blue.same,doorsFor:blue.doors,blueRealm:blue.realm,soloTrap,SOLO_DAY_TIME};
+const api={mineInstall,ensureNocturnal,sheriffChip,GENERATOR,CRATE,CUT_DURATION,CRATE_STOCK,activating,powered,crateOpen,crateNear,WEAPON,ammoCount,ensureWeapons,setWeaponTerrain,setRescueTerrain,volumes,weaponTargets,speedFactor,attackFactor,FALSE_KINDS,EXIT_RANGE,arrange,game,person,addPlayer,action,admin,tick,slots,SLOT,LABEL,NEED,dist,nearTower,nearCover,reach,getItem,litLighter,interference,screenStatic,proximity,warningStrength,inBeam,senseRange,ensureCyborg,cyborgMood,cyborgNear,EVENTS,eventActive,eventFor,daySafe,DAY_SAFE,threats,sameWorld:blue.same,doorsFor:blue.doors,blueRealm:blue.realm,soloTrap,SOLO_DAY_TIME};
 if(typeof module!=='undefined')module.exports=api;else root.TaigaCore=api;
 })(typeof window!=='undefined'?window:globalThis);
 

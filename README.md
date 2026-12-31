@@ -217,3 +217,7 @@ Survival 16.16 — CALIBER weaponry: three fictional revolvers (6 rounds loaded 
 ### Pre-release 16.22.2 — SCP-191 reward
 - Give SCP-191 three small batteries through her existing dialogue. Each player tracks their own donations; the third grants one TR-V2.6 per player per round. The inventory uses one slot (hand if full); donation progress and reward eligibility persist in saves. Extra batteries still repair trust but cannot create duplicate rewards.
 - TR-V2.6 has a provisional low-poly module model and no active ability yet, pending the designer's specification. Run `node src/trv26-test.cjs`.
+
+### Pre-release 16.23.0 — Project Nocturnal #6
+The abandoned mine opens at X 290, Z 345 at the start of the ravine. An eight-metre steel portal leads down the old tracks, past minecarts, barrels and skeletal remains, into a storage chamber on the right. GFR1132 has five physical numbered sockets and a readable paper (E). T or Q near the console installs carried chips; the five lights reflect shared round state. Activation after five chips is deliberately unspecified pending design approval. TR-U#1 is in Armory, #2 Supply, #3 drops from the first defeated Sheriff (shared once per round, revolver or dynamite), #4 near the mine skeleton, #5 from SCP-191 after three small batteries (once per round). Previous TR-V2.6 rewards migrate. The main rescue objective is unchanged.
+Run `node src/nocturnal-test.cjs` for loot, collision, round persistence, inventory, rewards, and mesh checks.

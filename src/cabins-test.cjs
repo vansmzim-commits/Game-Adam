@@ -32,7 +32,7 @@ for(const s of sites.filter(s=>s.type==='lake')){const p={level:0},go=(x,z)=>wal
 }
 // Every item starts inside a cabin, on a reachable spot with a free place to stand nearby.
 for(const seed of [1,2,77,123,9001]){const w=groundGame(sites,seed);assert(w.items.length>=90);assert.deepEqual(w.doors,{});
- for(const i of w.items){const s=cabins.near(i.x,i.z)[0];assert(s,'item near a cabin');const [a,b]=cabins.toLocal(s,i.x,i.z),m=s.def.rooms.at(-1)||{x0:-4,x1:4,z0:-3.2,z1:3.2};assert(a>m.x0&&a<m.x1&&b>m.z0&&b<m.z1,i.type+' inside '+s.type);if(s.def.cover)assert(cabins.sheltered(i.x,i.z,i.level),i.type+' sheltered')
+ for(const i of w.items){if(i.type==='chip4'){const mine=require('./mine');assert.equal(i.x,mine.skull.x);assert.equal(i.z,mine.skull.z);continue}const s=cabins.near(i.x,i.z)[0];assert(s,'item near a cabin');const [a,b]=cabins.toLocal(s,i.x,i.z),m=s.def.rooms.at(-1)||{x0:-4,x1:4,z0:-3.2,z1:3.2};assert(a>m.x0&&a<m.x1&&b>m.z0&&b<m.z1,i.type+' inside '+s.type);if(s.def.cover)assert(cabins.sheltered(i.x,i.z,i.level),i.type+' sheltered')
   if(s.type==='main')continue;let ok=false;for(let k=0;k<64&&!ok;k++){const r=.3+Math.floor(k/16)*.6,x=i.x+Math.cos(k*Math.PI/8)*r,z=i.z+Math.sin(k*Math.PI/8)*r;ok=!cabins.blocked(x,z,.3,{},.5)&&!cabins.separated(x,z,i.x,i.z,{},.5)}assert(ok,'reachable '+s.type+' '+a.toFixed(1)+','+b.toFixed(1))}
  assert.equal(new Set(w.items.map(i=>i.x.toFixed(2)+i.z.toFixed(2)+i.level)).size,w.items.length,'no stacked items')}
 // Door and item interaction through the core.

@@ -32,6 +32,7 @@ function update(){
  updateAtmosphere(0,x,y,z);eventAtmosphere();if(lp().transformed){lump.g.visible=true;lump.g.position.set(x,ground,z);C.position.set(x+1.9,ground+1.25,z+1.9);C.lookAt(x,ground+.18,z)}R.render(S,C)
 }
 function clearAt(a,b){
+ if(!lp().blue&&TaigaMine.blocked(a,b))return false;
  if(!TaigaRoads.ravineStep(x,z,a,b,(u,v)=>walkHeight(u,v,0)))return false;
  if(!lp().blue&&watchY<.8&&Math.abs(a-core.CRATE.x)<1.0&&Math.abs(b-core.CRATE.z)<.65)return false;const planeLevel=lp().blue?undefined:TaigaRescue.resolveCabin(x,z,a,b,watchY,h,session);const padLevel=planeLevel!==undefined?planeLevel:core.blueRealm(session,lp())?undefined:TaigaRescue.resolve(x,z,a,b,watchY,h);const nextLevel=padLevel!==undefined?padLevel:hypot(a,b)<20?watch.resolve(a,b,watchY):TaigaCabins.resolve(a,b,watchY,h);if(nextLevel===null||TaigaCabins.blocked(a,b,.3,core.doorsFor(session,lp()),watchY)||abs(a)>1500||abs(b)>1500||walls.some(([u,v,w,d])=>abs(a-u)<w&&abs(b-v)<d))return false
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){for(const t of treeCells.get(cellKey(a+i*12,b+j*12))||[])if(hypot(t[0]-a,t[1]-b)<(t[3]||.25)+.30)return false}watchY=nextLevel;return true
