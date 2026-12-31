@@ -269,7 +269,7 @@ function create(T){
     tooth=mat(0xded2b7),socket=mat(0x111418),eye=mat(0xd9e6ed,{emissive:0xc6e1ef,emissiveIntensity:1.3}),claw=mat(0x89847c);
   // Each ring of fur consists of tapered folded diamond tufts in one geometry per joint,
   // so overlapping shoulder mane and shaggy limbs don't require hundreds of draw calls.
-  const tuftColors=[0x252a33,0x343b47,0x444d5a,0x586576,0x6c7987].map(c=>new T.Color(c));
+  const tuftColors=[0x25282e,0x34383e,0x454b52,0x59626b,0x6d777f].map(c=>new T.Color(c));
   function coat(p,a,b,ra,rb,rows,n,depth=1,len=.20,seed=0){
    const A=vec(a),B=vec(b),axis=B.clone().sub(A).normalize(),ref=Math.abs(axis.z)<.9?new V3(0,0,1):new V3(1,0,0);
    const U=new V3().crossVectors(axis,ref).normalize(),W=new V3().crossVectors(axis,U).normalize();
@@ -297,8 +297,9 @@ function create(T){
   mesh(body,round,fur,[0,.39,.05],[.24,.42,.18],[-.15,0,0]);
   mesh(body,round,ruff,[0,.68,.03],[.35,.29,.23],[-.19,0,0]);
   mesh(body,round,fur,[0,.28,-.07],[.18,.29,.12]);
-  coat(body,[0,.57,.035],[0,-.13,.035],.245,.18,5,12,.78,.22,13);
-  coat(body,[0,.88,.035],[0,.36,.035],.25,.31,5,14,.77,.30,32);
+  coat(body,[0,.57,.035],[0,-.13,.035],.28,.24,6,14,.80,.23,13);
+  coat(body,[0,.18,.035],[0,-.17,.035],.23,.24,3,13,.83,.24,23);
+  coat(body,[0,.88,.035],[0,.36,.035],.28,.345,5,16,.80,.32,32);
   // Thick secondary mane points toward the back and hangs over the shoulder blades.
   coat(body,[0,.92,.11],[0,.40,.20],.20,.24,4,12,.85,.34,65);
   rod(body,[0,.76,-.015],[0,.93,-.15],.14,.115,fur,8);
@@ -320,12 +321,16 @@ function create(T){
   }
   const face=shell(head,[[.055,.075,.132,.155],[-.075,.065,.155,.154],[-.16,.005,.126,.114],[-.265,-.07,.088,.075],[-.365,-.113,.066,.062],[-.405,-.129,.050,.040]],ivory);
   face.name='MalO ivory canine skull';
+  const fissure=mat(0x8f887d);
+  line(head,[-.018,.172,-.081],[.005,.137,-.158],.0032,fissure);
+  line(head,[.005,.137,-.158],[-.016,.068,-.218],.0028,fissure);
+  line(head,[-.016,.068,-.218],[.010,.010,-.291],.0026,fissure);
   // Cheekbones, deeply recessed charcoal sockets, moon-white pupils, and raised brow.
   for(const s of [-1,1]){
    mesh(head,ico,boneShade,[s*.126,-.029,-.112],[.062,.089,.091],[.16,s*.30,s*.17]);
    rod(head,[s*.126,.015,-.143],[s*.073,-.087,-.267],.037,.021,ivory,6);
    const socketMesh=mesh(head,round,socket,[s*.091,.064,-.142],[.062,.069,.043],[-.08,s*.38,s*.26]);socketMesh.name='MalO recessed eye socket';
-   const globe=mesh(head,round,eye,[s*.089,.063,-.173],[.028,.033,.022],[-.08,s*.38,s*.25]);globe.name='MalO moon-white eye';
+   const globe=mesh(head,round,eye,[s*.089,.063,-.193],[.031,.035,.023],[-.08,s*.38,s*.25]);globe.name='MalO moon-white eye';
    rod(head,[s*.027,.119,-.147],[s*.136,.107,-.112],.029,.030,ivory,6);
    // Upright furry ears with dark inset and flattened tips, never antlers.
    const ear=mesh(head,ico,ruff,[s*.125,.206,.03],[.088,.177,.064],[-.14,0,-s*.20]);ear.name='MalO pointed fur ear';
@@ -353,9 +358,9 @@ function create(T){
    hip.name='MalO hip '+s;knee.name='MalO knee '+s;hock.name='MalO hock '+s;ankle.name='MalO paw '+s;
    rod(hip,[0,0,0],[s*.012,-.49,-.11],.143,.09,fur,8);
    mesh(hip,round,fur,[0,-.19,-.045],[.143,.23,.131],[-.17,0,0]);
-   coat(hip,[0,.015,0],[s*.012,-.49,-.11],.137,.084,4,10,.91,.20,120+s);
+   coat(hip,[0,.06,0],[s*.012,-.49,-.11],.16,.095,5,11,.95,.23,120+s);
    rod(knee,[0,0,0],[-s*.012,-.39,.15],.087,.06,fur,7);
-   coat(knee,[0,.015,0],[-s*.012,-.39,.15],.086,.058,4,9,.89,.16,141+s);
+   coat(knee,[0,.045,0],[-s*.012,-.39,.15],.095,.064,4,10,.91,.19,141+s);
    rod(hock,[0,0,0],[0,-.19,-.10],.065,.044,hide,7);
    coat(hock,[0,0,0],[0,-.19,-.10],.058,.044,2,8,.90,.13,161+s);
    mesh(ankle,round,hide,[0,-.025,-.07],[.093,.060,.15]);
@@ -371,7 +376,7 @@ function create(T){
    coat(shoulder,[0,.08,.015],[s*.085,-.45,-.015],.136,.072,5,10,.91,.22,180+s);
    rod(elbow,[0,0,0],[s*.035,-.48,.02],.079,.050,fur,7);
    mesh(elbow,ico,fur,[s*.02,-.18,.01],[.085,.20,.07]);
-   coat(elbow,[0,.01,0],[s*.035,-.48,.02],.083,.047,4,9,.9,.18,200+s);
+   coat(elbow,[0,.035,0],[s*.035,-.48,.02],.096,.052,5,10,.94,.19,200+s);
    mesh(wrist,round,hide,[0,-.085,-.003],[.074,.115,.052]);
    for(let j=0;j<4;j++){const u=(j-1.5)*.039,length=.13+(j===1||j===2?.028:0);
     rod(wrist,[u,-.13,-.008],[u*1.17,-.13-length*.53,-.015],.025,.020,hide,6);

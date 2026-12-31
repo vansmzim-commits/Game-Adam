@@ -163,7 +163,7 @@ Tests: `node src/snow-field-test.cjs`, `node src/survival-test.cjs`, `node src/e
 
 ### Survival 16.15 – MalO visual redesign
 
-SCP-1471-A MalO has a bespoke original 2.4 m opaque, gender-neutral articulated model based on the TAIGA concept sheet: ivory canine skull and jaw, recessed white luminous eyes, pointed furry ears, layered charcoal/steel-blue faceted coat, elongated clawed hands and digitigrade feet. The original low-poly model is built procedurally (6,124 triangles); fur tufts are batched into colored joint-local geometries. Existing locomotion cadence, attack pulse and modes are retained, with ground-contact adaptation for the new paws. The public character gallery uses the same model as the game.
+SCP-1471-A MalO has a bespoke original 2.4 m opaque, gender-neutral articulated model based on the TAIGA concept sheet: ivory canine skull and jaw, recessed white luminous eyes, pointed furry ears, layered charcoal/steel-blue faceted coat, elongated clawed hands and digitigrade feet. The original low-poly model is built procedurally (6,728 triangles); fur tufts are batched into colored joint-local geometries. Existing locomotion cadence, attack pulse and modes are retained, with ground-contact adaptation for the new paws. The public character gallery uses the same model as the game.
 
 No change to survival core or MalO/Wendigo targeting, shared reports, pincer attacks, DayBreak protection, event spawn rules, damage or speed. Following Shadow remains a separate translucent creature. Source material: [SCP-1471](https://scp-wiki.wikidot.com/scp-1471), CC BY-SA 3.0; visual interpretation by TAIGA released under the same license. No existing game assets or copyrighted reference photo used.
 
